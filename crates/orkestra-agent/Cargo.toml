@@ -1,0 +1,30 @@
+[package]
+name = "orkestra-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Orkestra's own agent (MIMARI §15.4): runs in an Orkestra terminal with a local model over an
+# OpenAI compatible chat endpoint. Not embedded in the core.
+[lib]
+name = "orkestra_agent"
+path = "src/lib.rs"
+
+[[bin]]
+name = "orkestra-agent"
+path = "src/main.rs"
+
+# Test stand-in for an external tool server (MCP, INT-008 karar 12): stdio, or `--http` (streamable HTTP).
+[[bin]]
+name = "orkestra-sahte-mcp"
+path = "src/bin/orkestra-sahte-mcp.rs"
+
+[dependencies]
+serde_json.workspace = true
+serde.workspace = true
+toml.workspace = true
+uuid.workspace = true
+dirs.workspace = true
+ureq = { workspace = true, features = ["native-tls"] }
+regex = "1.13.2"
+ignore = "0.4"

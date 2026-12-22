@@ -1,0 +1,406 @@
+# Komut defteri parçası: öğe komutları (INT-008, ajan B). Han bu dosyayı pc.toml içinde birleştirir.
+
+[[command]]
+id = "pc.tree"
+title = { tr = "Pencerenin öğe ağacını oku", en = "Read a window's element tree" }
+summary = { tr = "Bir pencerenin düğme, yazı kutusu, liste gibi öğelerini UI Automation ile okur. Her öğeye bir numara (`n`) verir; öğe komutları (pc.element.*) bu numarayı kullanır. Cevapta öğelerin listesi ve insanın okuyacağı numaralı girintili metin (`text`) vardır. Sonuç oturumda önbelleğe alınır; başka bir pencere okununca önceki pencerenin önbelleği düşer. Ağaç boşsa `empty` true olur: o pencerede yalnız ekran görüntüsü yolu (pc.screenshot) çalışır. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Reads the buttons, text boxes, lists and other elements of a window through UI Automation. Gives every element a number (`n`); the element commands (pc.element.*) use that number. The answer holds the element list and a numbered, indented text for reading (`text`). The result is cached in the session; reading another window drops the cache of the previous window. When the tree is empty, `empty` is true: only the screenshot path (pc.screenshot) works in that window. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Bir pencerede hangi düğme, kutu ya da bağlantı olduğunu görmek için; ekran görüntüsünden daha kesin ve ucuzdur. Bir öğe komutundan (pc.element.*) önce çağır.", en = "To see which buttons, boxes or links a window has; more exact and cheaper than a screenshot. Call it before an element command (pc.element.*)." }
+keywords = { tr = "öğe ağacı uygulama düğme kutu liste pencere içeriği okuma erişilebilirlik bilgisayar kontrolü eller", en = "element tree application button box list window contents read accessibility computer control hands ui automation" }
+returns = { tr = "window, title, elements (n, name, role, value, states, actions, rect, depth, parent), count, truncated (öğe sınırında kesildi), text (numaralı girintili metin), empty (yalnız ağaç boşsa true).", en = "window, title, elements (n, name, role, value, states, actions, rect, depth, parent), count, truncated (cut at the element limit), text (numbered, indented text), empty (true only when the tree is empty)." }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`, pc.windows listesinden). Verilmezse ön plandaki pencere okunur.", en = "Window id (`w:...`, from the pc.windows list). When omitted, the foreground window is read." }
+[command.params.properties.query]
+type = "string"
+description = { tr = "Adında, türünde ya da değerinde bu yazı geçen öğeleri getirir (büyük küçük harf fark etmez). Uyan öğenin üst öğeleri de listede kalır. Büyük pencerelerde aradığın öğeyi bulmak için kullan. Sorgulu okumadan sonra bir eylem yapılırsa fark için pencere eylemden önce tam okunur.", en = "Returns the elements with this text in the name, type or value (case does not matter). The parents of a matching element stay in the list. Use it to find an element in large windows. When an action follows a query read, the window is read in full before the action to compute the difference." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "En çok kaç öğe okunur. Varsayılan 300, en çok 2000.", en = "How many elements are read at most. Default 300, at most 2000." }
+[command.params.properties.depth]
+type = "integer"
+minimum = 0
+description = { tr = "Kaç düzey derinliğe inilir (kök düzey 1). Varsayılan 0: sınırsız.", en = "How many levels deep to go (the root is level 1). Default 0: unlimited." }
+[[command.examples]]
+params = {}
+note = { tr = "Ön plandaki pencerenin öğelerini oku.", en = "Read the elements of the foreground window." }
+[[command.examples]]
+params = { window = "w:1001", query = "Kaydet" }
+note = { tr = "1001 numaralı pencerede adında Kaydet geçen öğeleri bul.", en = "Find the elements with Save in the name in window 1001." }
+
+[[command]]
+id = "pc.element.invoke"
+title = { tr = "Öğeye bas (düğme, bağlantı, menü)", en = "Press an element (button, link, menu)" }
+summary = { tr = "pc.tree numarasıyla ya da adıyla verilen öğeyi çalıştırır (düğmeye basar, bağlantıyı açar, menü öğesini seçer). Önce arka planda dener: fare oynamaz, pencere öne gelmez. Öğede arka plan yolu yoksa `hands.takeover` ayarına göre davranır: fallback ve foreground: pencereyi öne alır, öğenin ortasına fareyle tıklar; refuse: no_background hatası verir ve hiçbir giriş göndermez. Eylemden sonra ağacı yeniden okuyup farkı (`diff`) verir.", en = "Runs the element given by its pc.tree number or name (presses a button, opens a link, picks a menu item). It tries the background first: the mouse does not move and the window does not come forward. When the element has no background path, the `hands.takeover` setting decides: fallback and foreground: the window is brought forward and the center of the element is clicked with the mouse; refuse: the command fails with no_background and sends no input. After the action it reads the tree again and returns the difference (`diff`)." }
+when_to_use = { tr = "Ağaçta gördüğün bir düğmeye, bağlantıya ya da menü öğesine basmak için.", en = "To press a button, link or menu item you saw in the tree." }
+keywords = { tr = "düğmeye bas tıkla çalıştır bağlantı menü öğe eylem bilgisayar kontrolü eller", en = "press button click run link menu element action computer control hands invoke" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[[command.examples]]
+params = { element = 1 }
+note = { tr = "Ağaçtaki 1 numaralı öğeye bas.", en = "Press element number 1 in the tree." }
+[[command.examples]]
+params = { name = "Tamam", role = "Button" }
+note = { tr = "Adı Tamam olan düğmeye bas.", en = "Press the button named OK." }
+
+[[command]]
+id = "pc.element.set_value"
+title = { tr = "Yazı kutusuna değer yaz", en = "Write a value into a text box" }
+summary = { tr = "Bir yazı kutusunun içeriğini verilen yazıyla değiştirir. Önce arka planda dener (UI Automation Value kalıbı): klavye ve fare kullanılmaz. Kalıp yoksa `hands.takeover` ayarına göre ön plana düşer: kutuya tıklar, Ctrl+A ile eski yazıyı seçer, yeni yazıyı klavyeyle yazar; refuse ayarında no_background hatası verir. Cevapta kutunun önceki ve sonraki değeri `diff.changed` içindedir. Parola alanlarının değeri okunmaz.", en = "Replaces the contents of a text box with the given text. It tries the background first (the UI Automation Value pattern): the keyboard and mouse are not used. When the pattern is missing, the `hands.takeover` setting decides whether to fall back to the foreground: it clicks the box, selects the old text with Ctrl+A and types the new text; with refuse it fails with no_background. The previous and the new value of the box are in `diff.changed`. The value of password fields is not read." }
+when_to_use = { tr = "Bir forma yazı girmek ya da kutudaki yazıyı değiştirmek için.", en = "To enter text into a form or change the text in a box." }
+keywords = { tr = "yazı yaz kutu değer gir form doldur metin düzenle bilgisayar kontrolü eller", en = "write type text box value enter form fill edit computer control hands set value" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.value]
+type = "string"
+description = { tr = "Kutuya yazılacak yazı. Boş yazı kutuyu temizler.", en = "The text to write into the box. An empty text clears the box." }
+[[command.examples]]
+params = { name = "Ad", value = "Ali" }
+note = { tr = "Adı Ad olan kutuya Ali yaz.", en = "Write Ali into the box named Ad." }
+[[command.examples]]
+params = { element = 2, value = "" }
+note = { tr = "2 numaralı kutuyu temizle.", en = "Clear box number 2." }
+
+[[command]]
+id = "pc.element.toggle"
+title = { tr = "Onay kutusunu çevir", en = "Toggle a check box" }
+summary = { tr = "Onay kutusunu ya da anahtarı işaretler, kaldırır ya da çevirir. `state` verilirse öğe o duruma getirilir (zaten o durumdaysa dokunulmaz); verilmezse durum tersine çevrilir. Arka planda dener; kalıp yoksa `hands.takeover` ayarına göre tıklar ya da no_background verir. Yeni durum `diff.changed` içindeki after.states alanında görünür.", en = "Checks, unchecks or flips a check box or switch. When `state` is given, the element is put into that state (nothing is touched when it is already there); otherwise the state is flipped. It tries the background; without the pattern, the `hands.takeover` setting decides between a click and no_background. The new state shows in after.states inside `diff.changed`." }
+when_to_use = { tr = "Bir seçeneği açmak ya da kapatmak için.", en = "To turn an option on or off." }
+keywords = { tr = "onay kutusu işaretle seçenek anahtar aç kapat çevir bilgisayar kontrolü eller", en = "check box tick option switch on off flip computer control hands toggle" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.state]
+type = "boolean"
+description = { tr = "true: işaretli olsun, false: işaretsiz olsun. Verilmezse durum çevrilir.", en = "true: make it checked, false: make it unchecked. When omitted, the state is flipped." }
+[[command.examples]]
+params = { name = "Kabul ediyorum", state = true }
+note = { tr = "Kabul ediyorum kutusunu işaretle.", en = "Check the box named Kabul ediyorum." }
+[[command.examples]]
+params = { element = 3 }
+note = { tr = "3 numaralı kutunun durumunu çevir.", en = "Flip the state of box number 3." }
+
+[[command]]
+id = "pc.element.expand"
+title = { tr = "Öğeyi aç ya da kapat (ağaç dalı, açılır liste)", en = "Expand or collapse an element (tree branch, drop-down)" }
+summary = { tr = "Genişletilebilir bir öğeyi (ağaç dalı, açılır liste, menü) açar ya da kapatır. `open` false ise kapatır; varsayılan açmaktır. Arka planda dener; kalıp yoksa `hands.takeover` ayarına göre tıklar ya da no_background verir. Açılınca ortaya çıkan öğeler `diff.added` içinde gelir.", en = "Expands or collapses an expandable element (tree branch, drop-down, menu). With `open` false it collapses; the default is to expand. It tries the background; without the pattern, the `hands.takeover` setting decides between a click and no_background. Elements that appear on expanding come in `diff.added`." }
+when_to_use = { tr = "Gizli duran alt öğeleri ya da seçenek listesini görmek için.", en = "To see hidden child elements or an option list." }
+keywords = { tr = "aç kapat genişlet daralt ağaç dalı açılır liste menü bilgisayar kontrolü eller", en = "expand collapse open close tree branch drop-down list menu computer control hands" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.open]
+type = "boolean"
+description = { tr = "true (varsayılan): aç. false: kapat.", en = "true (default): expand. false: collapse." }
+[[command.examples]]
+params = { element = 4 }
+note = { tr = "4 numaralı öğeyi aç.", en = "Expand element number 4." }
+[[command.examples]]
+params = { name = "Ayrıntılar", open = false }
+note = { tr = "Ayrıntılar dalını kapat.", en = "Collapse the Ayrıntılar branch." }
+
+[[command]]
+id = "pc.element.select"
+title = { tr = "Listeden öğe seç", en = "Select an item in a list" }
+summary = { tr = "Bir liste, sekme, ağaç ya da seçenek düğmesi öğesini seçili yapar. Arka planda dener; kalıp yoksa `hands.takeover` ayarına göre öğeye tıklar ya da no_background verir. Seçili duruma geçiş `diff.changed` içindeki after.states alanında `selected` olarak görünür.", en = "Makes a list, tab, tree or radio button item selected. It tries the background; without the pattern, the `hands.takeover` setting decides between clicking the item and no_background. The change to the selected state shows as `selected` in after.states inside `diff.changed`." }
+when_to_use = { tr = "Bir listeden satır, bir sekme ya da bir seçenek düğmesi seçmek için.", en = "To pick a row from a list, a tab or a radio button." }
+keywords = { tr = "seç seçim liste satır sekme seçenek düğmesi bilgisayar kontrolü eller", en = "select pick list row tab radio button computer control hands choose" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[[command.examples]]
+params = { name = "Ayarlar", role = "TabItem" }
+note = { tr = "Ayarlar sekmesini seç.", en = "Select the Ayarlar tab." }
+[[command.examples]]
+params = { element = 12 }
+note = { tr = "12 numaralı satırı seç.", en = "Select row number 12." }
+
+[[command]]
+id = "pc.element.scroll"
+title = { tr = "Öğeyi kaydır", en = "Scroll an element" }
+summary = { tr = "Kaydırılabilir bir öğeyi (liste, belge, bölme) verilen adım kadar kaydırır. `dy` pozitifse aşağı, negatifse yukarı; `dx` pozitifse sağa, negatifse sola. Arka planda dener (UI Automation Scroll kalıbı); kalıp yoksa `hands.takeover` ayarına göre öğenin ortasına fareyi götürüp tekerleği çevirir ya da no_background verir.", en = "Scrolls a scrollable element (list, document, pane) by the given number of steps. A positive `dy` scrolls down and a negative one up; a positive `dx` scrolls right and a negative one left. It tries the background (the UI Automation Scroll pattern); without the pattern, the `hands.takeover` setting decides between moving the mouse to the center of the element and turning the wheel, and no_background." }
+when_to_use = { tr = "Ekrana sığmayan bir listenin ya da belgenin başka bölümünü görmek için.", en = "To see another part of a list or document that does not fit on the screen." }
+keywords = { tr = "kaydır aşağı yukarı sağa sola liste belge tekerlek bilgisayar kontrolü eller", en = "scroll down up right left list document wheel computer control hands" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.dy]
+type = "integer"
+description = { tr = "Dikey adım sayısı: pozitif aşağı, negatif yukarı. `dx` ya da `dy` verilir.", en = "Number of vertical steps: positive down, negative up. Give `dx` or `dy`." }
+[command.params.properties.dx]
+type = "integer"
+description = { tr = "Yatay adım sayısı: pozitif sağa, negatif sola.", en = "Number of horizontal steps: positive right, negative left." }
+[[command.examples]]
+params = { name = "Dosyalar", dy = 5 }
+note = { tr = "Dosyalar listesini 5 adım aşağı kaydır.", en = "Scroll the Dosyalar list down 5 steps." }
+[[command.examples]]
+params = { element = 7, dx = -3 }
+note = { tr = "7 numaralı öğeyi 3 adım sola kaydır.", en = "Scroll element number 7 left 3 steps." }
+
+[[command]]
+id = "pc.element.focus"
+title = { tr = "Öğeye odaklan", en = "Focus an element" }
+summary = { tr = "Klavye odağını verilen öğeye verir (örneğin yazı kutusuna). Arka planda dener (UI Automation SetFocus); öğe odak almazsa `hands.takeover` ayarına göre öğeye tıklar ya da no_background verir. Odak bir sonraki klavye komutunun nereye gideceğini belirler.", en = "Gives keyboard focus to the element (for example a text box). It tries the background (UI Automation SetFocus); when the element does not take focus, the `hands.takeover` setting decides between clicking it and no_background. Focus decides where the next keyboard command goes." }
+when_to_use = { tr = "Yazmadan önce doğru kutuyu seçmek için.", en = "To pick the right box before typing." }
+keywords = { tr = "odak odaklan imleç kutu seç klavye bilgisayar kontrolü eller", en = "focus cursor box select keyboard computer control hands set focus" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[[command.examples]]
+params = { name = "Ara" }
+note = { tr = "Ara kutusuna odaklan.", en = "Focus the Ara box." }
+[[command.examples]]
+params = { element = 2 }
+note = { tr = "2 numaralı öğeye odaklan.", en = "Focus element number 2." }
+

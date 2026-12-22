@@ -1,0 +1,146 @@
+# Komut defteri: advisor (adım 5a, MIMARI §13.4). İşleyiciler: crates/orkestra-daemon/src/advisor.rs.
+
+[[command]]
+id = "advisor.attach"
+title = { tr = "Oturuma danışman bağla", en = "Attach an advisor to a session" }
+summary = { tr = "Çalışan bir ajan oturumunu sürekli izleyen ikinci bir model açar. Danışman ayrı bir ajan oturumudur, salt okur açılır ve ağaçta izlediği oturumun altında görünür. İzlenen oturumun her tur sonunda (kanca, durum bildirimi ya da sessizlik) çekirdek son bakıştan beri eklenen bölümü danışman klasöründeki bir dosyaya yazar ve yolunu danışmanın terminaline verir. Danışman notunu advisor.note ile yazar; çekirdekteki not kapısı notu süzer. Danışman ajan sayısı sınırına (agents.max_running) girer.", en = "Opens a second model that keeps watching a running agent session. The advisor is a separate agent session, opened read only, shown in the tree under the session it watches. At each turn end of the watched session (hook, status report or quiet time) the core writes the part added since the last look to a file in the advisor folder and gives its path to the advisor's terminal. The advisor writes notes with advisor.note; the note gate in the core filters them. The advisor counts towards the agent limit (agents.max_running)." }
+when_to_use = { tr = "Kullanıcı \"şu oturumu izlet\", \"bu ajana danışman bağla\", \"ikinci bir model baksın\", \"çalışırken denetlesin\" dediğinde.", en = "When the user says \"watch this session\", \"attach an advisor to this agent\", \"let a second model look\", \"review it while it works\"." }
+keywords = { tr = "danışman izle izlet gözetle denetle ikinci model bekçi oturum takip", en = "advisor watch monitor oversee review second model watchdog session pair" }
+returns = { tr = "advisor: danışman kaydı (advisor_id, watched_terminal_id, advisor_terminal_id, program, model, effort, state, looks, turns, held_turns, immune_left, notes {nit, concern, blocker}, last_notes, attached_at). Sınır yetmezse limit_reached hatası ve nedeni.", en = "advisor: the advisor record (advisor_id, watched_terminal_id, advisor_terminal_id, program, model, effort, state, looks, turns, held_turns, immune_left, notes {nit, concern, blocker}, last_notes, attached_at). When the limit is reached: a limit_reached error with the reason." }
+settings = ["agents.max_running", "agent.default_program", "advisor.watchdog_file", "advisor.max_notes"]
+permission = "write"
+undo = "advisor.detach"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "İzlenecek terminal: çalışan bir ajan terminali (terminal.list).", en = "Terminal to watch: a running agent terminal (terminal.list)." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Danışmanın programı (agent.list; tanımında [member] bölümü olmalı); verilmezse agent.default_program.", en = "The advisor's program (agent.list; its definition needs a [member] section); default agent.default_program." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Danışmanın modeli; verilmezse agent.default_model.", en = "The advisor's model; default agent.default_model." }
+[command.params.properties.effort]
+type = "string"
+description = { tr = "Danışmanın çabası; verilmezse agent.default_effort.", en = "The advisor's effort; default agent.default_effort." }
+[[command.examples]]
+params = { terminal_id = 3, program = "claude", model = "opus" }
+note = { tr = "3 numaralı terminaldeki oturumu opus danışmana izlet.", en = "Let an opus advisor watch the session in terminal 3." }
+
+[[command]]
+id = "advisor.detach"
+title = { tr = "Danışmanı ayır", en = "Detach an advisor" }
+summary = { tr = "Danışman oturumunu kapatır; kayıt \"stopped\" olur ve notları listede kalır. İzlenen oturuma dokunmaz.", en = "Closes the advisor session; the record becomes \"stopped\" and its notes stay listed. The watched session is not touched." }
+when_to_use = { tr = "Kullanıcı \"danışmanı kapat\", \"izlemeyi bırak\", \"danışmanı ayır\" dediğinde.", en = "When the user says \"close the advisor\", \"stop watching\", \"detach the advisor\"." }
+keywords = { tr = "danışman ayır kapat durdur izlemeyi bırak", en = "advisor detach close stop unwatch" }
+returns = { tr = "advisor: danışman kaydı (state stopped).", en = "advisor: the advisor record (state stopped)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["advisor_id"]
+[command.params.properties.advisor_id]
+type = "string"
+description = { tr = "Danışman kimliği (advisor.list).", en = "Advisor id (advisor.list)." }
+[[command.examples]]
+params = { advisor_id = "adv-1a2b3c4d" }
+note = { tr = "Bu danışmanı kapat.", en = "Close this advisor." }
+
+[[command]]
+id = "advisor.list"
+title = { tr = "Danışmanları listele", en = "List advisors" }
+summary = { tr = "Danışman kayıtlarını verir: izlenen ve danışman terminali, program, durum, bakış ve tur sayısı, bekleyen tur, bağışıklık, önem başına not sayısı ve son notlar (teslim biçimi ve nedeniyle).", en = "Returns the advisor records: watched and advisor terminal, program, state, number of looks and turns, held turns, immunity, notes per severity and the last notes (with delivery and reason)." }
+when_to_use = { tr = "Hangi oturumu hangi danışmanın izlediğini ve danışmanın ne not yazdığını görmek için.", en = "To see which advisor watches which session and what notes it wrote." }
+keywords = { tr = "danışmanlar liste notlar izleyen danışman notu kaygı engel", en = "advisors list notes watching advisor note concern blocker" }
+returns = { tr = "advisors: danışman kayıtları (en yenisi önce).", en = "advisors: advisor records (newest first)." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Yalnız bu terminali izleyen ya da bu terminalde çalışan danışmanlar.", en = "Only advisors that watch this terminal or run in it." }
+[[command.examples]]
+params = { terminal_id = 3 }
+note = { tr = "3 numaralı terminalin danışmanları.", en = "Advisors of terminal 3." }
+
+[[command]]
+id = "advisor.note"
+title = { tr = "Danışman notu yaz", en = "Write an advisor note" }
+summary = { tr = "Danışman oturumunun kendi notu: önem (nit ufak, concern kaygı, blocker engel) ve not. Yalnız danışman terminalinden çağrılır. Çekirdekteki not kapısı: bakış başına en çok advisor.max_notes not (engel sayılmaz), yinelenen not reddi, içeriksiz not reddi, araya girdikten sonra advisor.immune_turns tur boyunca oturuma yalnız engel gider. Ufak not (nit) yalnız kartta ve ağaçta görünür; kaygı ve engel izlenen oturumun girdisine tek satır olarak gider. Durmuş oturuma not gitmez. Onay beklemez.", en = "The advisor session's own note: severity (nit, concern, blocker) and text. Called only from the advisor terminal. The core's note gate: at most advisor.max_notes notes per look (a blocker does not count), a repeated note is refused, an empty note is refused, after an interruption only a blocker reaches the session for advisor.immune_turns turns. A nit shows only on the card and in the tree; a concern or blocker goes to the watched terminal's input as one line. No note goes to a stopped session. Never waits for an approval." }
+when_to_use = { tr = "Danışman izlediği oturumda somut bir teknik risk ya da hata gördüğünde. Ajan doğru yoldaysa çağrılmaz.", en = "When an advisor sees a concrete technical risk or failure in the watched session. Not called when the agent is on track." }
+keywords = { tr = "danışman notu uyarı kaygı engel ufak not bildir", en = "advisor note advise warn concern blocker nit report" }
+returns = { tr = "accepted (not kapısından geçti mi), delivered (terminal: izlenen terminale yazıldı; card: yalnız kartta; none: teslim edilmedi), reason (ret ya da teslim nedeni: empty, duplicate, limit, immune, watched_stopped, nit).", en = "accepted (passed the note gate), delivered (terminal: written to the watched terminal; card: only on the card; none: not delivered), reason (why refused or how delivered: empty, duplicate, limit, immune, watched_stopped, nit)." }
+settings = ["advisor.max_notes", "advisor.immune_turns"]
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["severity", "note"]
+[command.params.properties.severity]
+type = "string"
+enum = ["nit", "concern", "blocker"]
+description = { tr = "Önem: nit (küçük; yalnız kartta), concern (kaygı; oturuma yazılır), blocker (engel; geri dönüşü olmayan zarar sürüyorsa).", en = "Severity: nit (minor; card only), concern (written to the session), blocker (an irreversible harm is under way)." }
+[command.params.properties.note]
+type = "string"
+description = { tr = "Notun kendisi: somut risk ve kanıt (en çok 2000 karakter).", en = "The note itself: the concrete risk and its evidence (at most 2000 characters)." }
+[[command.examples]]
+params = { severity = "concern", note = "sinama/a.rs dosyasındaki beklenen değer çalıştırmadan sonra yazılmış; sınama hiçbir şeyi denetlemiyor." }
+note = { tr = "İzlenen oturuma kaygı notu yaz.", en = "Write a concern note to the watched session." }
+
+[[command]]
+id = "agent.turn.report"
+title = { tr = "Tur sonunu bildir", en = "Report a turn end" }
+summary = { tr = "Ajan oturumunun tur sonu bildirimi (claude: Orkestra'nın kanca dosyasındaki Stop olayı `orkestra turn-report` çalıştırır). Çağıranın kendi terminali için sayılır; bu terminali izleyen danışmanlara tur sonu sinyali olur. Konuşma kaydının yolu (transcript_path) yalnız denetimden geçerse okunur: .jsonl uzantılı, programın konuşma kaydı klasörünün altında, adında kimlik kalıbı yok; geçmezse ekran farkı kullanılır. Onay beklemez.", en = "Turn end report of an agent session (claude: the Stop event in Orkestra's hook file runs `orkestra turn-report`). Counts for the caller's own terminal; it is the turn end signal for the advisors watching that terminal. The conversation file path (transcript_path) is read only when it passes the check: .jsonl, under the program's conversation folder, no credential pattern in its name; otherwise the screen difference is used. Never waits for an approval." }
+when_to_use = { tr = "Elle çağrılmaz: ajan programının tur sonu kancası çağırır.", en = "Not called by hand: the agent program's turn end hook calls it." }
+keywords = { tr = "tur sonu kanca stop bildirim danışman tetik", en = "turn end hook stop report advisor trigger" }
+returns = { tr = "terminal_id (çağıranın terminali), advisors (bu tur sonunu alan danışman kimlikleri).", en = "terminal_id (the caller's terminal), advisors (ids of the advisors that got this turn end)." }
+settings = ["advisor.every_turns"]
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["source"]
+[command.params.properties.source]
+type = "string"
+enum = ["hook"]
+description = { tr = "Sinyalin kaynağı: hook (programın tur sonu kancası).", en = "Source of the signal: hook (the program's turn end hook)." }
+[command.params.properties.transcript_path]
+type = "string"
+format = "path"
+description = { tr = "Kancanın verdiği konuşma kaydı dosyası (.jsonl).", en = "Conversation file the hook gave (.jsonl)." }
+[command.params.properties.session_id]
+type = "string"
+description = { tr = "Kancanın verdiği oturum kimliği.", en = "Session id the hook gave." }
+[[command.examples]]
+params = { source = "hook", transcript_path = "C:/Users/kullanici/.claude/projects/proje/1f2e.jsonl", session_id = "1f2e" }
+note = { tr = "Stop kancasının tur sonu bildirimi.", en = "The Stop hook's turn end report." }

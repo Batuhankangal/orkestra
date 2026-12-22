@@ -1,0 +1,185 @@
+# Komut defteri: uzak erişim ve eşleşmiş cihazlar (adım 4, MIMARI §11). Eşleşen cihaz varsayılan
+# olarak tam yetkilidir (ürün kararı 19.12.2026); dar kapsam (gor, onayla) yalnız eşlemede istenirse verilir.
+
+[[command]]
+id = "remote.status"
+title = { tr = "Uzak erişimin durumu", en = "Remote access status" }
+summary = { tr = "Uzak erişimin açık olup olmadığını, çekirdeğin hangi adresten ve kapıdan dinlediğini, dinlemenin hatasını, bu bilgisayarın seçilebilecek ağ adreslerini, telefonda açılacak adresi ve eşleşmiş cihaz sayısını verir.", en = "Returns whether remote access is on, the address and port the core listens on, the listening error, this computer's network addresses that can be chosen, the address to open on the phone and the number of paired devices." }
+when_to_use = { tr = "Kullanıcı telefondan bağlanmak istediğinde, telefon bağlanamadığında ya da uzak erişimin açık olup olmadığını sorduğunda; eşleme ekranındaki adres listesi.", en = "When the user wants to connect from the phone, when the phone cannot connect, or when the user asks whether remote access is on; the address list of the pairing screen." }
+keywords = { tr = "uzak erişim telefon bağlan ağ adresi ip dinleme açık mı iphone wifi tailscale bağlantı adresi", en = "remote access phone connect network address ip listening is it on iphone wifi tailscale connection address" }
+returns = { tr = "enabled, address, port, listening (dinleme kuruldu mu), error (kurulamadıysa nedeni), url (telefonda açılacak adres), candidates (bu bilgisayarın ağ adresleri: address, name), devices (eşleşmiş ve iptal edilmemiş cihaz sayısı), pairing (bekleyen eşleme kodu var mı ve süresi; kodun kendisi yok)", en = "enabled, address, port, listening (is the listener up), error (why not), url (the address to open on the phone), candidates (this computer's network addresses: address, name), devices (number of paired devices not revoked), pairing (whether a pairing code waits and until when; not the code itself)" }
+settings = ["remote.enabled", "remote.address", "remote.port"]
+permission = "read"
+undo = "none"
+since = "0.5.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Uzak erişim açık mı, adres ne?", en = "Is remote access on, what is the address?" }
+
+[[command]]
+id = "device.pair.start"
+title = { tr = "Cihaz eşlemesini başlat", en = "Start pairing a device" }
+summary = { tr = "Yeni bir cihaz (telefon, tablet, mesaj bağlayıcısı) için tek kullanımlık eşleme kodu üretir. Kod 5 dakika geçerlidir; 5 yanlış denemede iptal olur; yeni kod eskisini iptal eder. Adres verilirse uzak erişim aynı adımda o tek adreste açılır (ayarlar remote.address ve remote.enabled yazılır). Kod ekranda gösterilir; mesaj bağlayıcısı kuruluysa kayıtlı sohbete de gider. Varsayılan kapsam tam yetkidir.", en = "Makes a one-time pairing code for a new device (phone, tablet, message connector). The code is valid for 5 minutes, is cancelled after 5 wrong tries, and a new code cancels the old one. With an address, remote access opens on that single address in the same step (writes the settings remote.address and remote.enabled). The code is shown on the screen; with the message connector set up it also goes to the registered chat. The default scope is full rights." }
+when_to_use = { tr = "Kullanıcı telefonu bağlamak, yeni cihaz eklemek ya da telefondan yeniden bağlanmak için kod istediğinde; dışarıdayken bağlantı koptuğunda kod sohbete gelsin diye.", en = "When the user wants to connect the phone, add a new device or get a code to reconnect from the phone; when the connection broke while outside, so the code reaches the chat." }
+keywords = { tr = "telefonu bağla eşle eşleme kodu yeni cihaz ekle karekod qr iphone bağlan yeniden bağlan kod üret uzak erişimi aç", en = "connect phone pair pairing code add new device qr iphone connect reconnect make code open remote access" }
+returns = { tr = "code (tek kullanımlık kod), expires_at ve expires_at_local, attempts_left, scope, listening (uzak dinleme kuruldu mu), address, port, url (telefonda açılacak adres; kod adres satırına yazılmaz), error (dinleme kurulamadıysa nedeni)", en = "code (the one-time code), expires_at and expires_at_local, attempts_left, scope, listening (is the remote listener up), address, port, url (the address to open on the phone; the code is not put into it), error (why the listener could not start)" }
+settings = ["remote.enabled", "remote.address", "remote.port"]
+permission = "write"
+undo = "device.pair.cancel"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.scope]
+type = "string"
+enum = ["tam", "onayla", "gor"]
+description = { tr = "Yeni cihazın kapsamı: tam (varsayılan; kullanıcının yapabildiği her şey), onayla (okuma, onay ve haber), gor (yalnız okuma).", en = "Scope of the new device: tam (default; everything the user can do), onayla (read, approvals and news), gor (read only)." }
+[command.params.properties.address]
+type = "string"
+description = { tr = "Uzak erişimin dinleyeceği tek adres (remote.status candidates listesinden; ör. 192.168.1.20 ya da özel ağ adresi). Verilirse uzak erişim aynı adımda açılır. Bütün arayüzler (0.0.0.0, ::) kabul edilmez.", en = "The single address remote access listens on (from remote.status candidates; e.g. 192.168.1.20 or a private network address). When given, remote access opens in the same step. All interfaces (0.0.0.0, ::) are refused." }
+[[command.examples]]
+params = { address = "192.168.1.20" }
+note = { tr = "Telefonu ev ağından eşle; uzak erişim bu adreste açılır.", en = "Pair the phone over the home network; remote access opens on this address." }
+[[command.examples]]
+params = { scope = "onayla" }
+note = { tr = "Yalnız onay ve haber yetkili bir cihaz için kod.", en = "A code for a device with only approvals and news." }
+
+[[command]]
+id = "device.pair.cancel"
+title = { tr = "Eşleme kodunu iptal et", en = "Cancel the pairing code" }
+summary = { tr = "Bekleyen eşleme kodunu iptal eder; kod artık kabul edilmez. Eşleşmiş cihazlara ve uzak erişim ayarına dokunmaz.", en = "Cancels the waiting pairing code; it is no longer accepted. Paired devices and the remote access setting are not touched." }
+when_to_use = { tr = "Kod yanlış yere gittiğinde ya da eşlemeden vazgeçildiğinde.", en = "When the code went to the wrong place or the pairing was abandoned." }
+keywords = { tr = "eşleme kodunu iptal et vazgeç kodu sil kodu kapat", en = "cancel pairing code abandon delete code close code" }
+returns = { tr = "cancelled: bekleyen kod vardı ve iptal edildi mi", en = "cancelled: whether a waiting code existed and was cancelled" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Bekleyen kodu iptal et.", en = "Cancel the waiting code." }
+
+[[command]]
+id = "device.pair.claim"
+title = { tr = "Eşleme kodunu kullan", en = "Use a pairing code" }
+summary = { tr = "Yeni cihaz eşleme kodunu ve kendi adını verir; kod doğruysa cihaz eşleşir ve cihaz anahtarını BİR KEZ alır. Çekirdek anahtarı yalnız özet olarak saklar. Yanlış kod deneme sayısını düşürür; süresi geçmiş, kullanılmış ya da iptal edilmiş kod reddedilir. Uzak adreste anahtarsız çağrılabilen tek komuttur.", en = "The new device gives the pairing code and its own name; with a right code the device is paired and receives its device key ONCE. The core keeps only a digest of the key. A wrong code lowers the tries left; an expired, used or cancelled code is refused. It is the only command callable on the remote address without a key." }
+when_to_use = { tr = "Telefonun eşleme ekranı ya da mesaj bağlayıcısının kurulumu kodu girdiğinde.", en = "When the phone's pairing screen or the message connector's setup enters the code." }
+keywords = { tr = "kodu gir eşleş bağlan cihaz anahtarı al telefon kodu yaz", en = "enter code pair connect get device key phone type code" }
+returns = { tr = "device_id, name, scope, key (cihaz anahtarı; yalnız bu cevapta görünür, başlıkta taşınır: Authorization: Device <anahtar>)", en = "device_id, name, scope, key (the device key; shown only in this answer, carried in a header: Authorization: Device <key>)" }
+settings = []
+permission = "write"
+undo = "device.revoke"
+since = "0.5.0"
+transport = "any"
+remote_scope = "none"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["code", "name"]
+[command.params.properties.code]
+type = "string"
+description = { tr = "Bilgisayarda ya da sohbette gösterilen eşleme kodu.", en = "The pairing code shown on the computer or in the chat." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Cihazın adı (ör. iPhone); listede ve kayıt defterinde bu adla görünür.", en = "The device's name (e.g. iPhone); it appears with this name in the list and in the log." }
+[[command.examples]]
+params = { code = "K7M4-Q9TP", name = "iPhone" }
+note = { tr = "Telefonu kodla eşle.", en = "Pair the phone with the code." }
+
+[[command]]
+id = "device.list"
+title = { tr = "Eşleşmiş cihazları listele", en = "List paired devices" }
+summary = { tr = "Eşleşmiş cihazları verir: ad, kapsam, eşleme saati, kim eşledi, son görülme, iptal saati. Anahtar ve özeti hiç verilmez.", en = "Returns the paired devices: name, scope, pairing time, who paired it, last seen, revocation time. Neither the key nor its digest is ever returned." }
+when_to_use = { tr = "Kullanıcı hangi cihazların bağlı olduğunu sorduğunda ya da bir cihazı iptal etmeden önce.", en = "When the user asks which devices are connected, or before revoking a device." }
+keywords = { tr = "bağlı cihazlar telefonlar eşleşmiş liste hangi cihaz bağlı cihaz listesi", en = "connected devices phones paired list which device is connected device list" }
+returns = { tr = "devices: device_id, name, scope, created_at ve created_at_local, created_by, last_seen_at, revoked_at; caller_device: çağıran cihazın kimliği (çağıran cihaz değilse boş)", en = "devices: device_id, name, scope, created_at and created_at_local, created_by, last_seen_at, revoked_at; caller_device: the calling device's id (empty when the caller is not a device)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.5.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.include_revoked]
+type = "boolean"
+description = { tr = "true ise iptal edilmiş cihazlar da gelir.", en = "When true, revoked devices are included." }
+[[command.examples]]
+params = {}
+note = { tr = "Bağlı cihazlar.", en = "Connected devices." }
+
+[[command]]
+id = "device.rename"
+title = { tr = "Cihazın adını değiştir", en = "Rename a device" }
+summary = { tr = "Eşleşmiş bir cihaza yeni ad verir. Kayıt defterindeki eski çağrılar eski adla kalır.", en = "Gives a paired device a new name. Earlier calls in the log keep the old name." }
+when_to_use = { tr = "Kullanıcı cihazın adını değiştirmek istediğinde.", en = "When the user wants to rename a device." }
+keywords = { tr = "cihaz adı değiştir yeniden adlandır telefonun adı", en = "device name change rename phone name" }
+returns = { tr = "device_id, name, old_name", en = "device_id, name, old_name" }
+settings = []
+permission = "write"
+undo = "device.rename"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["device_id", "name"]
+[command.params.properties.device_id]
+type = "string"
+description = { tr = "Cihaz (device.list).", en = "The device (device.list)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Yeni ad.", en = "New name." }
+[[command.examples]]
+params = { device_id = "iphone-3f2a", name = "İş telefonu" }
+note = { tr = "Telefonun adını değiştir.", en = "Rename the phone." }
+
+[[command]]
+id = "device.revoke"
+title = { tr = "Cihazı iptal et", en = "Revoke a device" }
+summary = { tr = "Eşleşmiş bir cihazın anahtarını geçersiz kılar; o cihazın sonraki her çağrısı ve açık bağlantısı reddedilir. Bu bilgisayardan ya da tam yetkili başka bir cihazdan çağrılır. Cihaz yeniden kullanılmak istenirse yeniden eşlenir.", en = "Invalidates a paired device's key; every later call and open connection of that device is refused. Called from this computer or from another device with full rights. To use the device again, pair it again." }
+when_to_use = { tr = "Telefon kaybolduğunda ya da bir cihazın artık bağlanmaması gerektiğinde.", en = "When the phone is lost, or a device must no longer connect." }
+keywords = { tr = "cihazı iptal et telefon kayboldu çalındı bağlantıyı kes cihazı sil erişimi kaldır", en = "revoke device phone lost stolen disconnect remove device remove access" }
+returns = { tr = "device_id, name, revoked_at, closed_connections (kapatılan açık bağlantı sayısı)", en = "device_id, name, revoked_at, closed_connections (number of open connections closed)" }
+settings = []
+permission = "destructive"
+undo = "irreversible"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["device_id"]
+[command.params.properties.device_id]
+type = "string"
+description = { tr = "İptal edilecek cihaz (device.list).", en = "The device to revoke (device.list)." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Geri alınamaz: true verilmeden çalışmaz.", en = "Irreversible: does not run without true." }
+[[command.examples]]
+params = { device_id = "iphone-3f2a", confirm = true }
+note = { tr = "Kaybolan telefonu iptal et.", en = "Revoke the lost phone." }

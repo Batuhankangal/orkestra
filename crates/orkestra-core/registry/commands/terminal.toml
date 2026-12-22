@@ -1,0 +1,303 @@
+# Komut defteri: gerçek terminaller (Windows'ta ConPTY).
+
+[[command]]
+id = "terminal.open"
+title = { tr = "Terminal aç", en = "Open a terminal" }
+summary = { tr = "Çekirdekte gerçek bir terminal açar (PowerShell, cmd, Git Bash ya da verilen program); terminal pencere kapansa da çalışmayı sürdürür.", en = "Opens a real terminal in the core (PowerShell, cmd, Git Bash or a given program); it keeps running when the window closes." }
+when_to_use = { tr = "Bir projede komut çalıştırmak için yeni kabuk gerektiğinde. Ajan programı açmak için agent.launch kullan.", en = "When a new shell is needed to run commands in a project. To open an agent program use agent.launch." }
+keywords = { tr = "yeni terminal sekme kabuk konsol komut satırı powershell cmd bash aç", en = "new terminal tab shell console command line powershell cmd bash open" }
+returns = { tr = "terminal: id, title, program, args, cwd, project_id, pid, cols, rows, running, exit_code, agent, agent_status, agent_lineage (ajan soyu: terminali bir ajan çağrısı açtıysa ya da içine yazdıysa by, how (opened ya da written) ve at; yoksa null; soy terminalinin içinden gelen her çağrı ajan sayılır), created_at_ms", en = "terminal: id, title, program, args, cwd, project_id, pid, cols, rows, running, exit_code, agent, agent_status, agent_lineage (agent lineage: by, how (opened or written) and at when an agent call opened the terminal or wrote to it; else null; every call from inside a lineage terminal counts as the agent), created_at_ms" }
+settings = ["terminal.default_shell", "terminal.buffer_kb"]
+permission = "write"
+undo = "terminal.close"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.shell]
+type = "string"
+enum = ["powershell", "pwsh", "cmd", "git-bash"]
+description = { tr = "Kabuk; verilmezse terminal.default_shell ayarı.", en = "Shell; defaults to the terminal.default_shell setting." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Kabuk yerine açılacak program (PATH'te aranır).", en = "Program to open instead of a shell (searched on PATH)." }
+[command.params.properties.args]
+type = "array"
+items = { type = "string" }
+description = { tr = "Programın argümanları.", en = "Program arguments." }
+[command.params.properties.cwd]
+type = "string"
+format = "path"
+description = { tr = "Çalışma klasörü; verilmezse projenin klasörü ya da kullanıcı klasörü.", en = "Working folder; defaults to the project folder or the user folder." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Terminalin bağlı olduğu proje.", en = "Project the terminal belongs to." }
+[command.params.properties.title]
+type = "string"
+description = { tr = "Sekme adı.", en = "Tab title." }
+[command.params.properties.cols]
+type = "integer"
+minimum = 10
+maximum = 1000
+description = { tr = "Sütun sayısı (varsayılan 120).", en = "Columns (default 120)." }
+[command.params.properties.rows]
+type = "integer"
+minimum = 5
+maximum = 500
+description = { tr = "Satır sayısı (varsayılan 30).", en = "Rows (default 30)." }
+[[command.examples]]
+params = { shell = "cmd", title = "derleme" }
+note = { tr = "cmd ile \"derleme\" adlı terminal aç.", en = "Open a cmd terminal named \"derleme\"." }
+
+[[command]]
+id = "terminal.list"
+title = { tr = "Terminalleri listele", en = "List terminals" }
+summary = { tr = "Açık terminalleri program, klasör, proje, çalışma durumu ve ajan durum satırıyla verir.", en = "Returns open terminals with program, folder, project, running state and agent status line." }
+when_to_use = { tr = "Hangi terminallerin açık olduğunu ya da bir terminalin kimliğini öğrenmek için.", en = "To see which terminals are open or to find a terminal's id." }
+keywords = { tr = "terminaller sekmeler açık oturumlar liste", en = "terminals tabs open sessions list" }
+returns = { tr = "terminals: terminal listesi (terminal.open sonucundaki alanlar)", en = "terminals: list of terminals (fields as in terminal.open)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Yalnız bu projenin terminalleri.", en = "Only this project's terminals." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün terminaller.", en = "All terminals." }
+
+[[command]]
+id = "terminal.write"
+title = { tr = "Terminale yaz", en = "Write to a terminal" }
+summary = { tr = "Terminale metin gönderir (klavyeden yazılmış gibi); satır sonu için metnin sonuna \\r ekle.", en = "Sends text to a terminal as if typed; add \\r at the end to press Enter." }
+when_to_use = { tr = "Ajanın ya da komut satırının açık bir terminalde komut çalıştırması için.", en = "For an agent or the command line to run a command in an open terminal." }
+keywords = { tr = "yaz gönder komut çalıştır tuş enter girdi", en = "write send type run command keys enter input" }
+returns = { tr = "terminal_id, bytes (gönderilen bayt sayısı). Çağıran ajansa terminal o andan kapanana kadar ajan soyundan sayılır (agent_lineage).", en = "terminal_id, bytes (number of bytes sent). When the caller is an agent, the terminal counts as agent lineage from then until it closes (agent_lineage)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id", "data"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği (terminal.list).", en = "Terminal id (terminal.list)." }
+[command.params.properties.data]
+type = "string"
+description = { tr = "Gönderilecek metin; Enter için \\r (submit açıkken Enter eklenmez, çekirdek ekler).", en = "Text to send; \\r for Enter (with submit on, leave the Enter out; the core adds it)." }
+[command.params.properties.submit]
+type = "boolean"
+description = { tr = "true: data bir satır olarak gönderilir; metin önce, Enter programın tanım dosyasındaki bekleme süresinden (send_delay_ms, varsayılan 400 ms) sonra ayrı yazımda gider. Gerçek program uzun tek yazımı yapıştırma sayıp Enter'ı satır sonu yapar; mesaj göndermek için bunu kullanın.", en = "true: data is sent as one line; the text goes first, the Enter goes in a second write after the program's wait (send_delay_ms in its definition, default 400 ms). A real program counts a long single write as a paste and turns the Enter into a line break; use this to send a message." }
+[[command.examples]]
+params = { terminal_id = 1, data = "git status\r" }
+note = { tr = "1 numaralı terminalde git status çalıştır.", en = "Run git status in terminal 1." }
+
+[[command]]
+id = "terminal.resize"
+title = { tr = "Terminal boyutunu değiştir", en = "Resize a terminal" }
+summary = { tr = "Terminalin sütun ve satır sayısını değiştirir.", en = "Changes the terminal's columns and rows." }
+when_to_use = { tr = "Ekrandaki terminal alanı değiştiğinde.", en = "When the terminal area on screen changes." }
+keywords = { tr = "boyut genişlik yükseklik sütun satır", en = "size width height columns rows" }
+returns = { tr = "terminal_id, cols, rows", en = "terminal_id, cols, rows" }
+settings = []
+permission = "write"
+undo = "terminal.resize"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id", "cols", "rows"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği.", en = "Terminal id." }
+[command.params.properties.cols]
+type = "integer"
+minimum = 10
+maximum = 1000
+description = { tr = "Sütun sayısı.", en = "Columns." }
+[command.params.properties.rows]
+type = "integer"
+minimum = 5
+maximum = 500
+description = { tr = "Satır sayısı.", en = "Rows." }
+[[command.examples]]
+params = { terminal_id = 1, cols = 100, rows = 40 }
+note = { tr = "Terminali 100x40 yap.", en = "Make the terminal 100x40." }
+
+[[command]]
+id = "terminal.read"
+title = { tr = "Terminal ekranını oku", en = "Read a terminal screen" }
+summary = { tr = "Terminal ekranındaki metni renk kodları olmadan verir; istenirse üstteki eski satırları da ekler.", en = "Returns the text on a terminal screen without color codes; optionally with older lines above." }
+when_to_use = { tr = "Ajanın bir terminalde ne olduğunu görmesi için (komutun çıktısı, ajanın sorusu).", en = "For an agent to see what happens in a terminal (command output, an agent's question)." }
+keywords = { tr = "oku ekran çıktı içerik gör metin", en = "read screen output content see text" }
+returns = { tr = "text, cols, rows, cursor_row, cursor_col", en = "text, cols, rows, cursor_row, cursor_col" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["terminal_id"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği.", en = "Terminal id." }
+[command.params.properties.lines]
+type = "integer"
+minimum = 0
+maximum = 1000
+description = { tr = "Ekranın üstünden eklenecek eski satır sayısı (varsayılan 0).", en = "Number of older lines above the screen to include (default 0)." }
+[[command.examples]]
+params = { terminal_id = 1, lines = 50 }
+note = { tr = "Ekranı ve üstündeki 50 satırı oku.", en = "Read the screen and 50 lines above it." }
+
+[[command]]
+id = "terminal.close"
+title = { tr = "Terminali kapat", en = "Close a terminal" }
+summary = { tr = "Terminali, içinde çalışan programı ve o programın açtığı bütün alt süreçleri kapatır; kapanmayı doğrular (süreç ağacından yaşayan kalmaz).", en = "Closes the terminal, the program running in it and every child process that program started; verifies the close (nothing of the process tree stays alive)." }
+when_to_use = { tr = "İşi biten terminali kapatmak için. Çalışan program durdurulur; geri alınamaz.", en = "To close a finished terminal. The running program is stopped; this cannot be undone." }
+keywords = { tr = "kapat sonlandır sekme kapat öldür durdur", en = "close kill terminate stop tab" }
+returns = { tr = "terminal_id, closed, processes (kapanmadan önce terminalin süreç ağacındaki süreç sayısı), processes_left (kapanıştan sonra yaşayan süreç sayısı; 0 değilse closed false olur)", en = "terminal_id, closed, processes (processes in the terminal's process tree before closing), processes_left (processes still alive after closing; closed is false unless 0)" }
+settings = []
+permission = "destructive"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği.", en = "Terminal id." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından çağrıda true olmalı; ajan çağırınca kullanıcıdan onay istenir.", en = "Must be true when a user door calls; when an agent calls, the user is asked." }
+[[command.examples]]
+params = { terminal_id = 1, confirm = true }
+note = { tr = "1 numaralı terminali kapat.", en = "Close terminal 1." }
+
+[[command]]
+id = "terminal.rename"
+title = { tr = "Terminale ad ver", en = "Rename a terminal" }
+summary = { tr = "Terminal sekmesinin adını değiştirir.", en = "Changes the terminal tab's title." }
+when_to_use = { tr = "Sekmeleri ayırt etmek için.", en = "To tell tabs apart." }
+keywords = { tr = "ad isim başlık sekme adı değiştir", en = "name title rename tab label" }
+returns = { tr = "terminal_id, title, old_title", en = "terminal_id, title, old_title" }
+settings = []
+permission = "write"
+undo = "terminal.rename"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id", "title"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği.", en = "Terminal id." }
+[command.params.properties.title]
+type = "string"
+description = { tr = "Yeni ad.", en = "New title." }
+[[command.examples]]
+params = { terminal_id = 1, title = "sunucu" }
+note = { tr = "1 numaralı terminalin adını \"sunucu\" yap.", en = "Rename terminal 1 to \"sunucu\"." }
+
+[[command]]
+id = "terminal.attach"
+title = { tr = "Terminale bağlan", en = "Attach to a terminal" }
+summary = { tr = "Bu WebSocket bağlantısına terminalin canlı veri akışını açar; önce tampondaki çıktı yeniden gönderilir.", en = "Opens the terminal's live data stream on this WebSocket connection; the buffered output is sent first." }
+when_to_use = { tr = "Ekranda bir terminal sekmesi görünür olunca.", en = "When a terminal tab becomes visible on screen." }
+keywords = { tr = "bağlan izle akış göster", en = "attach watch stream show" }
+returns = { tr = "terminal_id; ardından ikili çerçeveler gelir", en = "terminal_id; binary frames follow" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "ws"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["terminal_id"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği.", en = "Terminal id." }
+[[command.examples]]
+params = { terminal_id = 1 }
+note = { tr = "1 numaralı terminali göster.", en = "Show terminal 1." }
+
+[[command]]
+id = "terminal.detach"
+title = { tr = "Terminalden ayrıl", en = "Detach from a terminal" }
+summary = { tr = "Bu bağlantıdaki terminal veri akışını bırakır; terminal çalışmayı sürdürür.", en = "Stops the terminal data stream on this connection; the terminal keeps running." }
+when_to_use = { tr = "Terminal sekmesi arka plana geçince (çizim durur, veri çekirdekte birikir).", en = "When a terminal tab goes to the background (drawing stops, data stays in the core)." }
+keywords = { tr = "ayrıl bırak gizle arka plan", en = "detach hide background release" }
+returns = { tr = "terminal_id", en = "terminal_id" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "ws"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["terminal_id"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği.", en = "Terminal id." }
+[[command.examples]]
+params = { terminal_id = 1 }
+note = { tr = "1 numaralı terminalden ayrıl.", en = "Detach from terminal 1." }
+
+[[command]]
+id = "terminal.identity"
+title = { tr = "Bu terminalin kimliği", en = "Identity of this terminal" }
+summary = { tr = "Bir Orkestra terminalinin kimliğini, adını, projesini, çalışma kopyasını ve ajan oturumunu verir; terminalin içindeki program kendi kimliğini öğrenir.", en = "Returns an Orkestra terminal's id, title, project, worktree and agent session; a program inside the terminal learns its own identity." }
+when_to_use = { tr = "Terminalin içindeki ajan ya da araç hangi terminalde, hangi projede ve hangi çalışma kopyasında çalıştığını öğrenmek istediğinde (ör. iş kaydına sekme kimliği yazmak için). Komut satırı ve ajan kapısı terminal_id girdisini ORKESTRA_TERMINAL_ID ortam değişkeninden kendisi doldurur.", en = "When an agent or a tool inside a terminal wants to know which terminal, project and worktree it runs in (e.g. to write the tab id into a job record). The command line and the agent door fill terminal_id from the ORKESTRA_TERMINAL_ID environment variable." }
+keywords = { tr = "kimlik ben kimim hangi terminal sekme proje çalışma kopyası ortam değişkeni oturum", en = "identity who am i which terminal tab project worktree environment variable session" }
+returns = { tr = "terminal_id, title, cwd, project_id, project_path, worktree (path, main_root, is_linked, branch; git dışında null), agent, session_id, env (terminalin içinde tanımlı ORKESTRA_* değişkenleri), agent_lineage (ajan soyu ya da null)", en = "terminal_id, title, cwd, project_id, project_path, worktree (path, main_root, is_linked, branch; null outside git), agent, session_id, env (ORKESTRA_* variables set inside the terminal), agent_lineage (agent lineage or null)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.2.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Terminal kimliği; verilmezse komut satırı ve ajan kapısı ORKESTRA_TERMINAL_ID ortam değişkenini kullanır.", en = "Terminal id; when missing the command line and the agent door use the ORKESTRA_TERMINAL_ID environment variable." }
+[[command.examples]]
+params = { terminal_id = 3 }
+note = { tr = "3 numaralı terminalin kimliği.", en = "Identity of terminal 3." }

@@ -1,0 +1,120 @@
+# Çalıştırma motoru kataloğu (adım 5b, MIMARI §15.1): llama.cpp `llama-server` Windows paketleri.
+# VERİDİR. Orkestra veri klasöründe `local/engines.toml` varsa bu dosyanın yerine o okunur.
+# Kaynak: GitHub sürüm API'si https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=3
+# (19.12.2026, yerel-model-not.md bölüm 1). Sürüm sayfasının HTML'i "v1.2.0" gösterdi, API b13525
+# verdi; API esas alındı. Han 20.12.2026 01:42'de `gh api repos/ggml-org/llama.cpp/releases/tags/b13525` ile
+# doğruladı: 6 paketin adı, baytı ve özeti (sha256) API cevabındaki `digest` alanından alındı.
+# RTX 50 serisi için gereken sürüm gerçek denemeyle ölçülür.
+#
+# Seçim sırası `order` küçükten büyüğe; ekran kartı algılanmazsa `gpu = true` paketler atlanır.
+# Yükleme sonrası `--list-devices` kart göstermezse bir sonraki pakete geçilir.
+
+version = "b13525"
+# İndirme adresi notta yok: GitHub sürüm indirme adres kalıbından kuruldu.
+base = "https://github.com/ggml-org/llama.cpp/releases/download/b13525"
+source = "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=3 (19.12.2026)"
+
+[[package]]
+name = "cuda-13.5"
+backend = "cuda"
+gpu = true
+order = 1
+file = "llama-b13525-bin-win-cuda-13.5-x64.zip"
+sha256 = "4c09291309759bbb05f2f131af825be2f3b3a88515c978bee2a695e7bd078881"
+bytes = 239290729
+runtime = "cudart-llama-bin-win-cuda-13.5-x64.zip"
+runtime_sha256 = "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+runtime_bytes = 426314199
+
+[[package]]
+name = "cuda-12.4"
+backend = "cuda"
+gpu = true
+order = 2
+file = "llama-b13525-bin-win-cuda-12.4-x64.zip"
+sha256 = "3e6ea23517eee75189e38c3bc0b049222504f036180b57ac1d8836c7b80d678f"
+bytes = 406896814
+runtime = "cudart-llama-bin-win-cuda-12.4-x64.zip"
+runtime_sha256 = "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+runtime_bytes = 391443627
+
+[[package]]
+name = "vulkan"
+backend = "vulkan"
+gpu = true
+order = 3
+file = "llama-b13525-bin-win-vulkan-x64.zip"
+sha256 = "9329b384c20ee3f1ca38d7e7fef63ea0da37105cc6bbf2539d62e9001e9b4750"
+bytes = 31107089
+
+[[package]]
+name = "cpu"
+backend = "cpu"
+gpu = false
+order = 4
+file = "llama-b13525-bin-win-cpu-x64.zip"
+sha256 = "efbf88ad0acd55fb7c34109fd4a0cf3b29c7b68aa9da56e6943f53456c8185a2"
+bytes = 27726400
+
+# ---------------------------------------------------------------------------------------------
+# Öbür motorlar (adım 6, MIMARI §16.2). Üstteki anahtarlar (version, base, [[package]]) yerel dil modeli
+# motorudur (llama-server) ve olduğu gibi kalır; her ek motor bir `[[engine]]` tablosudur, paketleri
+# `[[engine.package]]`. Alanlar llama paketleriyle aynıdır.
+#
+# sd-server (stable-diffusion.cpp, MIT). Sürüm, dosya adı, bayt ve özet: kanit/katalog-degerleri-2026-12-20.md (GitHub
+# sürüm API'sinden okundu, 20.12.2026; vulkan ve cpu paketleri 21.12.2026'da Orkestra indiricisiyle indirildi,
+# özetleri tuttu: kanit/medya-2-2026-12-21.md).
+# `releases_url`: `image.engine.update` en son sürümü buradan okur (etiket, dosya adı, bayt, `digest`, indirme adresi);
+# paket `asset` kalıbıyla seçilir (`*` herhangi bir parça). Okunamazsa aşağıdaki sabit sürüm (`version`, `base`,
+# `file`, `bytes`, `sha256`) indirilir ve cevapta nedeni yazar.
+
+[[engine]]
+name = "sd-server"
+version = "master-1270-ff73b3f"
+base = "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1270-ff73b3f"
+releases_url = "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/latest"
+source = "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/latest (kanit/katalog-degerleri-2026-12-20.md)"
+
+[[engine.package]]
+name = "cuda12"
+backend = "cuda"
+gpu = true
+order = 1
+file = "sd-master-ff73b3f-bin-win-cuda12-x64.zip"
+asset = "sd-*-bin-win-cuda12-x64.zip"
+sha256 = "c6c38601c225083ee768daca5010c8c0005b8f52b84d8620640e7333bd3a4ed0"
+bytes = 445915463
+runtime = "cudart-sd-bin-win-cu12-x64.zip"
+runtime_asset = "cudart-sd-bin-win-cu12-x64.zip"
+runtime_sha256 = "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+runtime_bytes = 563452046
+
+[[engine.package]]
+name = "vulkan"
+backend = "vulkan"
+gpu = true
+order = 2
+file = "sd-master-ff73b3f-bin-win-vulkan-x64.zip"
+asset = "sd-*-bin-win-vulkan-x64.zip"
+sha256 = "f73c4505b5f9ce8fb0910f28bb9c0b168627fadef41b3a6c7980e92ace66e595"
+bytes = 32776594
+
+[[engine.package]]
+name = "cpu"
+backend = "cpu"
+gpu = false
+order = 3
+file = "sd-master-ff73b3f-bin-win-cpu-x64.zip"
+asset = "sd-*-bin-win-cpu-x64.zip"
+sha256 = "a1e00712617592719baabddda0db3f11623acf88750a20191ebc1884dbf793e2"
+bytes = 20697199
+
+[[engine.package]]
+name = "rocm"
+backend = "rocm"
+gpu = true
+order = 4
+file = "sd-master-ff73b3f-bin-win-rocm-10.1.0-x64.zip"
+asset = "sd-*-bin-win-rocm-*-x64.zip"
+sha256 = "a701595496728ad93a5783b7547514552cc75bb88b66e96d2c7c656e84dff407"
+bytes = 295741298

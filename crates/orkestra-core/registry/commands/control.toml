@@ -1,0 +1,67 @@
+# Komut defteri: kontrol seviyesi (INT-007, MIMARI §5a). Tek ayar `permissions.mode`; dört yerde aynı anlam.
+
+[[command]]
+id = "control.level.get"
+title = { tr = "Kontrol seviyesini oku", en = "Read the control level" }
+summary = { tr = "Geçerli kontrol seviyesini (program, sorar, kritik, tam) verir: oturumun kendi değeri varsa o, yoksa projenin değeri, yoksa genel değer, yoksa varsayılan. Değerin hangi kapsamdan geldiğini, seviyenin tek cümlelik açıklamasını ve açık bir ajan oturumu için programın yeniden açılması gerekip gerekmediğini de verir.", en = "Returns the control level in force (program, sorar, kritik, tam): the session's own value if there is one, else the project's, else the global one, else the default. Also tells which scope the value came from, a one-sentence description of the level and, for an open agent session, whether the program has to be reopened." }
+when_to_use = { tr = "Ajanların şu an ne kadar sorduğunu görmek için; arayüzdeki seviye anahtarı bunu okur.", en = "To see how much agents ask right now; the level switch in the interface reads it." }
+keywords = { tr = "kontrol seviyesi izin kademesi onay ekranı sorar kritik tam program kaç soru bilgisayar kontrolü", en = "control level permission mode approval screen asks critical full program how many questions computer control" }
+returns = { tr = "level (geçerli seviye), source (session, project, global, default), global, project, session (o kapsamdaki kayıtlı değer ya da null), description (seviyenin tek cümlesi), levels (dört seviye: value, label, description), launched_level (açık oturumun açıldığı seviye ya da null), relaunch_needed (true ise programın agent.relaunch ile yeniden açılması gerekir)", en = "level (level in force), source (session, project, global, default), global, project, session (the stored value in that scope or null), description (one sentence of the level), levels (the four levels: value, label, description), launched_level (the level the open session was launched with, or null), relaunch_needed (when true the program has to be reopened with agent.relaunch)" }
+settings = ["permissions.mode"]
+permission = "read"
+undo = "none"
+since = "0.8.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Ajan terminalinin kimliği; verilirse o oturumun seviyesi (oturum, proje, genel sırasıyla).", en = "Id of an agent terminal; when given, that session's level (session, project, global in that order)." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği; verilirse o projenin seviyesi.", en = "Project id; when given, that project's level." }
+[[command.examples]]
+params = {}
+note = { tr = "Genel kontrol seviyesi ne?", en = "What is the global control level?" }
+
+[[command]]
+id = "control.level.set"
+title = { tr = "Kontrol seviyesini değiştir", en = "Change the control level" }
+summary = { tr = "Kontrol seviyesini (program, sorar, kritik, tam) genel, proje ya da tek oturum için yazar. Kritik ile tam arası geçiş çalışan oturumda hemen etkilidir; sorar'a geçiş ve sorar'dan çıkış açık oturumun programının yeniden açılmasını ister (sonuçta relaunch_needed; komut agent.relaunch). Orkestra programı kendiliğinden yeniden başlatmaz. Daha az soran bir seviyeye geçişi bir ajan çağırırsa kullanıcı onayı gerekir; kullanıcı sorulmadan değiştirir. Değişiklik ayar geçmişine yazılır ve settings.undo ile geri alınır.", en = "Writes the control level (program, sorar, kritik, tam) for everything, one project or a single session. Switching between kritik and tam is live in a running session; switching to or from sorar needs the open session's program to be reopened (the result says relaunch_needed; the command is agent.relaunch). Orkestra never restarts the program by itself. When an agent switches to a level that asks less, the user's approval is needed; the user changes it without being asked. The change is written to the settings history and undone with settings.undo." }
+when_to_use = { tr = "Kullanıcı 'artık sorma', 'yalnız kritik işte sor', 'her şeyi sor' dediğinde ya da üst çubuktaki seviye anahtarına bastığında.", en = "When the user says 'stop asking', 'ask only for critical work', 'ask for everything' or presses the level switch in the top bar." }
+keywords = { tr = "kontrol seviyesi değiştir sorma tam yetki kritik sorar program onay ekranı kapat bilgisayar kontrolü izin kademesi", en = "control level change stop asking full control critical asks program approval screen off computer control permission mode" }
+returns = { tr = "level, scope (global, project, session), scope_id, old, change_id, relaunch_needed (açık oturum için), relaunch_command ('agent.relaunch' ya da null), effective (o oturum ya da proje için geçerli seviye)", en = "level, scope (global, project, session), scope_id, old, change_id, relaunch_needed (for an open session), relaunch_command ('agent.relaunch' or null), effective (the level in force for that session or project)" }
+settings = ["permissions.mode"]
+permission = "write"
+undo = "settings.undo"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["level"]
+[command.params.properties.level]
+type = "string"
+enum = ["program", "sorar", "kritik", "tam"]
+description = { tr = "Yeni seviye: program (Orkestra programın izin düzenine karışmaz), sorar, kritik (yalnız kritik iş sorulur), tam (hiçbir şey sorulmaz).", en = "New level: program (Orkestra leaves the program's permission setup alone), sorar, kritik (only critical work asks), tam (nothing asks)." }
+[command.params.properties.scope]
+type = "string"
+enum = ["global", "project", "session"]
+description = { tr = "Kapsam: global (varsayılan), project (project_id gerekir) ya da session (terminal_id gerekir; ajan terminali).", en = "Scope: global (default), project (needs project_id) or session (needs terminal_id; an agent terminal)." }
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "scope session iken ajan terminalinin kimliği.", en = "Id of the agent terminal when scope is session." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "scope project iken proje kimliği.", en = "Project id when scope is project." }
+[[command.examples]]
+params = { level = "kritik" }
+note = { tr = "Bütün ajanlarda yalnız kritik işi sor.", en = "Ask only about critical work in every agent." }
+[[command.examples]]
+params = { level = "tam", scope = "session", terminal_id = 3 }
+note = { tr = "3 numaralı ajan oturumunda hiçbir şey sorma.", en = "Ask nothing in agent session 3." }

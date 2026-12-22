@@ -1,0 +1,69 @@
+# Komut defteri: güncelleme (MIMARI §16.3). Özellik `update`; kapalıyken her komut feature_off döner.
+
+[[command]]
+id = "update.check"
+title = { tr = "Güncelleme denetle", en = "Check for updates" }
+summary = { tr = "Güncelleme adresindeki latest.json dosyasını şimdi okur ve yeni sürüm olup olmadığını döndürür. Hiçbir şey kurmaz.", en = "Reads latest.json at the update address now and says whether there is a newer version. Installs nothing." }
+when_to_use = { tr = "Kullanıcı yeni sürüm var mı diye sorduğunda.", en = "When the user asks whether there is a newer version." }
+keywords = { tr = "güncelleme denetle yeni sürüm var mı kontrol", en = "update check new version available" }
+returns = { tr = "current, available (version, notes) ya da null, checked_at, error, agents_running, agents, installed, public_key_set, installing, last_result", en = "current, available (version, notes) or null, checked_at, error, agents_running, agents, installed, public_key_set, installing, last_result" }
+settings = ["update.endpoint"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Şimdi denetle.", en = "Check now." }
+
+[[command]]
+id = "update.status"
+title = { tr = "Güncelleme durumu", en = "Update status" }
+summary = { tr = "Son denetimin sonucunu, çalışan ajan oturumu sayısını ve son kurulumun sonucunu verir. Ağa çıkmaz.", en = "Gives the last check result, the number of running agent sessions and the result of the last installation. Does not use the network." }
+when_to_use = { tr = "Güncelleme var mı, kurulum oldu mu diye bakmak için.", en = "To see whether an update is waiting or an installation happened." }
+keywords = { tr = "güncelleme durumu sürüm son denetim kurulum sonucu", en = "update status version last check install result" }
+returns = { tr = "current, available (version, notes) ya da null, checked_at, error, agents_running, agents, installed, public_key_set, installing, last_result", en = "current, available (version, notes) or null, checked_at, error, agents_running, agents, installed, public_key_set, installing, last_result" }
+settings = ["update.enabled"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Durumu oku.", en = "Read the status." }
+
+[[command]]
+id = "update.install"
+title = { tr = "Güncellemeyi kur", en = "Install the update" }
+summary = { tr = "Yeni sürümün kurulum dosyasını indirir, imzasını doğrular, çekirdeği kapatır ve kurucuyu başlatır. Açık ajan oturumları kapanır. İmzası tutmayan dosya kurulmaz ve silinir.", en = "Downloads the setup file of the newer version, verifies its signature, shuts the core down and starts the installer. Open agent sessions close. A file whose signature does not match is not installed and is deleted." }
+when_to_use = { tr = "Kullanıcı güncellemeyi kurmayı onayladığında.", en = "When the user has approved installing the update." }
+keywords = { tr = "güncelleme kur yükle yükselt yeni sürüme geç", en = "install update upgrade apply new version" }
+returns = { tr = "installing, version, agents_running", en = "installing, version, agents_running" }
+settings = ["update.endpoint", "update.public_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcının kurulum onayı; true olmadan kurulum başlamaz.", en = "The user's approval; the installation does not start without true." }
+[[command.examples]]
+params = { confirm = true }
+note = { tr = "Onaylanan güncellemeyi kur.", en = "Install the approved update." }

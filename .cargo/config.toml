@@ -1,0 +1,3 @@
+[build]
+# Brif karar 6: derleme en çok 4 işle koşar.
+jobs = 4

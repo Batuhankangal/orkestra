@@ -1,0 +1,64 @@
+[package]
+name = "orkestra-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "orkestrad"
+path = "src/main.rs"
+
+# Test stand-in for an agent program (INT-006): writes what it got, prints what it is told.
+[[bin]]
+name = "orkestra-vekil"
+path = "src/bin/orkestra-vekil.rs"
+
+# Test stand-in for llama-server (adım 5b, karar 7): health, props, slots, crash and load delay.
+[[bin]]
+name = "orkestra-sahte-motor"
+path = "src/bin/orkestra-sahte-motor.rs"
+
+# Test stand-in for sd-server (adım 6, MIMARI §16.2): img_gen, jobs, cancel, edits, models; PNG in, changed PNG out.
+[[bin]]
+name = "orkestra-sahte-sd"
+path = "src/bin/orkestra-sahte-sd.rs"
+
+[lib]
+name = "orkestra_daemon"
+path = "src/lib.rs"
+
+[dependencies]
+orkestra-core.workspace = true
+orkestra-pty.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+base64 = "0.22"
+tokio.workspace = true
+axum.workspace = true
+tower-http.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+uuid.workspace = true
+rusqlite.workspace = true
+sha2 = "0.11"
+regex = "1.13.2"
+getrandom = "0.3"
+# Adım 6: mask PNG (colour meaning constant) and the sd-server stand-in; already in Cargo.lock through orkestra-media.
+png = "0.18.1"
+# Adım 6: image.edit input size (PNG, JPEG, EXIF), result scaling and mask compositing; same line as orkestra-media.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+minisign-verify = "0.3.2"
+
+[target.'cfg(windows)'.dependencies]
+tray-icon.workspace = true
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_Registry", "Win32_System_Console", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp"] }
+
+[dev-dependencies]
+tokio-tungstenite.workspace = true
+ureq.workspace = true
+# Adım 5b: the engine install test packs the stand-in engine into a zip.
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+minisign = "0.11.0"

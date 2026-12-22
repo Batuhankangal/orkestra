@@ -1,0 +1,272 @@
+# Özellik listesi (INT-006, MIMARI §14.1). Veridir: çekirdek bu dosyayı derlemeye gömer.
+#
+# Çekirdek iş kapatılamaz: projeler, terminaller, ajan açma, onay ve izin kademesi, ajan ağacı ve
+# Han düğümü, defter ve ayarlar. `[core]` bölümü bu komutları listeler. Öbür her komut tam bir
+# özelliğe bağlıdır; bağsız komut `registry_rules` sınamasını düşürür.
+#
+# Alanlar:
+# - name: özelliğin adı (`feature.enable {name}`).
+# - title, summary, needs: arayüzde ve ajan cevabında görünen metin (tr, en).
+# - switch: özelliğin aç-kapa ayarı (bool). Var olan `handover.enabled`, `remote.enabled`,
+#   `telegram.enabled` anahtarın kendisidir; ikinci anahtar açılmaz.
+# - commands: özelliğe bağlı komutlar. Kapalıyken çağrılırsa `feature_off` döner. `*` ile biten
+#   girdi önek eşleşmesidir (`room.*`).
+# - settings: özelliğin öbür ayarları (arayüz bunları özellik açıkken gösterir).
+# - events: özelliğin olayları; panels: arayüzde özelliğe ait paneller.
+# - needs_second_program: özellik ikinci bir program ya da hesap ister (yalnız devir).
+
+[core]
+commands = [
+  "app.info", "app.shutdown", "command.search", "command.describe", "guide.render",
+  "events.list", "events.subscribe", "approval.list", "approval.respond",
+  "settings.*", "terminal.*", "project.*", "worktree.*",
+  "agent.list", "agent.launch", "agent.status.set", "agent.permission.ask", "agent.programs",
+  "agent.child.report", "agent.features",
+  # INT-007: kontrol seviyesi çekirdektir (kapatılamaz): seviye komutları ve ajanı yeni seviyeyle yeniden açma.
+  "control.level.get", "control.level.set", "agent.relaunch",
+  # Ajan kapısı kancaları: kapalı özellikte işleyici sessizce izin verir ya da hiçbir şey yapmaz
+  # (her claude oturumunun her araç çağrısı ve her tur sonu bunları çağırır).
+  "agent.tool.check", "agent.turn.report", "agent.notify.report",
+  "account.*", "helper.start", "helper.list", "helper.stop", "helper.result", "helper.remove",
+  # Elle devir anahtar kapalıyken de çalışır (MIMARI §7a, Han kararı tur 2; sınama
+  # manual_handover_command). Han'a kalan karar: devir özelliğine bağlansın mı.
+  "helper.handover",
+  "notice.*", "tree.show", "han.show", "han.open",
+  # Cihaz kimliği çekirdeğin çağıran denetimidir (MIMARI §11); bağlayıcı da yerelde cihaz
+  # anahtarıyla bağlanır. Uzak dinleme `remote` özelliğidir.
+  "device.*",
+  "feature.*", "preset.*", "app.open_url", "app.licenses",
+  # Status reads of remote and telegram stay core: they do no work and say "off" (Han kararı).
+  "remote.status", "telegram.status",
+]
+
+[[feature]]
+name = "handover"
+title = { tr = "Yedek programa devir", en = "Handover to a backup program" }
+summary = { tr = "Bir programın kullanım payı eşiğe inince çalışan yardımcıyı sıradaki yedek programa ya da hesaba taşır.", en = "When a program's usage falls to the threshold, moves the running helper to the next backup program or account." }
+needs = { tr = "İkinci bir ajan programı ya da ikinci bir hesap (handover.chain).", en = "A second agent program or a second account (handover.chain)." }
+switch = "handover.enabled"
+commands = []
+settings = ["handover.chain", "handover.trigger", "handover.revert"]
+events = []
+panels = ["handover"]
+needs_second_program = true
+
+[[feature]]
+name = "debate"
+title = { tr = "Oda ve tartışma", en = "Room and debate" }
+summary = { tr = "Birden çok oturum aynı odada yazışır; önemli soruda bağımsız görüş, itiraz ve karar belgesi çıkar.", en = "Several sessions write in one room; on an important question they give independent opinions, rebuttals and a decision document." }
+needs = { tr = "Bir ajan programı yeter; üyeler aynı programın ayrı oturumları olabilir.", en = "One agent program is enough; members may be separate sessions of the same program." }
+switch = "debate.enabled"
+commands = ["room.*", "debate.*"]
+settings = ["room.inline_limit", "debate.rounds", "debate.timeout_minutes", "debate.keep_members"]
+events = ["room.message", "debate.changed"]
+panels = ["room", "debate"]
+needs_second_program = false
+
+[[feature]]
+name = "review"
+title = { tr = "Çok oturumlu inceleme", en = "Multi-session review" }
+summary = { tr = "Bir farkı parçalara böler, her parçayı iki inceleyiciye verir, bulguları önem sırasıyla birleştirir.", en = "Splits a diff into parts, gives each part to two reviewers and merges the findings by severity." }
+needs = { tr = "Bir ajan programı yeter; tek programda aynı programın iki oturumu inceler.", en = "One agent program is enough; with one program two sessions of it review." }
+switch = "review.enabled"
+commands = ["review.*"]
+settings = ["review.max_parts"]
+events = ["review.changed"]
+panels = ["review"]
+needs_second_program = false
+
+[[feature]]
+name = "advisor"
+title = { tr = "Danışman", en = "Advisor" }
+summary = { tr = "Ayrı bir salt okur oturum çalışan oturumu tur sonlarında izler ve kaygı ya da engel notu yazar.", en = "A separate read-only session watches a running session at turn ends and writes concern or blocker notes." }
+needs = { tr = "Bir ajan programı yeter.", en = "One agent program is enough." }
+switch = "advisor.enabled"
+commands = ["advisor.*"]
+settings = ["advisor.quiet_seconds", "advisor.every_turns", "advisor.max_notes", "advisor.immune_turns", "advisor.watchdog_file"]
+events = ["advisor.changed", "advisor.note"]
+panels = ["advisor"]
+needs_second_program = false
+
+[[feature]]
+name = "restricted_folders"
+title = { tr = "Kısıtlı klasörler", en = "Restricted folders" }
+summary = { tr = "Listedeki klasörlere dokunan her ajan işlemi, izin kademesi ne olursa olsun kullanıcının onayını bekler.", en = "Every agent action that touches a listed folder waits for the user's approval in every permission mode." }
+needs = { tr = "Klasör listesi (permission.restricted_folders).", en = "A folder list (permission.restricted_folders)." }
+switch = "restricted_folders.enabled"
+commands = []
+settings = ["permission.restricted_folders"]
+events = []
+panels = []
+needs_second_program = false
+
+[[feature]]
+name = "remote"
+title = { tr = "Telefon ve uzak erişim", en = "Phone and remote access" }
+summary = { tr = "Çekirdek seçilen tek ağ adresinden de dinler; eşleşen telefon aynı arayüzü tam yetkiyle açar.", en = "The core also listens on one chosen network address; a paired phone opens the same interface with full rights." }
+needs = { tr = "Bir ağ adresi (remote.address) ve eşlenmiş bir cihaz.", en = "A network address (remote.address) and a paired device." }
+switch = "remote.enabled"
+commands = []
+settings = ["remote.address", "remote.port"]
+events = []
+panels = ["devices"]
+needs_second_program = false
+
+[[feature]]
+name = "telegram"
+title = { tr = "Telegram bağlayıcısı", en = "Telegram connector" }
+summary = { tr = "Haber, onay ve durum kayıtlı Telegram sohbetine gider; sohbetten gelen mesaj şefin terminaline yazılır.", en = "News, approvals and status go to the registered Telegram chat; a message from the chat is typed into the chief's terminal." }
+needs = { tr = "Kurulum: orkestra telegram setup --chat-id <kimlik>.", en = "Setup: orkestra telegram setup --chat-id <id>." }
+switch = "telegram.enabled"
+commands = []
+settings = ["telegram.chat_id", "telegram.forward_to_chef", "telegram.chef_terminal"]
+events = []
+panels = []
+needs_second_program = false
+
+[[feature]]
+name = "kit"
+title = { tr = "Ortak donanım eşitleme", en = "Shared kit sync" }
+summary = { tr = "Kural, beceri, kanca ve hafıza dosyalarının programlar arasında eşit olup olmadığını gösterir ve eşitler.", en = "Shows whether rule, skill, hook and memory files are equal across programs and syncs them." }
+needs = { tr = "Donanım dosyası (veri klasöründe donanim.toml).", en = "A kit file (donanim.toml in the data folder)." }
+switch = "kit.enabled"
+commands = ["kit.*"]
+settings = []
+events = ["kit.synced"]
+panels = ["kit"]
+needs_second_program = false
+
+[[feature]]
+name = "quiet"
+title = { tr = "Sessiz kip", en = "Quiet mode" }
+summary = { tr = "Listedeki program (ör. bir oyun) çalışırken yeni açılan ajanlar en düşük öncelikte ve tek işlemcide çalışır.", en = "While a listed program (e.g. a game) runs, newly opened agents run at the lowest priority on one processor." }
+needs = { tr = "Program listesi (agents.quiet_programs).", en = "A program list (agents.quiet_programs)." }
+switch = "quiet.enabled"
+commands = []
+settings = ["agents.quiet_programs"]
+events = []
+panels = []
+needs_second_program = false
+
+[[feature]]
+name = "autostart"
+title = { tr = "Oturum açılışında başla", en = "Start at sign-in" }
+summary = { tr = "Windows oturumu açılınca çekirdek sistem tepsisinde kendiliğinden başlar.", en = "The core starts in the system tray by itself when you sign in to Windows." }
+needs = { tr = "Yok.", en = "Nothing." }
+switch = "autostart.enabled"
+commands = ["app.autostart.*"]
+settings = []
+events = ["app.autostart.changed"]
+panels = []
+needs_second_program = false
+
+[[feature]]
+name = "usage"
+title = { tr = "Kota ve bağlam göstergesi", en = "Quota and context indicator" }
+summary = { tr = "Programın durum satırı betiğinin bildirdiği kota ve bağlam doluluğunu kartta gösterir.", en = "Shows the quota and context fill a program's status line script reports on its card." }
+needs = { tr = "Programın durum satırında orkestra usage-report betiği.", en = "The orkestra usage-report script in the program's status line." }
+switch = "usage.enabled"
+commands = ["usage.*"]
+settings = ["usage.stop_remaining_percent"]
+events = ["agent.context"]
+panels = ["usage"]
+needs_second_program = false
+
+[[feature]]
+name = "local_models"
+title = { tr = "Yerel modeller ve Orkestra ajanı", en = "Local models and Orkestra's agent" }
+summary = { tr = "Orkestra çalıştırma motorunu ve model dosyasını kendisi indirir, modeli bu bilgisayarda çalıştırır ve o modelle kod işi yürüten kendi ajanını terminalde açar.", en = "Orkestra downloads the engine and the model file itself, runs the model on this computer and opens its own agent in a terminal to do code work with it." }
+needs = { tr = "Disk yeri (motor 30 MB ile 820 MB arası, model 11 GB ile 15 GB arası) ya da kurulu bir yerel sunucu (local.endpoints); bir ajan programı gerekmez.", en = "Disk space (engine 30 MB to 820 MB, model 11 GB to 15 GB) or an installed local server (local.endpoints); no agent program is needed." }
+switch = "local_models.enabled"
+commands = ["local.*", "agent.mcp.*"]
+settings = ["local.model", "local.context", "local.idle_minutes", "local.load_timeout_s", "local.models_dir", "local.lmstudio_dir", "local.engine.version", "local.engine.package", "local.engine.extra_args", "local.edit_format", "local.agent.spill_kb", "local.agent.head_kb", "local.agent.tail_kb", "local.agent.reserve_percent", "local.agent.reserve_min_tokens", "local.agent.keep_recent_tokens", "local.agent.background_s", "local.agent.shell_timeout_s", "local.agent.max_turns", "local.agent.max_minutes", "local.agent.parallel_tools"]
+events = ["local.pull.progress", "local.pull.done", "local.engine.changed"]
+panels = ["local_models"]
+needs_second_program = false
+
+[[feature]]
+name = "hands"
+title = { tr = "Eller: bilgisayar kontrolü", en = "Hands: computer control" }
+summary = { tr = "Ajan ekranı görür, fareyi ve klavyeyi insan gibi kullanır, uygulama öğelerine, pencerelere, sürece, panoya ve kayıt defterine komutla dokunur. Ayrı bir program (orkestra-hands) istek gelince başlar, boşta kapanır. Kullanıcı fareyi belirgin oynatırsa ya da durdurma tuşuna basarsa eller durur.", en = "The agent sees the screen, uses the mouse and keyboard like a person, and reaches application elements, windows, processes, the clipboard and the registry by command. A separate program (orkestra-hands) starts when asked and closes when idle. The hands stop when the user clearly moves the mouse or presses the stop key." }
+needs = { tr = "Windows masaüstü oturumu. Yönetici olarak çalışan pencereye giriş ulaşmaz.", en = "A Windows desktop session. Input does not reach a window that runs as administrator." }
+switch = "hands.enabled"
+commands = ["pc.*"]
+settings = ["hands.stop_key", "hands.indicator", "hands.takeover", "hands.image_long_edge", "hands.idle_minutes", "hands.user_move_px", "hands.image_keep_s", "hands.action_delay_ms", "hands.type_delay_ms"]
+events = ["hands.user_took_over", "hands.bench", "hands.monitor_failed", "hands.changed"]
+panels = ["hands"]
+needs_second_program = false
+
+[[feature]]
+name = "browser"
+title = { tr = "Tarayıcı: web sitelerini kullanma", en = "Browser: using web sites" }
+summary = { tr = "Ajan kurulu Brave, Chrome ya da Edge ile web sayfası açar, öğe listesini okur, tıklar, yazar, form doldurur, ekran görüntüsü ve PDF alır, indirme, çerez ve ağ kaydına bakar. Ayrı bir program (orkestra-browser) istek gelince başlar, boşta kapanır. Parola tutulmaz ve doldurulmaz.", en = "The agent opens web pages with an installed Brave, Chrome or Edge, reads the element list, clicks, types, fills forms, takes screenshots and PDFs, and looks at downloads, cookies and network records. A separate program (orkestra-browser) starts when asked and closes when idle. Passwords are not kept or filled." }
+needs = { tr = "Kurulu Brave, Chrome ya da Edge. Kullanıcının kendi tarayıcısına bağlanmak için tarayıcıda uzaktan hata ayıklama izni.", en = "An installed Brave, Chrome or Edge. To connect to the user's own browser, remote debugging must be allowed in the browser." }
+switch = "browser.enabled"
+commands = ["browser.*"]
+settings = ["browser.program", "browser.profile", "browser.headless", "browser.download_dir", "browser.payment_pattern", "browser.idle_minutes", "browser.image_long_edge", "browser.image_keep_s"]
+events = ["browser.changed", "browser.action"]
+panels = ["browser"]
+needs_second_program = false
+
+[[feature]]
+name = "agent_tools"
+title = { tr = "Ajan araçları: soru sorma ve görev listesi", en = "Agent tools: asking questions and task lists" }
+summary = { tr = "Ajan kullanıcıya soru kartı açar (panel, telefon, Telegram) ve cevabı bekler; çok adımlı işte görev listesi tutar, ağaçta biten/toplam ve süren görev görünür. Programın kendi soru ve görev aracı varsa o yerinde kalır; bunlar ek araçtır.", en = "An agent opens a question card for the user (panel, phone, Telegram) and waits for the answer; in a multi-step job it keeps a task list, and the tree shows done/total and the running task. When the program has its own question and task tool that stays; these are extra tools." }
+needs = { tr = "Hiçbir şey; Telegram'da görünmesi için Telegram bağlayıcısı açık olmalıdır.", en = "Nothing; to show in Telegram the Telegram connector must be on." }
+switch = "agent_tools.enabled"
+commands = ["ask.*", "task.*"]
+settings = ["ask.timeout_minutes", "task.keep_closed"]
+events = ["ask.requested", "ask.resolved", "task.changed"]
+panels = ["ask", "tasks"]
+needs_second_program = false
+
+[[feature]]
+name = "schedule"
+title = { tr = "Zamanlanmış işler", en = "Scheduled jobs" }
+summary = { tr = "Bir ajan görevini ya da bir defter komutunu tek sefer, aralıkla ya da cron ifadesiyle zamanlar; koşular geçmişte durur. Tek uyuyan görev bir sonraki koşu saatine dek uyur; yoklama yoktur.", en = "Schedules an agent task or a registry command once, at an interval or with a cron expression; runs are kept in a history. One sleeping task sleeps until the next run time; there is no polling." }
+needs = { tr = "Bir şey gerekmez. Ajan görevi için kurulu bir ajan programı gerekir.", en = "Nothing is needed. An agent task needs an installed agent program." }
+switch = "schedule.enabled"
+commands = ["schedule.*"]
+settings = ["schedule.missed", "schedule.respect_quiet", "schedule.approval_timeout_minutes", "schedule.history_keep"]
+events = ["schedule.changed", "schedule.run_started", "schedule.run_finished"]
+panels = ["schedule"]
+needs_second_program = false
+
+# --- INT-008 (üçüncü yapım işi): web ---
+[[feature]]
+name = "web"
+title = { tr = "Web: sayfa çekme ve arama", en = "Web: fetching pages and searching" }
+summary = { tr = "Ajan bir web sayfasının içeriğini okur (markdown, düz yazı ya da html; PDF ve görüntü indirme klasörüne iner) ve web'de arar. Ağ işi ayrı bir programda (orkestra-fetch) koşar, çekirdek ağa çıkmaz. Arama anahtarsız bir arama sayfasıyla, kendi SearXNG adresinizle ya da tarayıcı koluyla yapılır.", en = "The agent reads the content of a web page (markdown, plain text or html; PDFs and images go to the download folder) and searches the web. The network work runs in a separate program (orkestra-fetch); the core does not go on the network. Search uses a keyless search page, your own SearXNG address or the browser feature." }
+needs = { tr = "İnternet bağlantısı. JavaScript ile dolan sayfa (render) ve tarayıcıyla arama için `browser` özelliği.", en = "An internet connection. The `browser` feature for pages filled by JavaScript (render) and for searching with the browser." }
+switch = "web.enabled"
+commands = ["web.*"]
+settings = ["web.search_provider", "web.search_url", "web.searxng_url", "web.max_chars", "web.timeout_s", "web.download_dir"]
+events = []
+panels = []
+needs_second_program = false
+
+# --- Adım 6 (MIMARI §16.2): görsel ve PDF ---
+[[feature]]
+name = "media"
+title = { tr = "Görsel ve PDF", en = "Images and PDF" }
+summary = { tr = "Görseli cümleyle düzenler ve üretir, görseldeki yazıyı Türkçe harflerle değiştirir, PDF okur ve düzenler (metin, tablo, sayfayı görüntüye çevirme, birleştirme, bölme, sayfa silme, döndürme, sıralama, metin ve görsel ekleme, form doldurma, taranmış PDF'e metin katmanı). Hat tamamen yereldir; özgün dosya değişmez, sonuç yanına yeni adla yazılır. Ayrı programlar (orkestra-media, sd-server) istek gelince başlar, boşta kapanır.", en = "Edits and generates images with a sentence, replaces the text in an image with Turkish letters, reads and edits PDFs (text, tables, rendering a page to an image, merging, splitting, deleting, rotating and reordering pages, adding text and images, filling forms, a text layer for a scanned PDF). Everything runs locally; the original file does not change, the result is written beside it under a new name. Separate programs (orkestra-media, sd-server) start when asked and close when idle." }
+needs = { tr = "Disk yeri (görsel motoru 21 MB ile 1 GB arası, düzenleme modeli 7 GB ile 19 GB arası, PDF kitaplığı 4 MB); görsel düzenleme için ekran kartı önerilir.", en = "Disk space (image engine 21 MB to 1 GB, edit model 7 GB to 19 GB, PDF library 4 MB); a graphics card is recommended for image editing." }
+switch = "media.enabled"
+commands = ["image.*", "pdf.*"]
+settings = ["media.output_name", "media.models_dir", "media.idle_seconds", "media.onnxruntime_path", "media.font", "media.active_image_model", "media.max_vram_gb"]
+events = ["media.changed", "media.job.progress", "media.job.done"]
+panels = ["media"]
+needs_second_program = false
+
+# --- Dağıtım (MIMARI §16.3): güncelleme ---
+[[feature]]
+name = "update"
+title = { tr = "Güncelleme denetimi", en = "Update check" }
+summary = { tr = "Açılışta ve günde bir kez yeni sürüm var mı diye bakar (güncelleme adresine ağ isteği). Kurulum yalnız siz onaylayınca başlar; imzası tutmayan dosya kurulmaz.", en = "Looks for a newer version at start and once a day (a network request to the update address). Installing starts only when you approve; a file whose signature does not match is not installed." }
+needs = { tr = "İnternet bağlantısı ve kurulum paketiyle kurulmuş Orkestra.", en = "An internet connection and an Orkestra installed with the setup package." }
+switch = "update.enabled"
+commands = ["update.*"]
+settings = ["update.endpoint", "update.public_key"]
+events = ["update.available", "update.changed"]
+panels = ["update"]
+needs_second_program = false

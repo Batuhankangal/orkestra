@@ -1,0 +1,80 @@
+# Komut defteri: ortak donanım (adım 3). Kalemler (kural, beceri, kanca, araç bağlantısı, hafıza, ders, reçete) Orkestra veri klasöründeki donanim.toml dosyasında veridir.
+
+[[command]]
+id = "kit.status"
+title = { tr = "Ortak donanım durumu", en = "Shared kit status" }
+summary = { tr = "Her ajan programı için ortak donanım kalemlerinin (kural, beceri, kanca, araç bağlantısı, hafıza, ders, reçete) durumunu verir: aynı, farklı, eksik, kaynak yok. Kalemler, hedef yolları ve karşılaştırma biçimi (dosya özeti, klasör ağacı özeti, bağlantı hedefi, ince bağlantı dosyasında aranan satır, JSON dosyasında listelenen anahtar yolları) Orkestra veri klasöründeki donanim.toml dosyasındadır. Klasör ağacı kalemi include desen listesi taşımak zorundadır: desene uymayan dosyanın özeti hesaplanmaz; deseni olmayan kalem tanım eksik (incomplete) döner ve nedenini yazar. JSON anahtar kaleminde çıktı yalnız farklı yolları yazar, değerleri yazmaz. Komut hiçbir dosyayı değiştirmez; kimlik dosyalarını (auth.json, .credentials, token, oauth) açmaz ve listelemez. Alınmış yedekleri de listeler.", en = "Returns, for every agent program, the state of the shared kit items (rule, skill, hook, tool link, memory, lesson, recipe): same, different, missing, source missing. Items, target paths and the comparison (file digest, folder tree digest, link target, a line in a thin link file, the listed key paths of a JSON file) are in donanim.toml in Orkestra's data folder. A folder tree item must list include patterns: a file outside them is never hashed; an item without them is incomplete and says why. For a JSON key item the output names the differing paths, never the values. The command changes no file; it never opens or lists credential files (auth.json, .credentials, token, oauth). It also lists the backups taken." }
+when_to_use = { tr = "Kullanıcı becerilerin, kancaların, kuralların ya da hafızanın bütün ajanlarda aynı olup olmadığını sorduğunda; bir programda ajan açmadan ya da eşitlemeden önce.", en = "When the user asks whether skills, hooks, rules or memory are the same in every agent; before opening an agent in a program or before a sync." }
+keywords = { tr = "ortak donanım beceri kanca kural hafıza ders reçete mcp araç bağlantısı eşit mi aynı mı fark skill hook kayıp eşitlik durumu", en = "shared kit skill hook rule memory lesson recipe mcp tool link equal same difference drift status consistency" }
+returns = { tr = "file, exists, readable, reason (okunamıyorsa), installer (kurucu komut ya da null), programs: program başına state (same ya da different), same, different, missing, source_missing, refused, incomplete sayıları ve items (id, kind, compare, source, target, state, detail); checked_at; backups (name, path, program, created_at)", en = "file, exists, readable, reason (when unreadable), installer (installer command or null), programs: per program state (same or different), counts same, different, missing, source_missing, refused, incomplete and items (id, kind, compare, source, target, state, detail); checked_at; backups (name, path, program, created_at)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.4.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Yalnız bu program (agent.list adı); verilmezse hepsi.", en = "Only this program (agent.list name); default all." }
+[[command.examples]]
+params = { program = "claude" }
+note = { tr = "claude'un ortak donanım durumu.", en = "Shared kit status of claude." }
+
+[[command]]
+id = "kit.sync"
+title = { tr = "Ortak donanımı eşitle", en = "Sync the shared kit" }
+summary = { tr = "Ortak donanım hedeflerini kaynağa eşitler. Kurucu komut tanımlı değilse: önce verilen programın bütün hedeflerinin yedeğini Orkestra veri klasöründe kit-backups altına alır ve yedeğin yolunu döner, sonra o programın kalemlerini kopyalar (dosya; klasör ağacında yalnız include desenine uyan dosyalar, öteki dosyalar yerinde kalır; bağlantı; satır; JSON dosyasında yalnız listelenen anahtar yolları, dosyanın kalanına dokunulmaz). donanim.toml dosyasında kurucu komut tanımlıysa: kurucu tek komuttur ve bütün programları eşitler; önce bütün programların hedeflerini yedekler, sonra kurucuyu bir kez çalıştırır, kalemleri kopyalamaz; program verildiyse cevap kurucunun bütün programları eşitlediğini yazar. Kimlik dosyalarına yazmaz. Ajan çağırdığında her izin kademesinde kullanıcı onayı bekler.", en = "Syncs the shared kit targets with the source. Without an installer command: first backs up every target of the given program under kit-backups in Orkestra's data folder and returns the backup path, then copies that program's items (file; in a folder tree only the files matching the include patterns, every other file stays; link; line; in a JSON file only the listed key paths, the rest of the file is not touched). With an installer command in donanim.toml: the installer is a single command that syncs every program; every program's targets are backed up first, then the installer runs once and no item is copied; when a program was given, the answer says the installer synced every program. Never writes credential files. When an agent calls it, it waits for the user's approval in every permission mode." }
+when_to_use = { tr = "kit.status bir programda fark gösterdiğinde ve kullanıcı eşitlemek istediğinde.", en = "When kit.status shows a difference in a program and the user wants to sync it." }
+keywords = { tr = "eşitle donanımı eşitle beceri kopyala kanca kur kurulum install senkron yedekle eşitleme", en = "sync kit copy skills install hooks installer synchronize backup apply" }
+returns = { tr = "program (verilen program ya da null), programs (eşitlenen programlar), backup (yedek klasörü), backed_up (yedeklenen kalemler, program adıyla), installer (kurucu komutun sonucu ya da null), installer_note (kurucunun bütün programları eşitlediğini söyleyen cümle ya da null), items (kopyalanan kalemler), status (eşitlemeden sonraki durum), status_all (kurucu çalıştıysa bütün programların durumu)", en = "program (the given program or null), programs (programs synced), backup (backup folder), backed_up (items backed up, with their program), installer (installer result or null), installer_note (sentence saying the installer synced every program, or null), items (items copied), status (state after the sync), status_all (every program's state when the installer ran)" }
+settings = []
+permission = "destructive"
+undo = "kit.restore"
+since = "0.4.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = true
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Eşitlenecek program (donanim.toml hedeflerindeki ad). Kurucu komut tanımlı değilse gereklidir; tanımlıysa kurucu yine bütün programları eşitler.", en = "Program to sync (the name in donanim.toml targets). Required without an installer command; with one, the installer still syncs every program." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından onay: true olmadan çalışmaz.", en = "Approval from a user door: it does not run without true." }
+[[command.examples]]
+params = { program = "codex", confirm = true }
+note = { tr = "codex'in ortak donanımını yedekleyip eşitle.", en = "Back up and sync codex's shared kit." }
+
+[[command]]
+id = "kit.restore"
+title = { tr = "Donanım yedeğini geri yükle", en = "Restore a kit backup" }
+summary = { tr = "kit.sync'in aldığı bir yedeği geri yükler: yedekteki her hedef eski içeriğine (dosya, klasör, bağlantı) döner; klasör ağacında yalnız include desenine uyan dosyalar, JSON dosyasında yalnız listelenen anahtar yolları geri yazılır; eşitlemeden önce olmayan hedef kaldırılır. Ajan çağırdığında her izin kademesinde kullanıcı onayı bekler.", en = "Restores a backup taken by kit.sync: every target in the backup returns to its old content (file, folder, link); in a folder tree only the files matching the include patterns, in a JSON file only the listed key paths are written back; a target that did not exist before the sync is removed. When an agent calls it, it waits for the user's approval in every permission mode." }
+when_to_use = { tr = "Eşitleme bir şeyi bozduğunda ya da kullanıcı eski hâle dönmek istediğinde.", en = "When a sync broke something or the user wants the old state back." }
+keywords = { tr = "geri yükle yedekten dön eşitlemeyi geri al eski hâl restore yedek", en = "restore backup undo sync revert old state" }
+returns = { tr = "program (tek programlık yedekte), programs (yedekteki programlar), backup, items (geri yüklenen kalemler ya da hata), status (geri yüklemeden sonraki durum)", en = "program (for a single-program backup), programs (programs in the backup), backup, items (restored items or error), status (state after the restore)" }
+settings = []
+permission = "destructive"
+undo = "irreversible"
+since = "0.4.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = true
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["backup"]
+[command.params.properties.backup]
+type = "string"
+description = { tr = "Yedeğin adı ya da yolu (kit.status backups listesi); yedek Orkestra veri klasöründeki kit-backups altında olmalı.", en = "Name or path of the backup (kit.status backups list); it must be under kit-backups in Orkestra's data folder." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından onay: true olmadan çalışmaz.", en = "Approval from a user door: it does not run without true." }
+[[command.examples]]
+params = { backup = "codex-2026-12-19T18-00-00-000Z", confirm = true }
+note = { tr = "Bir yedeği geri yükle.", en = "Restore a backup." }

@@ -1,0 +1,165 @@
+# Komut defteri parçası: ekran komutları (INT-008, ajan A). Han bu dosyayı pc.toml içinde birleştirir.
+
+[[command]]
+id = "pc.screens"
+title = { tr = "Ekranları listele", en = "List the screens" }
+summary = { tr = "Bağlı ekranları listeler. Her ekran için kimlik (`screen:0` birincil ekrandır, kalanlar soldan sağa, sonra yukarıdan aşağıya numaralanır), ad, sanal masaüstündeki sol üst konum ve boyut (fiziksel piksel), ölçek (1.0, 1.5, 2.0), dönüklük (0, 90, 180, 270) ve birincil olup olmadığı verilir. Bütün ekranları kapsayan sanal masaüstü sınırı da verilir. Birincil ekranın solunda ya da üstünde duran ekranın konumu negatif olur. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Lists the connected screens. For every screen it gives the id (`screen:0` is the primary screen, the rest are numbered left to right, then top to bottom), the name, the top-left position and size on the virtual desktop (physical pixels), the scale (1.0, 1.5, 2.0), the rotation (0, 90, 180, 270) and whether it is the primary screen. It also gives the bounds of the virtual desktop that covers all screens. A screen to the left of or above the primary screen has a negative position. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Kaç ekran olduğunu, ekranların nerede durduğunu ve ölçeğini öğrenmek için; `screen:N` kimliğini seçmeden önce çağır.", en = "To learn how many screens there are, where they are and their scale; call it before choosing a `screen:N` id." }
+keywords = { tr = "ekran monitör ekranlar çoklu ekran ölçek dpi dönüklük birincil sanal masaüstü bilgisayar kontrolü eller", en = "screens monitors multi monitor scale dpi rotation primary virtual desktop computer control hands" }
+returns = { tr = "screens (id, name, x, y, w, h, scale, rotation, primary), virtual (x, y, w, h: sanal masaüstü sınırı), count, text (tek satır özet).", en = "screens (id, name, x, y, w, h, scale, rotation, primary), virtual (x, y, w, h: bounds of the virtual desktop), count, text (one-line summary)." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "İki ekranlı bilgisayarda ekran listesi.", en = "The screen list of a two-screen computer." }
+[[command]]
+id = "pc.screenshot"
+title = { tr = "Ekran görüntüsü al", en = "Take a screenshot" }
+summary = { tr = "Ekranın görüntüsünü alır (varsayılan PNG; `format: jpeg` ile JPEG), dosyaya yazar ve dosya yolunu verir. Hedef bütün masaüstü, tek ekran (`screen:N`), tek pencere (`w:...`) ya da fiziksel bir bölgedir. Görüntünün uzun kenarı `long_edge` pikseline (varsayılan hands.image_long_edge) küçültülür; 0 küçültme yapmaz, görüntü büyütülmez. Cevaptaki `image.id` değeri sonraki tıklama komutlarına verilir; görüntü pikselleri fiziksel piksele otomatik çevrilir. Ekran, aynı biçim ve kalitedeki son görüntüden beri değişmediyse (`force` verilmemişse) dosya yazılmaz ve `{unchanged: true, image_id}` döner. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Takes a picture of the screen (PNG by default; JPEG with `format: jpeg`), writes it to a file and gives the file path. The target is the whole desktop, one screen (`screen:N`), one window (`w:...`) or a physical region. The long edge of the picture is reduced to `long_edge` pixels (default hands.image_long_edge); 0 does not reduce, a picture is never enlarged. The `image.id` in the answer is given to later click commands; picture pixels are converted to physical pixels automatically. When the screen has not changed since the last picture of the same format and quality (and `force` is not given), no file is written and `{unchanged: true, image_id}` is returned. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Ekranda ne olduğunu görmek için; bir tıklama ya da yazma işleminden sonra sonucu doğrulamak için; tıklamadan önce koordinat bulmak için.", en = "To see what is on the screen; to verify the result after a click or typing; to find coordinates before a click." }
+keywords = { tr = "ekran görüntüsü screenshot ekranı gör yakala pencere görüntüsü png bilgisayar kontrolü eller", en = "screenshot screen capture see window picture png computer control hands" }
+returns = { tr = "image (id, path, mime, width, height, bytes, target, physical {x, y, w, h}, scale {x, y}: görüntü boyutunun fiziksel boyuta oranı), unchanged (false), timing_ms (capture, digest, downscale, encode, write: aşama süreleri, ms), text (tek satır özet). Ekran değişmediyse: unchanged (true), image_id (önceki görüntü), text.", en = "image (id, path, mime, width, height, bytes, target, physical {x, y, w, h}, scale {x, y}: ratio of picture size to physical size), unchanged (false), timing_ms (capture, digest, downscale, encode, write: stage durations, ms), text (one-line summary). When the screen has not changed: unchanged (true), image_id (the previous picture), text." }
+settings = ["hands.image_long_edge", "hands.image_keep_s"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.target]
+type = "string"
+description = { tr = "Ne yakalanır: `desktop` (bütün sanal masaüstü, varsayılan), `screen:N` (tek ekran), `w:...` (pc.windows listesinden pencere kimliği) ya da `region` (fiziksel bölge; `region` alanı gerekir).", en = "What is captured: `desktop` (the whole virtual desktop, default), `screen:N` (one screen), `w:...` (a window id from the pc.windows list) or `region` (a physical region; the `region` field is required)." }
+[command.params.properties.region]
+type = "object"
+description = { tr = "Fiziksel sanal masaüstü bölgesi {x, y, w, h}. Verilirse hedef `region` olur.", en = "Physical virtual-desktop region {x, y, w, h}. When given, the target is `region`." }
+[command.params.properties.region.properties.x]
+type = "integer"
+description = { tr = "Sol kenar (fiziksel sanal masaüstü pikseli).", en = "Left edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.y]
+type = "integer"
+description = { tr = "Üst kenar (fiziksel sanal masaüstü pikseli).", en = "Top edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.w]
+type = "integer"
+description = { tr = "Genişlik (piksel).", en = "Width (pixels)." }
+[command.params.properties.region.properties.h]
+type = "integer"
+description = { tr = "Yükseklik (piksel).", en = "Height (pixels)." }
+[command.params.properties.long_edge]
+type = "integer"
+minimum = 0
+description = { tr = "Görüntünün uzun kenarı (piksel). 0 küçültme yapmaz. Varsayılan hands.image_long_edge ayarıdır.", en = "Long edge of the picture (pixels). 0 does not reduce. The default is the hands.image_long_edge setting." }
+[command.params.properties.format]
+type = "string"
+enum = ["png", "jpeg"]
+description = { tr = "Dosya biçimi: `png` (varsayılan, kayıpsız) ya da `jpeg` (kayıplı; çok daha küçük ve hızlı). Cevaptaki `image.mime` biçime göre `image/png` ya da `image/jpeg` olur, dosya uzantısı png ya da jpg.", en = "File format: `png` (default, lossless) or `jpeg` (lossy; much smaller and faster). `image.mime` in the answer is `image/png` or `image/jpeg` accordingly and the file extension is png or jpg." }
+[command.params.properties.quality]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "Yalnız `format: jpeg` ile: JPEG kalitesi (1-100). Varsayılan 80.", en = "Only with `format: jpeg`: JPEG quality (1-100). Default 80." }
+[command.params.properties.force]
+type = "boolean"
+description = { tr = "true ise ekran değişmemiş olsa da yeni görüntü yazılır.", en = "When true, a new picture is written even if the screen has not changed." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün masaüstü.", en = "The whole desktop." }
+[[command.examples]]
+params = { target = "screen:1" }
+note = { tr = "İkinci ekran.", en = "The second screen." }
+[[command.examples]]
+params = { target = "w:1001", force = true }
+note = { tr = "1001 numaralı pencere; ekran değişmemiş olsa da yeni görüntü.", en = "Window 1001; a new picture even if the screen has not changed." }
+[[command]]
+id = "pc.zoom"
+title = { tr = "Bölgeye yaklaş", en = "Zoom into a region" }
+summary = { tr = "Ekranın bir bölgesini YENİDEN, tam çözünürlükte yakalar; kaynak görüntüyü büyütmez. Bölge ya önceki görüntünün pikseliyle (`image`, x, y, w, h) ya da fiziksel pikselle (`region`) verilir. Yeni görüntü kendi kimliğini alır; sonraki tıklamalar bu kimliği verirse koordinatlar bu görüntüye göre çevrilir. Küçük yazıyı okumak için kullanılır. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Captures a region of the screen AGAIN at full resolution; it does not enlarge the source picture. The region is given either in pixels of an earlier picture (`image`, x, y, w, h) or in physical pixels (`region`). The new picture gets its own id; when later clicks give this id, coordinates are converted relative to this picture. Used to read small text. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Küçük yazıyı ya da ayrıntıyı okumak için; ekran görüntüsünde bir bölge belirsiz kaldığında.", en = "To read small text or detail; when a region of a screenshot is unclear." }
+keywords = { tr = "yakınlaştır zoom bölge ayrıntı küçük yazı büyüt ekran görüntüsü bilgisayar kontrolü eller", en = "zoom region detail small text enlarge screenshot computer control hands" }
+returns = { tr = "image (id, path, mime, width, height, bytes, target `region`, physical, scale), unchanged (false), from_image (bölgenin alındığı görüntü; fiziksel bölge verildiyse null), text.", en = "image (id, path, mime, width, height, bytes, target `region`, physical, scale), unchanged (false), from_image (the picture the region was taken from; null when a physical region was given), text." }
+settings = ["hands.image_long_edge", "hands.image_keep_s"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Bölgenin sol kenarı (görüntü pikseli).", en = "Left edge of the region (picture pixel)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Bölgenin üst kenarı (görüntü pikseli).", en = "Top edge of the region (picture pixel)." }
+[command.params.properties.w]
+type = "integer"
+minimum = 1
+description = { tr = "Bölgenin genişliği (görüntü pikseli).", en = "Width of the region (picture pixels)." }
+[command.params.properties.h]
+type = "integer"
+minimum = 1
+description = { tr = "Bölgenin yüksekliği (görüntü pikseli).", en = "Height of the region (picture pixels)." }
+[command.params.properties.region]
+type = "object"
+description = { tr = "Fiziksel sanal masaüstü bölgesi {x, y, w, h}. Verilirse x, y, w, h ve image kullanılmaz.", en = "Physical virtual-desktop region {x, y, w, h}. When given, x, y, w, h and image are not used." }
+[command.params.properties.region.properties.x]
+type = "integer"
+description = { tr = "Sol kenar (fiziksel sanal masaüstü pikseli).", en = "Left edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.y]
+type = "integer"
+description = { tr = "Üst kenar (fiziksel sanal masaüstü pikseli).", en = "Top edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.w]
+type = "integer"
+description = { tr = "Genişlik (piksel).", en = "Width (pixels)." }
+[command.params.properties.region.properties.h]
+type = "integer"
+description = { tr = "Yükseklik (piksel).", en = "Height (pixels)." }
+[command.params.properties.long_edge]
+type = "integer"
+minimum = 0
+description = { tr = "Yeni görüntünün uzun kenarı (piksel). 0 küçültme yapmaz.", en = "Long edge of the new picture (pixels). 0 does not reduce." }
+[[command.examples]]
+params = { x = 100, y = 50, w = 200, h = 100 }
+note = { tr = "Son görüntüdeki bir bölgeyi tam çözünürlükte yeniden al.", en = "Re-capture a region of the latest picture at full resolution." }
+[[command.examples]]
+params = { region = { x = 0, y = 0, w = 400, h = 300 } }
+note = { tr = "Fiziksel pikselle verilen bölge.", en = "A region given in physical pixels." }
+[[command]]
+id = "pc.cursor"
+title = { tr = "İmleç konumunu oku", en = "Read the cursor position" }
+summary = { tr = "Fare imlecinin yerini verir: fiziksel sanal masaüstü pikseli, imlecin bulunduğu ekran ve o ekrandaki piksel. Daha önce görüntü alındıysa imlecin o görüntüdeki pikselini de verir (imleç görüntünün dışındaysa null). Fare ve klavye kullanılmaz, ekran değişmez.", en = "Gives the place of the mouse cursor: the physical virtual-desktop pixel, the screen the cursor is on and the pixel on that screen. When a picture was taken earlier, it also gives the pixel of the cursor in that picture (null when the cursor is outside the picture). The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "İmlecin nerede olduğunu öğrenmek için; bir tıklamadan önce ya da sonra konumu doğrulamak için.", en = "To learn where the cursor is; to verify the position before or after a click." }
+keywords = { tr = "imleç fare konumu cursor pointer nerede bilgisayar kontrolü eller", en = "cursor mouse position pointer where computer control hands" }
+returns = { tr = "x, y (fiziksel), screen (`screen:N` ya da null), screen_x, screen_y, image_id, image_x, image_y (görüntü yoksa ya da imleç dışındaysa null), text.", en = "x, y (physical), screen (`screen:N` or null), screen_x, screen_y, image_id, image_x, image_y (null when there is no picture or the cursor is outside it), text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[[command.examples]]
+params = {}
+note = { tr = "İmleç nerede?", en = "Where is the cursor?" }

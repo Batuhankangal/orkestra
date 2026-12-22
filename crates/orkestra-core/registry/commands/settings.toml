@@ -1,0 +1,171 @@
+# Komut defteri: ayar deposu.
+
+[[command]]
+id = "settings.list"
+title = { tr = "Ayarları listele", en = "List settings" }
+summary = { tr = "Şemadaki bütün ayarları açıklaması, izinli değerleri, varsayılanı ve şu anki değeriyle verir.", en = "Returns every setting in the schema with its description, allowed values, default and current value." }
+when_to_use = { tr = "Hangi ayarların olduğunu görmek ya da ayar sayfasını çizmek için.", en = "To see which settings exist or to draw the settings page." }
+keywords = { tr = "ayarlar tercihler seçenekler yapılandırma liste", en = "settings preferences options configuration list" }
+returns = { tr = "settings: key, title, description, type, allowed, min, max, default, value, scope listesi", en = "settings: list of key, title, description, type, allowed, min, max, default, value, scope" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.prefix]
+type = "string"
+description = { tr = "Yalnız bu önekle başlayan anahtarlar (ör. terminal.).", en = "Only keys starting with this prefix (e.g. terminal.)." }
+[command.params.properties.scope_id]
+type = "string"
+description = { tr = "Değerleri bu kapsam (proje kimliği) için göster.", en = "Show values for this scope (project id)." }
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Metinlerin dili.", en = "Language of the texts." }
+[[command.examples]]
+params = { prefix = "terminal." }
+note = { tr = "Terminal ayarlarını listele.", en = "List terminal settings." }
+
+[[command]]
+id = "settings.get"
+title = { tr = "Ayar değerini oku", en = "Read a setting" }
+summary = { tr = "Bir ayarın şu anki değerini ve varsayılanını verir.", en = "Returns the current value and the default of a setting." }
+when_to_use = { tr = "Değiştirmeden önce bir ayarın değerini öğrenmek için.", en = "To learn a setting's value before changing it." }
+keywords = { tr = "ayar değeri oku öğren göster", en = "setting value read get show" }
+returns = { tr = "key, value, default, is_default", en = "key, value, default, is_default" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["key"]
+[command.params.properties.key]
+type = "string"
+description = { tr = "Ayar anahtarı (ör. terminal.font_size).", en = "Setting key (e.g. terminal.font_size)." }
+[command.params.properties.scope_id]
+type = "string"
+description = { tr = "Proje ya da oturum kapsamlı ayarda kapsam kimliği.", en = "Scope id for a project or session setting." }
+[[command.examples]]
+params = { key = "terminal.font_size" }
+note = { tr = "Terminal yazı boyutunu oku.", en = "Read the terminal font size." }
+
+[[command]]
+id = "settings.set"
+title = { tr = "Ayar değiştir", en = "Change a setting" }
+summary = { tr = "Bir ayara yeni değer yazar; değer şemaya göre denetlenir, değişiklik kayda geçer ve açık ekranlara hemen uygulanır.", en = "Writes a new value to a setting; the value is checked against the schema, the change is recorded and applied to open screens immediately." }
+when_to_use = { tr = "Kullanıcı bir görünüşü ya da davranışı değiştirmek istediğinde (yazı boyutu, tema, kabuk, izin kademesi…).", en = "When the user wants to change a look or a behavior (font size, theme, shell, permission mode…)." }
+keywords = { tr = "değiştir ayarla güncelle yap büyüt küçült aç kapat", en = "change set update adjust make bigger smaller enable disable" }
+returns = { tr = "key, scope_id, old, new, value, change_id (geri almak için settings.undo ile kullanılır)", en = "key, scope_id, old, new, value, change_id (use it with settings.undo)" }
+settings = []
+permission = "write"
+undo = "settings.undo"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["key", "value"]
+[command.params.properties.key]
+type = "string"
+description = { tr = "Ayar anahtarı.", en = "Setting key." }
+[command.params.properties.value]
+description = { tr = "Yeni değer; türü ayarın şemasındaki tür olmalı (sayı, metin, true/false ya da izinli değerlerden biri).", en = "New value; must match the setting's type (number, text, true/false or one of the allowed values)." }
+[command.params.properties.scope_id]
+type = "string"
+description = { tr = "Proje kapsamlı ayarı yalnız bu proje için değiştirmek üzere proje kimliği.", en = "Project id, to change a project-scoped setting only for that project." }
+[[command.examples]]
+params = { key = "terminal.font_size", value = 16 }
+note = { tr = "Terminal yazı boyutunu 16 yap.", en = "Set the terminal font size to 16." }
+
+[[command]]
+id = "settings.reset"
+title = { tr = "Ayarı varsayılana döndür", en = "Reset a setting" }
+summary = { tr = "Bir ayarın kayıtlı değerini siler; ayar varsayılan değerine döner. Değişiklik kayda geçer.", en = "Removes a setting's stored value so it returns to its default. The change is recorded." }
+when_to_use = { tr = "Kullanıcı bir ayarı ilk hâline getirmek istediğinde.", en = "When the user wants a setting back to its original value." }
+keywords = { tr = "sıfırla varsayılan ilk hal fabrika geri döndür", en = "reset default original factory restore" }
+returns = { tr = "key, scope_id, old, new (null), value, change_id", en = "key, scope_id, old, new (null), value, change_id" }
+settings = []
+permission = "write"
+undo = "settings.undo"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["key"]
+[command.params.properties.key]
+type = "string"
+description = { tr = "Ayar anahtarı.", en = "Setting key." }
+[command.params.properties.scope_id]
+type = "string"
+description = { tr = "Kapsam kimliği (proje kimliği).", en = "Scope id (project id)." }
+[[command.examples]]
+params = { key = "terminal.font_size" }
+note = { tr = "Terminal yazı boyutunu varsayılana döndür.", en = "Reset the terminal font size." }
+
+[[command]]
+id = "settings.history"
+title = { tr = "Ayar geçmişi", en = "Settings history" }
+summary = { tr = "Ayar değişikliklerini kim, ne zaman, eski ve yeni değerle yeniden eskiye verir.", en = "Returns setting changes with who, when, old and new value, newest first." }
+when_to_use = { tr = "Bir ayarın neden değiştiğini görmek ya da geri alınacak değişikliğin kimliğini bulmak için.", en = "To see why a setting changed or to find the id of a change to undo." }
+keywords = { tr = "geçmiş değişiklik kayıt kim değiştirdi", en = "history changes log who changed" }
+returns = { tr = "changes: change_id, key, scope_id, old, new, actor, at (UTC), at_local (bu bilgisayarın yerel saati, farkıyla; kullanıcıya bunu söyle), undone, undo_of listesi", en = "changes: list of change_id, key, scope_id, old, new, actor, at (UTC), at_local (this computer's local time with its offset; tell the user this one), undone, undo_of" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.key]
+type = "string"
+description = { tr = "Yalnız bu ayarın geçmişi.", en = "Only this setting's history." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 1000
+description = { tr = "En çok kayıt sayısı (varsayılan 20).", en = "Maximum number of records (default 20)." }
+[[command.examples]]
+params = { key = "terminal.font_size", limit = 5 }
+note = { tr = "Yazı boyutunun son 5 değişikliği.", en = "Last 5 changes of the font size." }
+
+[[command]]
+id = "settings.undo"
+title = { tr = "Ayar değişikliğini geri al", en = "Undo a setting change" }
+summary = { tr = "Bir ayar değişikliğini geri alır ve eski değeri yazar; kimlik verilmezse son değişikliği geri alır.", en = "Undoes a setting change by writing back the old value; without an id it undoes the latest change." }
+when_to_use = { tr = "Kullanıcı son değişikliği beğenmediğinde ya da yanlış ayar değiştiğinde.", en = "When the user dislikes the last change or a wrong setting was changed." }
+keywords = { tr = "geri al eski haline döndür iptal vazgeç", en = "undo revert rollback cancel" }
+returns = { tr = "key, scope_id, old, new, value, change_id, undid_change_id", en = "key, scope_id, old, new, value, change_id, undid_change_id" }
+settings = []
+permission = "write"
+undo = "settings.set"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.change_id]
+type = "integer"
+description = { tr = "Geri alınacak değişikliğin kimliği (settings.set sonucundaki ya da settings.history'deki change_id).", en = "Id of the change to undo (change_id from settings.set or settings.history)." }
+[[command.examples]]
+params = {}
+note = { tr = "Son ayar değişikliğini geri al.", en = "Undo the latest setting change." }

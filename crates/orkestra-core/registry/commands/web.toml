@@ -1,0 +1,77 @@
+# Komut defteri: web (INT-008, üçüncü yapım işi). Özellik `web`; kapalıyken her komut feature_off döner ve defterde görünmez.
+# Ağ işi crates/orkestra-fetch programında koşar (çekirdek ağa çıkmaz); çekirdek tarafı crates/orkestra-daemon/src/web.rs.
+# İki komut da okuyan komuttur. İzin yalnız kontrol seviyesidir: `sorar` seviyesinde ajan çağrısı onaya düşer, öbür seviyelerde sorulmaz.
+# Koda gömülü yasak adres listesi yoktur; yerel adresler de çekilebilir.
+
+[[command]]
+id = "web.fetch"
+title = { tr = "Web sayfasını çek", en = "Fetch a web page" }
+summary = { tr = "Bir adresi çeker ve içeriğini `markdown` (varsayılan), `text` ya da `html` olarak verir. Uzun içerik `max_chars` ile kesilir ve kesildiği `truncated` ile açık yazılır. Yönlendirme izlenir; son adres `url` alanında döner. İkili içerik (PDF, görüntü, arşiv) indirme klasörüne yazılır ve dosya yolu `path` alanında döner. `selector` yalnız o CSS seçicinin parçasını alır. `render: true` JavaScript ile dolan sayfa için tarayıcı kolunu kullanır (özellik `browser` açık olmalı).", en = "Fetches an address and returns its content as `markdown` (default), `text` or `html`. Long content is cut at `max_chars` and the cut is stated in `truncated`. Redirects are followed; the final address comes back in `url`. Binary content (PDF, image, archive) is written to the download folder and the file path comes back in `path`. `selector` takes only the part of that CSS selector. `render: true` uses the browser feature for a page that fills with JavaScript (feature `browser` must be on)." }
+when_to_use = { tr = "Bir web sayfasının, belgenin ya da API cevabının içeriğini okumak için. Sayfada tıklamak ya da form doldurmak gerekiyorsa `browser.*` komutları.", en = "To read the content of a web page, document or API answer. Use the `browser.*` commands when you must click or fill a form." }
+keywords = { tr = "sayfa çek oku web url adres içerik markdown indir fetch getir", en = "fetch page read web url address content markdown download get" }
+returns = { tr = "url (son adres), requested_url, redirects, status, content_type, title, text, format, truncated, total_chars, returned_chars, elapsed_ms; ikili içerikte binary true, path, bytes.", en = "url (final address), requested_url, redirects, status, content_type, title, text, format, truncated, total_chars, returned_chars, elapsed_ms; for binary content binary true, path, bytes." }
+settings = ["web.max_chars", "web.timeout_s", "web.download_dir"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["url"]
+[command.params.properties.url]
+type = "string"
+description = { tr = "Çekilecek adres (http ya da https).", en = "Address to fetch (http or https)." }
+[command.params.properties.format]
+type = "string"
+enum = ["markdown", "text", "html"]
+description = { tr = "Çıktı biçimi: `markdown` (varsayılan), `text`, `html`.", en = "Output format: `markdown` (default), `text`, `html`." }
+[command.params.properties.max_chars]
+type = "integer"
+minimum = 1
+maximum = 2000000
+description = { tr = "En çok karakter (varsayılan web.max_chars ayarı, 20000).", en = "Most characters (default the web.max_chars setting, 20000)." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici: yalnız eşleşen öğelerin içeriği alınır (örn. `article`, `#icerik`). Eşleşme yoksa açık hata.", en = "CSS selector: only the content of the matching elements is taken (e.g. `article`, `#content`). No match is a clear error." }
+[command.params.properties.render]
+type = "boolean"
+description = { tr = "true ise sayfa tarayıcı koluyla açılır ve JavaScript çalıştıktan sonraki hâli okunur. Tarayıcı kapalıysa penceresiz açılır ve iş bitince kapanır; açıksa yeni sekme açılıp kapanır. HTML'i 20.000.000 baytı aşan sayfa `page_too_big` verir. `browser` özelliği kapalıysa açık hata döner.", en = "When true the page is opened with the browser feature and read after JavaScript ran. When the browser is closed it opens without a window and closes when done; when it is open a new tab opens and closes. A page whose HTML is over 20,000,000 bytes gives `page_too_big`. When the `browser` feature is off a clear error returns." }
+[[command.examples]]
+params = { url = "https://example.com" }
+note = { tr = "Sayfayı markdown olarak oku.", en = "Read the page as markdown." }
+[[command.examples]]
+params = { url = "https://example.com/belge", format = "text", max_chars = 5000, selector = "article" }
+note = { tr = "Yalnız makale kısmını düz yazı olarak, en çok 5000 karakter al.", en = "Take only the article part as plain text, at most 5000 characters." }
+
+[[command]]
+id = "web.search"
+title = { tr = "Web'de ara", en = "Search the web" }
+summary = { tr = "Arama yapar ve sonuçları başlık, adres ve özet listesi olarak verir. Arama hizmeti ayardır (`web.search_provider`): `sablon` (varsayılan; `web.search_url` şablonundaki arama sayfası çekilir, anahtar gerekmez), `searxng` (kullanıcının kendi SearXNG adresi, `web.searxng_url`), `tarayici` (tarayıcı koluyla arama sayfası açılır; özellik `browser` açık olmalı). `sablon` 0 sonuç verirse ve `browser` açıksa aynı arama tarayıcıyla yinelenir (cevapta `fallback: tarayici`); `browser` kapalıysa cevap metni tek adımı söyler. Tarayıcı kapalıysa penceresiz açılır ve iş bitince kapanır. Anahtar isteyen arama hizmeti yoktur.", en = "Searches and returns the results as a list of title, address and snippet. The search service is a setting (`web.search_provider`): `sablon` (template, default; the search page in the `web.search_url` template is fetched, no key needed), `searxng` (the user's own SearXNG address, `web.searxng_url`), `tarayici` (the browser feature opens a search page; feature `browser` must be on). When `sablon` gives 0 results and `browser` is on, the same search is repeated with the browser (the answer has `fallback: tarayici`); when `browser` is off the answer text says the one step. A closed browser opens without a window and closes when done. There is no search service that needs a key." }
+when_to_use = { tr = "Bir konuda güncel sayfa ya da kaynak bulmak için; bulunan adres `web.fetch` ile okunur.", en = "To find a current page or source on a topic; the found address is read with `web.fetch`." }
+keywords = { tr = "ara arama web google duckduckgo searxng sonuç bul sorgu search", en = "search web google duckduckgo searxng results find query" }
+returns = { tr = "results (title, url, snippet), count, provider, fallback (yalnız tarayıcıyla yinelendiyse), elapsed_ms, text.", en = "results (title, url, snippet), count, provider, fallback (only when repeated with the browser), elapsed_ms, text." }
+settings = ["web.search_provider", "web.search_url", "web.searxng_url", "web.timeout_s"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["query"]
+[command.params.properties.query]
+type = "string"
+description = { tr = "Aranacak söz.", en = "What to search for." }
+[command.params.properties.count]
+type = "integer"
+minimum = 1
+maximum = 50
+description = { tr = "En çok sonuç sayısı (varsayılan 10).", en = "Most results (default 10)." }
+[[command.examples]]
+params = { query = "Rust ureq yönlendirme" }
+note = { tr = "Ara.", en = "Search." }

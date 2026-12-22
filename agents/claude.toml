@@ -1,0 +1,111 @@
+# Claude Code ajan tanımı (veri dosyası). Bayraklar `claude --help` çıktısından okundu (19.12.2026, sürüm 2.1.349).
+# Program kullanıcının kendi girişiyle açılır; Orkestra kimlik bilgisi okumaz ve taşımaz.
+install_url = "https://code.claude.com/docs/en/setup"
+# Resmî paket yöneticisi komutu (code.claude.com/docs/en/setup, okundu 22.12.2026). İlk açılış kartı bunu gösterir ve tek tıkla çalıştırır.
+install_command = "winget install Anthropic.ClaudeCode"
+version_args = ["--version"]
+name = "claude"
+title = "Claude Code"
+program = "claude"
+args = []
+model_arg = "--model"
+effort_arg = "--effort"
+session_id_arg = "--session-id"
+resume_arg = "--resume"
+mcp_config_arg = "--mcp-config"
+# Alt ajan bildirimi (INT-004): `--settings` "Path to a settings JSON file or an inline JSON string. Values you set here override
+# the same keys in your settings.json files for this session, but most lists merge with theirs." (code.claude.com/docs/en/cli-reference,
+# okundu 19.12.2026). Orkestra kendi veri klasöründeki hooks-orkestra.json dosyasını verir: SubagentStart ve SubagentStop kanca
+# olayları (code.claude.com/docs/en/hooks) `orkestra child-report` komutunu çalıştırır. "Hook entries merge across settings levels":
+# kullanıcının kendi kancaları yerinde kalır; kullanıcının ayar dosyası yazılmaz.
+child_hooks_arg = "--settings"
+# Bildirim yolu (20.12.2026): gerçek program terminali Ghostty/Kitty/iTerm2 olarak tanımazsa bildirim dizisi yollamaz (C21 çalışmıyor;
+# Orkestra terminal kimliğini taklit etmez). Bildirimi kanca yolundan alırız: `Notification` olayı "When Claude Code sends a
+# notification"; girdi `message`, isteğe bağlı `title`, `notification_type` (permission_prompt, idle_prompt, agent_needs_input vb.)
+# alanlarıdır; kanca bildirimi engelleyemez ya da değiştiremez (code.claude.com/docs/en/hooks, okundu 20.12.2026). Aynı kanca
+# dosyasına eklenir; kullanıcının kendi kancaları ve bildirim ayarı değişmez. Komut `orkestra notify-report` → agent.notify.report.
+notify_hook_event = "Notification"
+# Hesap (account.add) bu değişkenle verilen ayar klasörüdür; Orkestra klasörün içini okumaz.
+config_dir_env = "CLAUDE_CONFIG_DIR"
+# Tur sonu sinyali ve yeni bölümün kaynağı (adım 5a, MIMARI §13.4; açıklama [member] bölümünün üstünde).
+turn_signal = "hook"
+turn_source = "transcript"
+# Kota: `claude --help` (2.1.349) komut listesinde kotayı veren etkileşimsiz komut yok; usage_args tanımlanmadı.
+usage_note = "claude 2.1.349 --help komut listesinde kota komutu yok; kota claude oturumunun içinde /usage ile görülür."
+# Gerçek-1 (20.12.2026, kanit/gercek-claude-2026-12-20.md): gerçek program uzun tek yazımı yapıştırma sayar ve sondaki Enter'ı satır
+# sonu yapar (170 ve 150 karakterlik oda mesajı giriş kutusunda kaldı). Metin önce, Enter bu süreden sonra ayrı yazımda gider.
+# 400 ms ile gerçek programda mesaj gönderildi; yapıştırma eşiği belgelenmemiştir, bu yüzden süre ayardır, kesin sayı değildir.
+send_delay_ms = 400
+# Programın kendi komutu olan satırlar yeni tur başlatmaz (tur kaynağı bunları yeni girdi saymaz).
+command_prefixes = ["/", "!"]
+
+# Yardımcı oturum (helper.start): tek iş yapar ve çıkar. `claude --help` (2.1.353): "use -p/--print for non-interactive output".
+# İzin (Han kararı 5, 19.12.2026). Seçenek adları resmî belgeden doğrulandı (code.claude.com/docs/en/cli-reference ve
+# /docs/en/permission-modes, okundu 19.12.2026) ve `claude --help` 2.1.353 ile karşılaştırıldı:
+# - `--permission-mode <mode>`: acceptEdits, auto, bypassPermissions, manual (belgede `default`'un eşi), dontAsk, plan.
+# - `--add-dir <directories...>`: ek çalışma klasörleri (birden çok değer alır; görev cümlesinden sonra gelir).
+# - `--permission-prompt-tool`: etkileşimsiz kipte izin sorularını bir MCP aracına yönlendirir. `{permission_tool}`
+#   Orkestra'nın ajan kapısındaki onay aracıdır; soru Orkestra'nın onay listesine düşer (agent.permission.ask).
+# Eşleme Han kararına göre değişir; kod bu tabloyu okur, kademe adı koda gömülü değildir.
+# INT-008 (agent_tools): programın KENDİ soru ve görev aracı. Orkestra'nın `ask_*` ve `task_*` araçları ek araçtır, bunların yerine geçmez;
+# yardım metni ajana önce kendi aracını önerir. `AskUserQuestion` ve `TodoWrite` adları hafızadan yazıldı: kaynak okunmadı, gerçek programla
+# DOĞRULANMADI (ad yanlışsa yalnız yardım metnindeki ad yanlış olur; araç çalışmaya devam eder).
+own_ask_tool = "AskUserQuestion"
+own_task_tool = "TodoWrite"
+
+[helper]
+args = ["-p"]
+prompt = "Görev metni dosyası: {brief}. Dosyayı oku ve görevi yap. Son raporunu {result} dosyasına yaz."
+add_dir_arg = "--add-dir"
+
+# INT-007: aynı dört seviye adı (`permissions.mode`). `program` satırı zorunludur: etkileşimsiz oturum programın kendi sorusunu
+# ekranda soramaz; satır, Orkestra programın izin düzenine karışmadığında yardımcının nasıl çalışacağını söyler (eski `otomatik`).
+# `kritik` ve `tam` sormayan kiptir (`bypassPermissions`); kritik işi programın araç kancası Orkestra'ya sorar (`agent.tool.check`).
+[helper.permission_args]
+program = ["--permission-mode", "auto", "--permission-prompt-tool", "{permission_tool}"]
+sorar = ["--permission-mode", "manual", "--permission-prompt-tool", "{permission_tool}"]
+kritik = ["--permission-mode", "bypassPermissions"]
+tam = ["--permission-mode", "bypassPermissions"]
+
+# INT-007 (MIMARI §5a): etkileşimli açılışın kontrol seviyesi bayrakları. Bayrak adı ve değerler yukarıdaki belge okumasından
+# (code.claude.com/docs/en/cli-reference ve /docs/en/permission-modes, okundu 19.12.2026; `claude --help` 2.1.353 ile karşılaştırıldı):
+# `--permission-mode <mode>`: acceptEdits, auto, bypassPermissions, manual (belgede `default`'un eşi), dontAsk, plan.
+# `program` seviyesinde tablo satırı yoktur: Orkestra izin bayrağı eklemez. `sorar` programın kendi soran kipidir (`manual`).
+# `kritik` ve `tam` sormayan kiptir (`bypassPermissions`; belge: ilk oturumda bir onay diyaloğu çıkar, Han'ın gerçek denemesinde ölçülür).
+[launch]
+permission_flag_names = ["--permission-mode"]
+tool_matcher = "*"
+shell_tools = ["Bash", "PowerShell"]
+file_write_tools = ["Write", "Edit", "MultiEdit", "NotebookEdit"]
+
+[launch.permission_args]
+sorar = ["--permission-mode", "manual"]
+kritik = ["--permission-mode", "bypassPermissions"]
+tam = ["--permission-mode", "bypassPermissions"]
+
+# Adım 5a (MIMARI §13): tartışma üyesi, inceleyici ve danışman etkileşimli oturumdur; ilk görev cümlesi konum argümanıdır
+# (`claude "query"`: "Start interactive session with initial prompt", code.claude.com/docs/en/cli-reference, okundu 19.12.2026).
+# Tur sonu: Orkestra'nın kanca dosyasındaki Stop olayı (`orkestra turn-report`); Stop "Runs when the main Claude Code agent has
+# finished responding. Does not run if the stoppage occurred due to a user interrupt." (code.claude.com/docs/en/hooks, okundu 19.12.2026).
+# Yeni bölümün kaynağı kancanın verdiği konuşma kaydı dosyasıdır (`transcript_path`).
+# Salt okur: `--disallowedTools` "Deny rules. A bare tool name removes the matching tools from Claude's context"; `--allowedTools`
+# "Tools that execute without prompting for permission" (aynı belge). Üye Orkestra'yı ajan kapısından (mcp__orkestra__*) çağırır.
+[member]
+prompt = "Görev metni dosyası: {brief}. Dosyayı oku ve görevi yap. Orkestra komutlarını görev metnindeki gibi ajan kapısından (orkestra_invoke) çağır."
+args = ["--allowedTools", "Read", "Grep", "Glob", "mcp__orkestra__orkestra_search", "mcp__orkestra__orkestra_describe", "mcp__orkestra__orkestra_invoke", "mcp__orkestra__orkestra_guide", "mcp__orkestra__pc_*"]
+readonly_args = ["--disallowedTools", "Edit", "Write", "MultiEdit", "NotebookEdit"]
+add_dir_arg = "--add-dir"
+
+[status_markers]
+waiting = ["Do you want to", "❯ 1. Yes"]
+working = ["esc to interrupt"]
+# limit: the text claude prints when its usage limit is reached hands a helper over (handover.*).
+# Left empty on purpose: the real text was not seen yet; add it only after it is seen on screen.
+limit = []
+
+# Gerçek-1, karar 5: başlığın başındaki işaret programın ne yaptığını söyler. Gerçek denemede (Claude Code 2.1.353) çalışırken
+# saniyede bir `◐` ve `◑` arasında döndüğü görüldü; `✳` bekleme işaretidir. Liste veridir: eksik işaret olabilir, listede olmayan işaret
+# başlık metninin parçası sayılır. İşaretin değişmesi `terminal.title` olayı üretmez; olay yalnız işaretten sonraki metin değişince çıkar.
+[title_marks]
+working = ["◐", "◑"]
+idle = ["✳"]

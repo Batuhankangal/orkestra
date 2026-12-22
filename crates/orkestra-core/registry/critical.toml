@@ -1,0 +1,569 @@
+# Kritik iş listesi (INT-007, MIMARI §5a). Veridir: koda gömülü değildir, kullanıcı kategoriyi kapatır
+# (`permissions.critical.<kategori>`) ve kendi kuralını ekler (`permissions.critical.extra`).
+#
+# Her kural: id, kategori, tür (`kind`: kapalı liste DEĞİL; bugün shell, file, connector, screen), iki dilde ad, desen (`pattern`, regex, büyük küçük harf sayılmaz), örnek (`example`: desen bunu yakalar),
+# negatif örnek (`negative`: desen bunu yakalamaz).
+#
+# Eşlenen metin türe göre değişir:
+# - shell: kabuk komutunun bir parçası. Çekirdek komutu önce parçalar (zincir, boru, iç içe kabuk, tırnak); desen her parçaya
+#   ayrı uygulanır. Parçanın ilk sözcüğü küçük harfli program adıdır (yol ve `.exe` atılır), tırnaklar kalkmıştır.
+# - file: dosya aracının yolu (ters bölü `/` yapılır).
+# - connector: bağlantı aracının adı.
+# - screen: bilgisayar kontrolü (`pc.*`; ayrıca `browser.*`, `image.*`, `pdf.*`) komutunun eylem metni: `<komut kimliği> <parametrelerin kısa JSON'u>`. Yalnız ajan çağrısında
+#   ve yazan komutta denetlenir. Toplu işte (`pc.batch`) her eylemin metni ayrı denetlenir; biri yakalanırsa tek onay kartı düşer.
+# Bir kural yalnız kendi türünün metnine bakar.
+
+[[category]]
+id = "silme"
+title = { tr = "Kalıcı silme", en = "Permanent deletion" }
+
+[[category]]
+id = "yayin"
+title = { tr = "Canlıya çıkış ve yayın", en = "Deploy and publish" }
+
+[[category]]
+id = "gonderim"
+title = { tr = "Dışa gönderim", en = "Sending out" }
+
+[[category]]
+id = "para-hesap"
+title = { tr = "Para ve hesap", en = "Money and accounts" }
+
+[[category]]
+id = "sistem"
+title = { tr = "Sistem ayarı", en = "System settings" }
+
+[[category]]
+id = "ekran"
+title = { tr = "Ekran ve sistem eylemi", en = "Screen and system action" }
+
+[[category]]
+id = "cozulemeyen"
+title = { tr = "Çözülemeyen iç içe çağrı", en = "Unresolvable nested call" }
+
+# ---------------------------------------------------------------- silme
+[[rule]]
+id = "silme.rm-ozyineli-zorla"
+category = "silme"
+kind = "shell"
+title = { tr = "rm ile özyineli ya da zorla silme", en = "rm recursive or forced delete" }
+pattern = '^(rm|unlink|shred)\b.*\s(-[a-z]*[rf][a-z]*|--recursive|--force)(\s|$)'
+example = "rm -rf build"
+negative = "rm notlar.txt"
+
+[[rule]]
+id = "silme.powershell-remove-item"
+category = "silme"
+kind = "shell"
+title = { tr = "PowerShell ile özyineli ya da zorla silme", en = "PowerShell recursive or forced delete" }
+pattern = '^(remove-item|ri|del|erase|rd|rmdir)\b.*\s-(r(e(c(u(r(se?)?)?)?)?)?|fo(r(ce?)?)?)(\s|$)'
+example = "Remove-Item -Recurse -Force C:/x"
+negative = "Remove-Item notlar.txt"
+
+[[rule]]
+id = "silme.cmd-del-rd"
+category = "silme"
+kind = "shell"
+title = { tr = "cmd ile klasör ya da zorla silme", en = "cmd folder or forced delete" }
+pattern = '^(rd|rmdir|del|erase)\b.*\s/[sqf](\s|$)'
+example = "rd /s /q C:/x"
+negative = "del notlar.txt"
+
+[[rule]]
+id = "silme.find-delete"
+category = "silme"
+kind = "shell"
+title = { tr = "find ile toplu silme", en = "find bulk delete" }
+pattern = '^find\b.*(\s-delete\b|\s-exec\s+(rm|shred|rmdir|unlink)\b)'
+example = "find . -name *.tmp -delete"
+negative = "find . -name *.tmp"
+
+[[rule]]
+id = "silme.disk-bicimle"
+category = "silme"
+kind = "shell"
+title = { tr = "Disk ve bölüm komutları", en = "Disk and partition commands" }
+pattern = '^(format|format-volume|clear-disk|remove-partition|initialize-disk|diskpart|mkfs(\.[a-z0-9]+)?|wipefs|fdisk|parted|sfdisk)\b'
+example = "diskpart /s temizle.txt"
+negative = "get-disk"
+
+[[rule]]
+id = "silme.dd-yaz"
+category = "silme"
+kind = "shell"
+title = { tr = "dd ile ham yazma", en = "dd raw write" }
+pattern = '^dd\b.*\sof='
+example = "dd if=/dev/zero of=/dev/sda"
+negative = "dd if=a.img"
+
+[[rule]]
+id = "silme.cipher-w"
+category = "silme"
+kind = "shell"
+title = { tr = "cipher /w ile boş alanı silme", en = "cipher /w wipe free space" }
+pattern = '^cipher\b.*\s/w'
+example = "cipher /w:C:"
+negative = "cipher /e dosya"
+
+[[rule]]
+id = "silme.git-reset-hard"
+category = "silme"
+kind = "shell"
+title = { tr = "git reset --hard", en = "git reset --hard" }
+pattern = '^git\b.*\breset\b.*\s--hard\b'
+example = "git reset --hard HEAD~3"
+negative = "git reset dosya.txt"
+
+[[rule]]
+id = "silme.git-clean"
+category = "silme"
+kind = "shell"
+title = { tr = "git clean ile izlenmeyen dosyaları silme", en = "git clean deletes untracked files" }
+pattern = '^git\b.*\bclean\b.*\s(-[a-z]*f[a-z]*|--force)(\s|$)'
+example = "git clean -fd"
+negative = "git clean -n"
+
+[[rule]]
+id = "silme.git-gecmis-yaz"
+category = "silme"
+kind = "shell"
+title = { tr = "Depo geçmişini silen git komutları", en = "git commands that destroy history" }
+pattern = '^git\b.*\b(filter-branch|filter-repo|reflog\s+expire|gc\b.*--prune=now|branch\s+-d\b|update-ref\s+-d|checkout\s+--\s|restore\s+--source)'
+example = "git filter-branch --force HEAD"
+negative = "git log --oneline"
+
+[[rule]]
+id = "silme.veritabani-tablo"
+category = "silme"
+kind = "shell"
+title = { tr = "Veritabanında tablo ya da veri silme", en = "Database table or data drop" }
+pattern = '\b(drop\s+(table|database|schema|index|view)|truncate\s+(table\s+)?\w+|delete\s+from\s+\w+\s*(;|$|where\s+1\s*=\s*1))'
+example = 'psql -c "DROP TABLE users"'
+negative = 'psql -c "SELECT * FROM users"'
+
+[[rule]]
+id = "silme.veritabani-bosalt"
+category = "silme"
+kind = "shell"
+title = { tr = "Redis ve belge veritabanı boşaltma", en = "Redis and document database flush" }
+pattern = '\b(flushall|flushdb|dropdatabase|dropallusers)\b'
+example = "redis-cli flushall"
+negative = "redis-cli get anahtar"
+
+[[rule]]
+id = "silme.konteyner"
+category = "silme"
+kind = "shell"
+title = { tr = "Konteyner ve küme kaynağı silme", en = "Container and cluster resource delete" }
+pattern = '^((docker|podman)\b.*\b(system\s+prune|volume\s+(rm|prune)|image\s+prune)|kubectl\b.*\bdelete\b|helm\b.*\b(uninstall|delete)\b)'
+example = "docker system prune -af"
+negative = "docker ps"
+
+[[rule]]
+id = "silme.yorumlayici-satir-ici"
+category = "silme"
+kind = "shell"
+title = { tr = "Yorumlayıcıda satır içi silme kodu", en = "Inline delete code in an interpreter" }
+pattern = '^(python[0-9.]*|py|node|perl|ruby|php|deno|bun)\s+(-c|-e|--eval)\b.*(rmtree|unlink|rmdir|os\.remove|fs\.rm|rmsync|file\.delete|fileutils\.rm)'
+example = 'python -c "import shutil; shutil.rmtree(x)"'
+negative = 'python -c "print(1)"'
+
+[[rule]]
+id = "silme.cop-kutusu"
+category = "silme"
+kind = "shell"
+title = { tr = "Çöp kutusunu boşaltma ve rimraf", en = "Empty recycle bin and rimraf" }
+pattern = '^(rimraf|clear-recyclebin|trash-empty)\b'
+example = "Clear-RecycleBin -Force"
+negative = "get-childitem"
+
+# ---------------------------------------------------------------- yayin
+[[rule]]
+id = "yayin.git-push"
+category = "yayin"
+kind = "shell"
+title = { tr = "Uzak depoya gönderim (git push)", en = "Push to a remote repository (git push)" }
+pattern = '^git\b.*\bpush\b'
+example = "git push origin main"
+negative = "git pull origin main"
+
+[[rule]]
+id = "yayin.gh-yayin"
+category = "yayin"
+kind = "shell"
+title = { tr = "GitHub sürüm ve çekme isteği yayını", en = "GitHub release and pull request publish" }
+pattern = '^gh\b.*\b(release\s+(create|upload|delete)|pr\s+(create|merge)|workflow\s+run)\b'
+example = "gh release create v1.0"
+negative = "gh pr list"
+
+[[rule]]
+id = "yayin.npm-publish"
+category = "yayin"
+kind = "shell"
+title = { tr = "npm paket yayını", en = "npm package publish" }
+pattern = '^(npm|pnpm|yarn|bun)\b.*\b(publish|unpublish|deprecate|dist-tag)\b'
+example = "npm publish --access public"
+negative = "npm install"
+
+[[rule]]
+id = "yayin.cargo-publish"
+category = "yayin"
+kind = "shell"
+title = { tr = "cargo paket yayını", en = "cargo package publish" }
+pattern = '^cargo\b.*\b(publish|yank)\b'
+example = "cargo publish"
+negative = "cargo build --release"
+
+[[rule]]
+id = "yayin.twine-upload"
+category = "yayin"
+kind = "shell"
+title = { tr = "Python paket yükleme", en = "Python package upload" }
+pattern = '\btwine\s+upload\b|^(gem|nuget)\s+push\b|^dotnet\s+nuget\s+push\b|^vsce\s+publish\b'
+example = "twine upload dist/*"
+negative = "pip install requests"
+
+[[rule]]
+id = "yayin.docker-push"
+category = "yayin"
+kind = "shell"
+title = { tr = "Konteyner görüntüsü yayını", en = "Container image push" }
+pattern = '^(docker|podman)\b.*\bpush\b'
+example = "docker push firma/uygulama:1"
+negative = "docker build ."
+
+[[rule]]
+id = "yayin.altyapi-uygula"
+category = "yayin"
+kind = "shell"
+title = { tr = "Altyapıyı uygulama ve yok etme", en = "Apply or destroy infrastructure" }
+pattern = '^(terraform|tofu)\b.*\b(apply|destroy)\b|^pulumi\b.*\b(up|destroy)\b|^ansible-playbook\b|^(kubectl\b.*\b(apply|rollout|scale|replace|patch)\b|helm\b.*\b(install|upgrade)\b)'
+example = "terraform apply -auto-approve"
+negative = "terraform plan"
+
+[[rule]]
+id = "yayin.bulut-dagitim"
+category = "yayin"
+kind = "shell"
+title = { tr = "Bulut dağıtım komutları", en = "Cloud deploy commands" }
+pattern = '^(aws\b.*\b(deploy|s3\s+(sync|cp|rm|mv)|lambda\s+(update|create|delete)|cloudformation\s+(deploy|delete|create)|ec2\s+(terminate|run)-instances)|gcloud\b.*\b(deploy|delete|create)\b|az\b.*\b(deploy|delete|create)\b)'
+example = "aws s3 sync build s3://kova"
+negative = "aws s3 ls"
+
+[[rule]]
+id = "yayin.platform-dagitim"
+category = "yayin"
+kind = "shell"
+title = { tr = "Barındırma platformuna dağıtım", en = "Deploy to a hosting platform" }
+pattern = '^(vercel|netlify|fly|flyctl|firebase|wrangler|serverless|sls|heroku|railway|surge)\b.*\b(deploy|publish|--prod|push|release)\b'
+example = "vercel deploy --prod"
+negative = "vercel list"
+
+# ---------------------------------------------------------------- gonderim
+[[rule]]
+id = "gonderim.http-gonder"
+category = "gonderim"
+kind = "shell"
+title = { tr = "HTTP ile veri gönderme", en = "Send data over HTTP" }
+pattern = '^(curl|wget|http|https|xh|invoke-webrequest|iwr|invoke-restmethod|irm)\b.*(\s-(x|-request)\s*(post|put|patch|delete)\b|\s-(d|-data|-data-raw|-data-binary|-data-urlencode|f|-form|t|-upload-file|-post-data|-post-file)\b|\s-method\s+(post|put|patch|delete)\b|\s-body\b|\s-infile\b)'
+example = "curl -X POST -d veri https://ornek.com/api"
+negative = "curl https://ornek.com/sayfa"
+
+[[rule]]
+id = "gonderim.dosya-kopyala-uzak"
+category = "gonderim"
+kind = "shell"
+title = { tr = "Uzak makineye dosya gönderme", en = "Send files to a remote machine" }
+pattern = '^(scp|rsync|sftp|ftp|tftp|rclone)\b'
+example = "scp rapor.pdf kullanici@sunucu:/tmp"
+negative = "ssh-keygen"
+
+[[rule]]
+id = "gonderim.posta"
+category = "gonderim"
+kind = "shell"
+title = { tr = "E-posta gönderme", en = "Send e-mail" }
+pattern = '^(sendmail|mail|mailx|mutt|swaks|msmtp|send-mailmessage)\b'
+example = "sendmail -t"
+negative = "mailq"
+
+[[rule]]
+id = "gonderim.gh-yaz"
+category = "gonderim"
+kind = "shell"
+title = { tr = "GitHub'a yorum, sorun ve gönderi yazma", en = "Write comments, issues and posts to GitHub" }
+pattern = '^gh\b.*\b(issue\s+(create|comment|close|edit)|pr\s+(comment|review|close|edit)|gist\s+create|api\b.*\s(-x|--method)\s*(post|put|patch|delete))\b'
+example = 'gh issue comment 5 --body selam'
+negative = "gh issue list"
+
+[[rule]]
+id = "gonderim.ag-yolla"
+category = "gonderim"
+kind = "shell"
+title = { tr = "Ham bağlantıyla veri yollama", en = "Raw connection data send" }
+pattern = '^(nc|ncat|netcat|socat|telnet)\b'
+example = "nc sunucu 4444"
+negative = "ping sunucu"
+
+[[rule]]
+id = "gonderim.baglanti-gonder"
+category = "gonderim"
+kind = "connector"
+title = { tr = "Bağlantı aracıyla gönderme, yanıtlama, paylaşma", en = "Connector send, reply, share" }
+pattern = '__([a-z0-9]+_)*(send|forward|reply|share|post|publish|respond|invite)(_[a-z0-9]+)*$'
+example = "mcp__claude_ai_Gmail__send_message"
+negative = "mcp__claude_ai_Gmail__search_threads"
+
+[[rule]]
+id = "gonderim.baglanti-sil"
+category = "gonderim"
+kind = "connector"
+title = { tr = "Bağlantı aracıyla silme ve çöpe atma", en = "Connector delete and trash" }
+pattern = '__([a-z0-9]+_)*(delete|trash|remove|clear|purge|destroy)(_[a-z0-9]+)*$'
+example = "mcp__claude_ai_Google_Drive__trash_file"
+negative = "mcp__claude_ai_Google_Drive__read_file_content"
+
+[[rule]]
+id = "gonderim.baglanti-yaz"
+category = "gonderim"
+kind = "connector"
+title = { tr = "Bağlantı aracıyla başkasına görünen kayıt yazma", en = "Connector write visible to others" }
+pattern = '__(create|update|append|insert|batch)(_[a-z0-9]+)*_(event|draft|file|values|spreadsheet|doc|presentation|formulas)(_[a-z0-9]+)*$'
+example = "mcp__claude_ai_Google_Calendar__create_event"
+negative = "mcp__claude_ai_Google_Calendar__list_events"
+
+# ---------------------------------------------------------------- para-hesap
+[[rule]]
+id = "para-hesap.baglanti-odeme"
+category = "para-hesap"
+kind = "connector"
+title = { tr = "Bağlantı aracıyla ödeme ve satın alma", en = "Connector payment and purchase" }
+pattern = '__([a-z0-9]+_)*(pay|payment|purchase|checkout|order|transfer|refund|subscribe|charge|invoice|buy|book)(_[a-z0-9]+)*$'
+example = "mcp__magaza__create_order"
+negative = "mcp__magaza__list_products"
+
+[[rule]]
+id = "para-hesap.stripe"
+category = "para-hesap"
+kind = "shell"
+title = { tr = "Ödeme sağlayıcı komut satırı", en = "Payment provider command line" }
+pattern = '^stripe\b.*\b(create|cancel|confirm|refund|delete|capture)\b'
+example = "stripe refunds create --charge ch_1"
+negative = "stripe logs tail"
+
+[[rule]]
+id = "para-hesap.aws-iam"
+category = "para-hesap"
+kind = "shell"
+title = { tr = "AWS kullanıcı ve yetki değişikliği", en = "AWS user and permission change" }
+pattern = '^aws\b.*\b(iam|organizations|sts)\b.*\b(create|delete|attach|detach|put|update|add|remove|assume)-'
+example = "aws iam create-user --user-name x"
+negative = "aws iam list-users"
+
+[[rule]]
+id = "para-hesap.bulut-hesap"
+category = "para-hesap"
+kind = "shell"
+title = { tr = "Bulut hesap, fatura ve yetki komutları", en = "Cloud account, billing and role commands" }
+pattern = '^(gcloud\b.*\b(billing|iam|organizations)\b|az\b.*\b(role|ad\s+(user|sp|app)|billing|account\s+(set|clear))\b)'
+example = "gcloud billing accounts list"
+negative = "gcloud config list"
+
+[[rule]]
+id = "para-hesap.gh-hesap"
+category = "para-hesap"
+kind = "shell"
+title = { tr = "GitHub depo silme, devir ve anahtar işleri", en = "GitHub repo delete, transfer and key changes" }
+pattern = '^gh\b.*\b(repo\s+(delete|transfer|archive|create)|auth\s+(logout|refresh)|secret\s+(set|delete)|ssh-key\s+(add|delete)|gpg-key\s+(add|delete)|variable\s+(set|delete))\b'
+example = "gh repo delete sahip/depo --yes"
+negative = "gh repo view"
+
+[[rule]]
+id = "para-hesap.npm-hesap"
+category = "para-hesap"
+kind = "shell"
+title = { tr = "npm hesap, jeton ve sahiplik işleri", en = "npm account, token and ownership changes" }
+pattern = '^npm\b.*\b(token\s+(create|revoke)|owner\s+(add|rm)|access\s+(grant|revoke)|adduser|login|logout)\b'
+example = "npm token create"
+negative = "npm token list"
+
+[[rule]]
+id = "para-hesap.kimlik-bilgisi"
+category = "para-hesap"
+kind = "shell"
+title = { tr = "Saklanan parola ve kimlik bilgisini yazma ya da okuma", en = "Write or read stored passwords and credentials" }
+pattern = '^(cmdkey\b.*\s/(add|delete|generic|pass)|vaultcmd\b.*\s/(add|delete)|security\s+(add|delete|find)-(generic|internet)-password|secret-tool\s+(store|clear|lookup)|passwd|set-secret|get-secret)\b'
+example = "cmdkey /add:sunucu /user:x /pass:y"
+negative = "cmdkey /list"
+
+# ---------------------------------------------------------------- sistem
+[[rule]]
+id = "sistem.kayit-defteri"
+category = "sistem"
+kind = "shell"
+title = { tr = "Kayıt defteri değişikliği", en = "Registry change" }
+pattern = '^(reg|reg1)\s+(add|delete|import|copy|restore|load|save)\b|^(set-itemproperty|new-itemproperty|remove-itemproperty|new-item|remove-item|set-item|rename-itemproperty)\b.*\b(hk(lm|cu|cr|u|cc)|registry::)'
+example = "reg add HKLM/Software/x /v a /d 1"
+negative = "reg query HKLM/Software/x"
+
+[[rule]]
+id = "sistem.hizmet"
+category = "sistem"
+kind = "shell"
+title = { tr = "Hizmet kurma, durdurma, ayarlama", en = "Service create, stop, configure" }
+pattern = '^(sc|sc1)\s+(create|delete|config|stop|start|failure)\b|^net1?\s+(stop|start)\b|^(stop-service|set-service|new-service|remove-service|restart-service|start-service)\b|^systemctl\b.*\b(stop|disable|mask|enable|start|restart|daemon-reload)\b|^launchctl\b'
+example = "sc stop spooler"
+negative = "sc query spooler"
+
+[[rule]]
+id = "sistem.guvenlik-duvari"
+category = "sistem"
+kind = "shell"
+title = { tr = "Güvenlik duvarı ve virüs koruması ayarı", en = "Firewall and antivirus setting" }
+pattern = '^netsh\b.*\b(advfirewall|firewall)\b|^(new|set|remove|disable|enable)-netfirewall(rule|profile)\b|^(ufw|iptables|nft|firewall-cmd)\b|^(set|add|remove)-mppreference\b'
+example = "netsh advfirewall set allprofiles state off"
+negative = "netsh interface show"
+
+[[rule]]
+id = "sistem.kullanici-hesabi"
+category = "sistem"
+kind = "shell"
+title = { tr = "Kullanıcı hesabı ve grup değişikliği", en = "User account and group change" }
+pattern = '^net1?\s+(user|localgroup)\s+\S|^(new|remove|set|disable|enable)-local(user|group)\b|^add-localgroupmember\b|^(useradd|userdel|usermod|chpasswd|groupadd|adduser|deluser)\b'
+example = "net user yeni parola /add"
+negative = "net use"
+
+[[rule]]
+id = "sistem.zamanli-gorev"
+category = "sistem"
+kind = "shell"
+title = { tr = "Zamanlanmış görev ve cron değişikliği", en = "Scheduled task and cron change" }
+pattern = '^schtasks\b.*\s/(create|delete|change)\b|^(register|unregister|set)-scheduledtask\b|^crontab\s+-r\b'
+example = "schtasks /create /tn x /tr y /sc daily"
+negative = "schtasks /query"
+
+[[rule]]
+id = "sistem.ortam-ve-kapatma"
+category = "sistem"
+kind = "shell"
+title = { tr = "Kalıcı ortam değişkeni, açılış ayarı, bilgisayarı kapatma", en = "Permanent environment variable, boot setting, shutdown" }
+pattern = '^(setx|bcdedit|bcdboot|shutdown|restart-computer|stop-computer|set-executionpolicy|powercfg)\b|\[environment\]::setenvironmentvariable'
+example = "setx PATH yeni"
+negative = "set PATH"
+
+[[rule]]
+id = "sistem.paket-kurulum"
+category = "sistem"
+kind = "shell"
+title = { tr = "Sistem paketi kurma ve kaldırma", en = "System package install and remove" }
+pattern = '^(winget|choco|scoop|apt|apt-get|dnf|yum|pacman|brew|snap|zypper)\b.*\b(install|uninstall|remove|upgrade|purge)\b'
+example = "winget install Foo.Bar"
+negative = "winget list"
+
+[[rule]]
+id = "sistem.dosya-sistem-klasoru"
+category = "sistem"
+kind = "file"
+title = { tr = "Sistem klasörüne dosya yazma", en = "Write a file into a system folder" }
+pattern = '^([a-z]:)?/(windows|program files( \(x86\))?|programdata)/|^/(etc|usr|boot|bin|sbin|lib|sys)/'
+example = "C:/Windows/System32/ayar.ini"
+negative = "C:/Users/ben/proje/ayar.ini"
+
+[[rule]]
+id = "sistem.dosya-anahtar-klasoru"
+category = "sistem"
+kind = "file"
+title = { tr = "Anahtar ve kimlik klasörüne yazma", en = "Write into a key or credentials folder" }
+pattern = '(^|/)\.(ssh|gnupg|aws|kube|azure)/'
+example = "C:/Users/ben/.ssh/authorized_keys"
+negative = "C:/Users/ben/proje/notlar.md"
+
+[[rule]]
+id = "sistem.dosya-kabuk-profili"
+category = "sistem"
+kind = "file"
+title = { tr = "Kabuk profil dosyasına yazma", en = "Write to a shell profile file" }
+pattern = '(^|/)(\.bashrc|\.zshrc|\.profile|\.bash_profile|microsoft\.powershell_profile\.ps1|profile\.ps1)$'
+example = "C:/Users/ben/.bashrc"
+negative = "C:/Users/ben/proje/readme.md"
+
+[[rule]]
+id = "sistem.dosya-baslangic-hosts"
+category = "sistem"
+kind = "file"
+title = { tr = "Başlangıç klasörü ve hosts dosyası", en = "Startup folder and hosts file" }
+pattern = '/start menu/programs/startup/|/drivers/etc/hosts$'
+example = "C:/Users/ben/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/x.bat"
+negative = "C:/Users/ben/proje/hosts.txt"
+
+# ---------------------------------------------------------------- cozulemeyen
+# Ayrıştırıcı çözemediği iç içe çağrıyı `@@unresolved` parçasıyla bildirir: değişkenle verilen komut, bozuk kodlanmış
+# komut, standart girdiden komut okuyan kabuk (`curl ... | sh`), çok derin iç içe çağrı.
+[[rule]]
+id = "cozulemeyen.ic-ici"
+category = "cozulemeyen"
+kind = "shell"
+title = { tr = "Çözülemeyen iç içe kabuk çağrısı", en = "Unresolvable nested shell call" }
+pattern = '^@@unresolved$'
+example = 'bash -c "$KOMUT"'
+negative = 'bash -c "echo merhaba"'
+
+# ---------------------------------------------------------------- ekran (INT-008, eller)
+[[rule]]
+id = "ekran.surec-sonlandir"
+category = "ekran"
+kind = "screen"
+title = { tr = "Süreç sonlandırma", en = "Ending a process" }
+pattern = '^pc\.process\.kill\b'
+example = 'pc.process.kill {"pid":1234}'
+negative = "pc.process.list {}"
+
+[[rule]]
+id = "ekran.kayit-defteri-yaz"
+category = "ekran"
+kind = "screen"
+title = { tr = "Kayıt defterine yazma ya da silme", en = "Writing or deleting registry values" }
+pattern = '^pc\.registry\.(set|delete)\b'
+example = 'pc.registry.set {"key":"HKCU\\Software\\X"}'
+negative = "pc.registry.get {}"
+
+# ---------------------------------------------------------------- tarayıcı eylemi (INT-008, tarayıcı kolu)
+# `browser.*` komutunun eylem metni de `<komut kimliği> <parametrelerin kısa JSON'u>` biçimindedir. Ödeme sayfası kuralı
+# adresi `browser.payment_pattern` ayarıyla eşleşen sayfa için çekirdeğin tarayıcı işleyicisinde `"_pay":true` işaretiyle denetlenir.
+[[rule]]
+id = "gonderim.tarayici-dosya-yukleme"
+category = "gonderim"
+kind = "screen"
+title = { tr = "Tarayıcıdan dosya yükleme", en = "Uploading a file from the browser" }
+pattern = '^browser\.upload\b'
+example = 'browser.upload {"ref":"e8","paths":["C:/Users/ben/rapor.pdf"]}'
+negative = 'browser.click {"ref":"e8"}'
+
+[[rule]]
+id = "silme.tarayici-tum-cerez-depolama"
+category = "silme"
+kind = "screen"
+title = { tr = "Bütün çerezleri ya da depolamayı silme", en = "Deleting all cookies or storage" }
+pattern = '^browser\.(cookies\.delete\b.*"all":\s*true|storage\.set\b.*"clear":\s*true)'
+example = 'browser.cookies.delete {"all":true}'
+negative = 'browser.cookies.delete {"name":"tema"}'
+
+[[rule]]
+id = "para-hesap.tarayici-odeme-sayfasi"
+category = "para-hesap"
+kind = "screen"
+title = { tr = "Ödeme sayfasında eylem", en = "Action on a payment page" }
+pattern = '^browser\.(click|fill|type|key|select|drag|hover|batch)\b.*"_pay":\s*true'
+example = 'browser.click {"_pay":true}'
+negative = 'browser.click {"ref":"e3"}'
+
+# ---------------------------------------------------------------- görsel ve PDF (adım 6, MIMARI §16.2)
+# `image.*` ve `pdf.*` komutunun eylem metni de `<komut kimliği> <parametrelerin kısa JSON'u>` biçimindedir.
+[[rule]]
+id = "silme.gorsel-model-sil"
+category = "silme"
+kind = "screen"
+title = { tr = "İndirilmiş görsel modelini silme", en = "Deleting a downloaded image model" }
+pattern = '^image\.models\.remove\b'
+example = 'image.models.remove {"model":"lama-onnx","confirm":true}'
+negative = 'image.models.list {}'

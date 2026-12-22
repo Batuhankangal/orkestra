@@ -1,0 +1,440 @@
+# Komut defteri: görsel (adım 6, MIMARI §16.2). Özellik `media`; kapalıyken her komut feature_off döner ve defterde görünmez.
+# Hat tamamen yereldir: hiçbir görsel bulut hizmetine gitmez. Özgün dosya DEĞİŞMEZ; sonuç yanına yeni adla yazılır
+# (`media.output_name`, varsayılan `{ad}.duzenlendi`; ad varsa numara eklenir). Çekirdek tarafı
+# crates/orkestra-daemon/src/media.rs (modeller, motor, iş tablosu) ve media_engine.rs (düzenleme ve üretim);
+# yazı bulma ve değiştirme crates/orkestra-media programındadır. 12 komut.
+
+[[command]]
+id = "image.edit"
+title = { tr = "Görseli cümleyle düzenle", en = "Edit an image with a sentence" }
+summary = { tr = "Bir görseli verilen cümleyle yerel görsel motorunda (sd-server) düzenler; isteğe bağlı maske yalnız boyalı yeri değiştirir, başvuru görselleri örnek olur. Özgün dosya değişmez: sonuç yanına yeni adla yazılır. İş uzun sürer: cevap iş kimliğini verir, ilerleme image.job.status ile okunur. Görsel iş başlarken yerel dil modeli motoru kapatılır, iş bitince görsel motor kapanır.", en = "Edits an image with the given sentence on the local image engine (sd-server); an optional mask changes only the painted part, reference images serve as examples. The original file does not change: the result is written beside it under a new name. The job takes long: the answer gives the job id, progress is read with image.job.status. The local language model engine stops when the image job starts, the image engine stops when the job ends." }
+when_to_use = { tr = "Kullanıcı bir fotoğrafı ya da görseli cümleyle değiştirmek istediğinde (nesne ekle, kaldır, rengi değiştir, arka planı değiştir).", en = "When the user wants to change a photo or image with a sentence (add or remove an object, change a color, change the background)." }
+keywords = { tr = "görsel resim fotoğraf düzenle değiştir cümle maske yapay zeka yerel", en = "image picture photo edit change sentence mask ai local" }
+returns = { tr = "job_id, output (yazılacak dosyanın yolu), model, state; iş bitince image.job.status içinde output, sha256, seconds; inline true ise image.job.status {job_id} içinde data_url ya da inline_skipped.", en = "job_id, output (path of the file to be written), model, state; when the job ends image.job.status has output, sha256, seconds; with inline true image.job.status {job_id} has data_url or inline_skipped." }
+settings = ["media.output_name", "media.active_image_model", "media.max_vram_gb", "media.models_dir"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "prompt"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "Düzenlenecek görselin tam yolu. Bu dosya değişmez.", en = "Full path of the image to edit. This file does not change." }
+[command.params.properties.prompt]
+type = "string"
+description = { tr = "Düzenleme cümlesi.", en = "The edit sentence." }
+[command.params.properties.mask]
+type = "string"
+format = "path"
+description = { tr = "Maske görselinin yolu (isteğe bağlı): beyaz yer değişir, siyah yer korunur.", en = "Path of the mask image (optional): white changes, black is kept." }
+[command.params.properties.ref_images]
+type = "array"
+items = { type = "string", format = "path" }
+description = { tr = "Başvuru görsellerinin yolları (isteğe bağlı).", en = "Paths of reference images (optional)." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği (image.models.list); boşsa media.active_image_model.", en = "Catalog id (image.models.list); empty means media.active_image_model." }
+[command.params.properties.steps]
+type = "integer"
+minimum = 1
+maximum = 200
+description = { tr = "Adım sayısı (isteğe bağlı; boşsa katalogdaki değer).", en = "Step count (optional; empty means the catalog value)." }
+[command.params.properties.seed]
+type = "integer"
+minimum = 0
+description = { tr = "Tohum sayısı (isteğe bağlı; aynı tohum aynı sonucu verir).", en = "Seed (optional; the same seed gives the same result)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Boşsa girdi dosyasının yanına media.output_name kalıbıyla yazılır. Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). Empty means beside the input with the media.output_name pattern. It cannot be the input file itself." }
+[command.params.properties.inline]
+type = "boolean"
+description = { tr = "true ise iş bitince image.job.status {job_id} cevabına sonucun küçültülmüş PNG önizlemesi data_url olarak eklenir (olaya ve iş listesine eklenmez; varsayılan false). Sonuç PNG değilse inline_skipped \"not_png\".", en = "When true, once the job ends the image.job.status {job_id} answer carries a shrunk PNG preview of the result as data_url (not in the event or the job list; default false). A result that is not PNG gives inline_skipped \"not_png\"." }
+[command.params.properties.inline_max_edge]
+type = "integer"
+minimum = 16
+maximum = 1600
+description = { tr = "Önizlemenin uzun kenarı en çok kaç piksel (varsayılan 512). data_url 2 MB'ı aşarsa gönderilmez, inline_skipped \"too_big\" döner.", en = "Longest side of the preview in pixels at most (default 512). A data_url over 2 MB is not sent; inline_skipped \"too_big\" comes back." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Resimler/kedi.png", prompt = "Kedinin arkasındaki duvarı maviye boya" }
+note = { tr = "Duvarın rengini değiştir; sonuç kedi.duzenlendi.png olur.", en = "Change the wall color; the result is kedi.duzenlendi.png." }
+
+[[command]]
+id = "image.generate"
+title = { tr = "Cümleden görsel üret", en = "Generate an image from a sentence" }
+summary = { tr = "Verilen cümleden yerel görsel motorunda (sd-server) yeni bir görsel üretir ve dosyaya yazar. Var olan bir dosyanın üstüne yazmaz. İş uzun sürer: cevap iş kimliğini verir. Görsel iş başlarken yerel dil modeli motoru kapatılır, iş bitince görsel motor kapanır.", en = "Generates a new image from the given sentence on the local image engine (sd-server) and writes it to a file. It never writes over an existing file. The job takes long: the answer gives the job id. The local language model engine stops when the image job starts, the image engine stops when the job ends." }
+when_to_use = { tr = "Kullanıcı sıfırdan bir görsel istediğinde.", en = "When the user asks for a new image from scratch." }
+keywords = { tr = "görsel üret çiz resim oluştur cümle yapay zeka yerel", en = "image generate draw picture create sentence ai local" }
+returns = { tr = "job_id, output, model, state; inline true ise iş bitince image.job.status {job_id} içinde data_url ya da inline_skipped.", en = "job_id, output, model, state; with inline true, once the job ends image.job.status {job_id} has data_url or inline_skipped." }
+settings = ["media.active_image_model", "media.max_vram_gb", "media.models_dir"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["prompt"]
+[command.params.properties.prompt]
+type = "string"
+description = { tr = "Üretilecek görselin cümlesi.", en = "The sentence of the image to generate." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği; boşsa media.active_image_model.", en = "Catalog id; empty means media.active_image_model." }
+[command.params.properties.width]
+type = "integer"
+minimum = 64
+maximum = 4096
+description = { tr = "Genişlik (piksel, isteğe bağlı).", en = "Width (pixels, optional)." }
+[command.params.properties.height]
+type = "integer"
+minimum = 64
+maximum = 4096
+description = { tr = "Yükseklik (piksel, isteğe bağlı).", en = "Height (pixels, optional)." }
+[command.params.properties.steps]
+type = "integer"
+minimum = 1
+maximum = 200
+description = { tr = "Adım sayısı (isteğe bağlı).", en = "Step count (optional)." }
+[command.params.properties.seed]
+type = "integer"
+minimum = 0
+description = { tr = "Tohum sayısı (isteğe bağlı).", en = "Seed (optional)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı; boşsa veri klasöründe media-output). Var olan dosya olamaz.", en = "Path of the result (optional; empty means media-output in the data folder). It cannot be an existing file." }
+[command.params.properties.inline]
+type = "boolean"
+description = { tr = "true ise iş bitince image.job.status {job_id} cevabına sonucun küçültülmüş PNG önizlemesi data_url olarak eklenir (olaya ve iş listesine eklenmez; varsayılan false). Sonuç PNG değilse inline_skipped \"not_png\".", en = "When true, once the job ends the image.job.status {job_id} answer carries a shrunk PNG preview of the result as data_url (not in the event or the job list; default false). A result that is not PNG gives inline_skipped \"not_png\"." }
+[command.params.properties.inline_max_edge]
+type = "integer"
+minimum = 16
+maximum = 1600
+description = { tr = "Önizlemenin uzun kenarı en çok kaç piksel (varsayılan 512). data_url 2 MB'ı aşarsa gönderilmez, inline_skipped \"too_big\" döner.", en = "Longest side of the preview in pixels at most (default 512). A data_url over 2 MB is not sent; inline_skipped \"too_big\" comes back." }
+[[command.examples]]
+params = { prompt = "Gün batımında bir deniz feneri" }
+note = { tr = "Yeni görsel üret.", en = "Generate a new image." }
+
+[[command]]
+id = "image.preview"
+title = { tr = "Görselin önizlemesi", en = "Preview of an image" }
+summary = { tr = "PNG ya da JPEG görseli okur, gerçek boyunu ve küçültülmüş önizlemesini verir. Model gerektirmez; dosya değişmez. Arayüz 'önce' görüntüsü için kullanır.", en = "Reads a PNG or JPEG image and gives its real size and a smaller preview. It needs no model; the file does not change. The interface uses it for the 'before' picture." }
+when_to_use = { tr = "Bir görselin boyunu öğrenmek ya da düzenlemeden önce arayüzde göstermek için.", en = "To learn the size of an image or to show it in the interface before editing." }
+keywords = { tr = "görsel önizleme önce boyut göster", en = "image preview before size show" }
+returns = { tr = "width, height, data_url (PNG) ya da inline_skipped.", en = "width, height, data_url (PNG) or inline_skipped." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "Görselin tam yolu.", en = "Full path of the image." }
+[command.params.properties.inline_max_edge]
+type = "integer"
+minimum = 16
+maximum = 1600
+description = { tr = "Önizlemenin uzun kenarı (piksel, varsayılan 512).", en = "Long edge of the preview (pixels, default 512)." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Resimler/afis.png" }
+note = { tr = "Afişin önizlemesi.", en = "Preview of the poster." }
+
+[[command]]
+id = "image.text.find"
+title = { tr = "Görseldeki yazıyı bul", en = "Find the text in an image" }
+summary = { tr = "Görseldeki yazıları yerel OCR modeliyle okur ve her biri için metni, kutusunu ve güven değerini verir. Dosya değişmez.", en = "Reads the texts in an image with the local OCR model and gives the text, box and confidence of each. The file does not change." }
+when_to_use = { tr = "Görselde hangi yazının nerede olduğunu öğrenmek için; yazıyı değiştirmeden önce.", en = "To learn which text is where in an image; before replacing a text." }
+keywords = { tr = "yazı bul oku ocr görsel metin kutu", en = "text find read ocr image box" }
+returns = { tr = "boxes (text, rect {x, y, w, h}, confidence), width, height, model.", en = "boxes (text, rect {x, y, w, h}, confidence), width, height, model." }
+settings = ["media.models_dir", "media.onnxruntime_path"]
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "Görselin tam yolu.", en = "Full path of the image." }
+[command.params.properties.min_confidence]
+type = "number"
+minimum = 0
+maximum = 1
+description = { tr = "Bu güvenin altındaki kutular atlanır (isteğe bağlı).", en = "Boxes under this confidence are skipped (optional)." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Resimler/afis.png" }
+note = { tr = "Afişteki yazıları bul.", en = "Find the texts on the poster." }
+
+[[command]]
+id = "image.text.replace"
+title = { tr = "Görseldeki yazıyı değiştir", en = "Replace the text in an image" }
+summary = { tr = "Görseldeki yazıyı üç adımda değiştirir: yazıyı bulur (OCR), zemini siler (LaMa) ve yeni yazıyı yazı tipiyle çizer; Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) yazı tipinden çizildiği için kesin doğrudur. Yazı tipi, boyut ve renk bulunan yazıdan ölçülür; parametreyle değiştirilir. Özgün dosya değişmez.", en = "Replaces the text in an image in three steps: finds the text (OCR), erases the background (LaMa) and draws the new text with a font; Turkish letters (ç, ğ, ı, İ, ö, ş, ü) are exact because they are drawn from the font. The font, size and color are measured from the found text; params change them. The original file does not change." }
+when_to_use = { tr = "Kullanıcı bir görseldeki yazıyı başka bir yazıyla değiştirmek istediğinde.", en = "When the user wants to replace a text in an image with another text." }
+keywords = { tr = "yazı değiştir görsel metin türkçe harf yazı tipi sil çiz", en = "text replace image letters turkish font erase draw" }
+returns = { tr = "output, sha256, replaced (from, to, rect), font, width, height; inline true ise data_url (küçültülmüş PNG) ya da inline_skipped.", en = "output, sha256, replaced (from, to, rect), font, width, height; with inline true data_url (shrunk PNG) or inline_skipped." }
+settings = ["media.output_name", "media.font", "media.models_dir", "media.onnxruntime_path"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "replacements"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "Görselin tam yolu. Bu dosya değişmez.", en = "Full path of the image. This file does not change." }
+[command.params.properties.replacements]
+type = "array"
+items = { type = "object", required = ["from", "to"], properties = { from = { type = "string" }, to = { type = "string" } } }
+description = { tr = "Değişecek yazılar: her öğe {from, to}.", en = "Texts to replace: each item {from, to}." }
+[command.params.properties.font]
+type = "string"
+description = { tr = "Yazı tipi dosyasının yolu (isteğe bağlı; boşsa media.font).", en = "Path of the font file (optional; empty means media.font)." }
+[command.params.properties.size]
+type = "number"
+minimum = 1
+description = { tr = "Yazı boyutu piksel (isteğe bağlı; boşsa ölçülür).", en = "Text size in pixels (optional; empty means measured)." }
+[command.params.properties.color]
+type = "string"
+description = { tr = "Yazı rengi #rrggbb (isteğe bağlı; boşsa ölçülür).", en = "Text color #rrggbb (optional; empty means measured)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı; boşsa girdi dosyasının yanına media.output_name kalıbıyla). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional; empty means beside the input with the media.output_name pattern). It cannot be the input file itself." }
+[command.params.properties.inline]
+type = "boolean"
+description = { tr = "true ise cevaba sonuç görselinin küçültülmüş PNG önizlemesi data_url olarak eklenir (varsayılan false). Dosya yine yazılır.", en = "When true the answer carries a shrunk PNG preview of the result image as data_url (default false). The file is still written." }
+[command.params.properties.inline_max_edge]
+type = "integer"
+minimum = 16
+maximum = 1600
+description = { tr = "Önizlemenin uzun kenarı en çok kaç piksel (varsayılan 512). data_url 2 MB'ı aşarsa gönderilmez, inline_skipped \"too_big\" döner.", en = "Longest side of the preview in pixels at most (default 512). A data_url over 2 MB is not sent; inline_skipped \"too_big\" comes back." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Resimler/afis.png", replacements = [{ from = "INDIRIM", to = "İNDİRİM" }] }
+note = { tr = "Afişteki yazıyı Türkçe harflerle düzelt.", en = "Fix the poster text with Turkish letters." }
+
+[[command]]
+id = "image.models.list"
+title = { tr = "Görsel modellerini listele", en = "List the image models" }
+summary = { tr = "Görsel ve PDF kataloğunu (registry/image-models.toml) ve bu bilgisayarda indirilmiş dosyaları listeler: tür, lisans, lisans uyarısı, adım sayısı, dosyalar, bayt, indirilmiş mi, seçili model. Katalog en iyi işareti taşımaz; ticari olmayan lisanslı model license_warning ile görünür.", en = "Lists the image and PDF catalog (registry/image-models.toml) and the files downloaded on this computer: kind, license, license warning, step count, files, bytes, whether downloaded, the chosen model. The catalog carries no best mark; a model with a non-commercial license shows license_warning." }
+when_to_use = { tr = "Hangi görsel modelinin indirilebileceğini, hangisinin kurulu olduğunu ve lisansını görmek için.", en = "To see which image model can be downloaded, which is installed and its license." }
+keywords = { tr = "görsel model liste katalog lisans indirilmiş qwen flux longcat lama pdfium", en = "image model list catalog license downloaded qwen flux longcat lama pdfium" }
+returns = { tr = "models (id, title, kind, license, license_warning, steps, files [role, name, bytes, sha256, url, installed, path], installed, downloadable, unverified, source), active, models_dir.", en = "models (id, title, kind, license, license_warning, steps, files [role, name, bytes, sha256, url, installed, path], installed, downloadable, unverified, source), active, models_dir." }
+settings = ["media.models_dir", "media.active_image_model"]
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.kind]
+type = "string"
+enum = ["edit", "generate", "ocr", "inpaint", "pdfium", "onnxruntime"]
+description = { tr = "Yalnız bu türü listele (isteğe bağlı).", en = "List only this kind (optional)." }
+[[command.examples]]
+params = {  }
+note = { tr = "Bütün katalog.", en = "The whole catalog." }
+[[command.examples]]
+params = { kind = "edit" }
+note = { tr = "Yalnız düzenleme modelleri.", en = "Only edit models." }
+
+[[command]]
+id = "image.models.pull"
+title = { tr = "Görsel modelini indir", en = "Download an image model" }
+summary = { tr = "Katalogdaki bir modelin dosyalarını media.models_dir klasörüne indirir: önce disk yeri denetlenir, yarım dosya .part olarak kalır ve yeniden çağrılınca kaldığı yerden sürer, bitince bayt ve özet (sha256) denetlenir; özet tutmazsa dosya hazır olmaz. Özet katalogda ve depoda yoksa dosya \"özet doğrulanamadı\" işaretiyle kalır. Dosya adı ya da adresi katalogda yoksa indirmez ve nedenini söyler.", en = "Downloads the files of a catalog model into the media.models_dir folder: first the disk space is checked, a partial file stays as .part and resumes where it stopped when called again, at the end the bytes and digest (sha256) are checked; a wrong digest leaves no file. When neither the catalog nor the repository gives a digest the file stays marked \"digest not verified\". When the catalog has no file name or address it does not download and says why." }
+when_to_use = { tr = "Bir görsel modelini ya da PDF kitaplığını ilk kez kullanmadan önce.", en = "Before using an image model or the PDF library for the first time." }
+keywords = { tr = "görsel model indir yükle sürdür part özet sha256 disk", en = "image model download fetch resume part digest sha256 disk" }
+returns = { tr = "job_id, model, files (name, path, bytes, resumed_from), already (zaten indirilmiş dosyalar), needed_bytes, free_bytes.", en = "job_id, model, files (name, path, bytes, resumed_from), already (files already downloaded), needed_bytes, free_bytes." }
+settings = ["media.models_dir"]
+permission = "write"
+undo = "image.models.remove"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["model"]
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği (image.models.list).", en = "Catalog id (image.models.list)." }
+[[command.examples]]
+params = { model = "lama-onnx" }
+note = { tr = "Silme modelini indir.", en = "Download the erase model." }
+
+[[command]]
+id = "image.models.remove"
+title = { tr = "Görsel modelini sil", en = "Delete an image model" }
+summary = { tr = "İndirilmiş bir görsel modelinin dosyalarını (ve yarım .part dosyalarını) media.models_dir klasöründen kalıcı olarak siler. Yalnız Orkestra'nın indirdiği dosyalar silinir. confirm true olmadan silmez, silinecekleri listeler. Ajan çağrısında kritik listedeki silme kuralına düşer.", en = "Permanently deletes the files (and partial .part files) of a downloaded image model from the media.models_dir folder. Only files Orkestra downloaded are deleted. Without confirm true it deletes nothing and lists what would go. An agent's call falls on the deletion rule of the critical list." }
+when_to_use = { tr = "Disk yeri açmak ya da bir modeli bırakmak için.", en = "To free disk space or to drop a model." }
+keywords = { tr = "görsel model sil kaldır disk yer aç", en = "image model delete remove disk free space" }
+returns = { tr = "removed (yollar), bytes; confirm yoksa would_remove ve confirm_needed.", en = "removed (paths), bytes; without confirm would_remove and confirm_needed." }
+settings = ["media.models_dir"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["model"]
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği.", en = "Catalog id." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "true ise siler; yoksa yalnız silinecekleri listeler.", en = "When true it deletes; otherwise it only lists what would go." }
+[[command.examples]]
+params = { model = "lama-onnx", confirm = true }
+note = { tr = "Silme modelini sil.", en = "Delete the erase model." }
+
+[[command]]
+id = "image.models.use"
+title = { tr = "Görsel modelini seç", en = "Choose the image model" }
+summary = { tr = "image.edit ve image.generate'in kullanacağı modeli seçer ve media.active_image_model ayarına yazar (settings.undo ile geri alınır). Model katalogda yoksa reddedilir. Lisans uyarılı modelde cevap lisansı söyler.", en = "Chooses the model image.edit and image.generate use and writes it to the media.active_image_model setting (undo with settings.undo). A model that is not in the catalog is refused. For a model with a license warning the answer names the license." }
+when_to_use = { tr = "Varsayılan görsel modelini değiştirmek için.", en = "To change the default image model." }
+keywords = { tr = "görsel model seç kullan varsayılan", en = "image model choose use default" }
+returns = { tr = "model, installed, license, license_warning, change_id.", en = "model, installed, license, license_warning, change_id." }
+settings = ["media.active_image_model"]
+permission = "write"
+undo = "settings.undo"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["model"]
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği (tür edit ya da generate).", en = "Catalog id (kind edit or generate)." }
+[[command.examples]]
+params = { model = "qwen-image-edit-2511-q4km" }
+note = { tr = "Qwen düzenleme modelini seç.", en = "Choose the Qwen edit model." }
+
+[[command]]
+id = "image.engine.status"
+title = { tr = "Görsel motorunun durumu", en = "Image engine state" }
+summary = { tr = "Görsel motorunun (sd-server) katalogdaki sürümünü ve paketlerini, kurulu sürümleri, önerilen paketi, çalışıp çalışmadığını ve ekran kartını verir. Motoru BAŞLATMAZ.", en = "Gives the catalog version and packages of the image engine (sd-server), the installed versions, the recommended package, whether it runs and the graphics card. It does NOT start the engine." }
+when_to_use = { tr = "Görsel motorunun kurulu olup olmadığını ve hangi paketin uygun olduğunu görmek için.", en = "To see whether the image engine is installed and which package fits." }
+keywords = { tr = "görsel motor durum sd-server stable diffusion cuda vulkan kurulu", en = "image engine state sd-server stable diffusion cuda vulkan installed" }
+returns = { tr = "catalog_version, packages (name, backend, file, bytes, sha256, runtime, runtime_bytes), installed, active, recommended, running, base_known, gpu, unverified, source.", en = "catalog_version, packages (name, backend, file, bytes, sha256, runtime, runtime_bytes), installed, active, recommended, running, base_known, gpu, unverified, source." }
+settings = ["media.max_vram_gb"]
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "Motor durumu.", en = "Engine state." }
+
+[[command]]
+id = "image.engine.update"
+title = { tr = "Görsel motorunu kur ya da yükselt", en = "Install or upgrade the image engine" }
+summary = { tr = "Görsel motorunun (sd-server) en son sürümünü kaynağın kendi sürüm bilgisinden okur, paketi veri klasöründe engines/sd-server/<sürüm>/<paket> altına indirir, özetini denetler ve açar; CUDA paketi ayrı çalışma zamanı paketiyle gelir. Sürüm bilgisi okunamazsa katalogdaki sürümü indirir ve nedenini söyler. Eski sürüm geri dönüş için kalır.", en = "Reads the newest version of the image engine (sd-server) from the source's own release information, downloads the package under engines/sd-server/<version>/<package> in the data folder, checks its digest and unpacks it; the CUDA package comes with a separate runtime package. When the release information cannot be read it downloads the catalog version and says why. The old version stays for going back." }
+when_to_use = { tr = "Görsel motorunu ilk kez kurmak ya da paketini değiştirmek için.", en = "To install the image engine the first time or to change its package." }
+keywords = { tr = "görsel motor kur indir yükselt güncelle sd-server cuda vulkan cpu", en = "image engine install download upgrade update sd-server cuda vulkan cpu" }
+returns = { tr = "job_id (kurulu sürüme geçişte null), version, package, path, installed, switched, release_source (release ya da catalog), release_error.", en = "job_id (null when switching to an installed version), version, package, path, installed, switched, release_source (release or catalog), release_error." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.package]
+type = "string"
+description = { tr = "Paket adı (cuda12, vulkan, cpu, rocm); boşsa katalogdaki ilk paket (cuda12).", en = "Package name (cuda12, vulkan, cpu, rocm); empty means the first catalog package (cuda12)." }
+[[command.examples]]
+params = { package = "vulkan" }
+note = { tr = "Vulkan paketini kur.", en = "Install the Vulkan package." }
+
+[[command]]
+id = "image.job.status"
+title = { tr = "Görsel işinin durumu", en = "Image job state" }
+summary = { tr = "Görsel ve indirme işlerinin durumunu verir: tür, durum (running, done, error, cancelled), ilerleme baytı ya da adımı, hata, sonuç dosyası. job_id verilmezse bütün işler.", en = "Gives the state of the image and download jobs: kind, state (running, done, error, cancelled), progress bytes or step, error, result file. Without job_id all jobs." }
+when_to_use = { tr = "Uzun süren bir düzenlemenin ya da indirmenin bitip bitmediğini görmek için.", en = "To see whether a long edit or download has finished." }
+keywords = { tr = "görsel iş durum ilerleme indirme bitti mi", en = "image job state progress download done" }
+returns = { tr = "jobs (job_id, kind, target, state, bytes, total, step, steps, error, output, digest_verified, started_at, ended_at); job_id verilirse tek iş, inline ile başlatılmış görsel işte data_url ya da inline_skipped (yalnız burada).", en = "jobs (job_id, kind, target, state, bytes, total, step, steps, error, output, digest_verified, started_at, ended_at); with job_id one job, and for an image job started with inline data_url or inline_skipped (only here)." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "İş kimliği (isteğe bağlı).", en = "Job id (optional)." }
+[[command.examples]]
+params = {  }
+note = { tr = "Bütün işler.", en = "All jobs." }
+
+[[command]]
+id = "image.job.cancel"
+title = { tr = "Görsel işini durdur", en = "Stop an image job" }
+summary = { tr = "Süren bir görsel ya da indirme işini durdurur. İndirmede yarım .part dosyası kalır ve image.models.pull yeniden çağrılınca kaldığı yerden sürer.", en = "Stops a running image or download job. A download leaves its partial .part file, which resumes where it stopped when image.models.pull is called again." }
+when_to_use = { tr = "Yanlış başlatılan ya da uzun süren bir işi bırakmak için.", en = "To drop a job started by mistake or running too long." }
+keywords = { tr = "görsel iş durdur iptal indirme kes", en = "image job stop cancel download abort" }
+returns = { tr = "job_id, stopped, state, part_path.", en = "job_id, stopped, state, part_path." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["job_id"]
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "İş kimliği.", en = "Job id." }
+[[command.examples]]
+params = { job_id = "m-1a2b3c4d" }
+note = { tr = "İşi durdur.", en = "Stop the job." }

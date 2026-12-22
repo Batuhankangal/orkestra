@@ -1,0 +1,273 @@
+# Komut defteri: uygulama, keşif (arama, açıklama, rehber), olaylar ve onaylar.
+
+[[command]]
+id = "app.info"
+title = { tr = "Orkestra bilgisi", en = "Orkestra info" }
+summary = { tr = "Çalışan çekirdeğin sürümünü, adresini, veri klasörünü ve komut sayısını verir.", en = "Returns the running core's version, address, data folder and command count." }
+when_to_use = { tr = "Orkestra'nın çalışıp çalışmadığını ya da hangi sürümün çalıştığını öğrenmek için.", en = "To check whether Orkestra is running or which version runs." }
+keywords = { tr = "sürüm durum hakkında çalışıyor mu port", en = "version status about running port health" }
+returns = { tr = "name, version, pid, port, started_at, home, language, commands, settings", en = "name, version, pid, port, started_at, home, language, commands, settings" }
+settings = ["ui.language"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Çekirdek bilgisini oku.", en = "Read core info." }
+
+[[command]]
+id = "command.search"
+title = { tr = "Özellik ara", en = "Search features" }
+summary = { tr = "Komut defterinde ve ayar şemasında Türkçe ya da İngilizce sözcüklerle arama yapar.", en = "Searches the command registry and the settings schema with Turkish or English words." }
+when_to_use = { tr = "Kullanıcının istediği işi yapan komutu ya da ayarı bilmiyorsan ilk adım olarak.", en = "As the first step when you do not know which command or setting does what the user wants." }
+keywords = { tr = "bul ara keşfet özellik nasıl yapılır ne yapabilir", en = "find search discover feature how to what can" }
+returns = { tr = "results: kind (command|setting), id, title, summary, score listesi; en iyi sonuç ilk sırada", en = "results: list of kind (command|setting), id, title, summary, score; best first" }
+settings = ["ui.language"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["query"]
+[command.params.properties.query]
+type = "string"
+description = { tr = "Aranan iş, kendi sözcüklerinle (ör. \"terminal yazı boyutunu büyüt\").", en = "What you look for, in your own words (e.g. \"make terminal font bigger\")." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "En çok sonuç sayısı (varsayılan 10).", en = "Maximum number of results (default 10)." }
+[command.params.properties.kind]
+type = "string"
+enum = ["all", "command", "setting"]
+description = { tr = "Yalnız komut, yalnız ayar ya da ikisi (varsayılan all).", en = "Only commands, only settings or both (default all)." }
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Sonuç metinlerinin dili (varsayılan arayüz dili).", en = "Language of result texts (default: interface language)." }
+[[command.examples]]
+params = { query = "yazı boyutu" }
+note = { tr = "Yazı boyutuyla ilgili komut ve ayarları bul.", en = "Find commands and settings about font size." }
+
+[[command]]
+id = "command.describe"
+title = { tr = "Özelliği açıkla", en = "Describe a feature" }
+summary = { tr = "Bir komutun ya da ayarın tam kaydını verir: ne yapar, girdileri, izni, geri alması, örneği, ayarın şu anki değeri.", en = "Returns the full record of a command or setting: what it does, params, permission, undo, example, current value of a setting." }
+when_to_use = { tr = "Aramada bulunan komutu çalıştırmadan ya da ayarı değiştirmeden önce.", en = "Before running a command or changing a setting found by search." }
+keywords = { tr = "açıkla anlat detay girdi parametre nasıl çalışır", en = "describe explain details params how it works" }
+returns = { tr = "Komut için: id, title, summary, when_to_use, params (JSON Schema), returns, settings, examples, permission, undo, since. Ayar için: key, title, description, type, allowed, min, max, default, value, scope.", en = "For a command: id, title, summary, when_to_use, params (JSON Schema), returns, settings, examples, permission, undo, since. For a setting: key, title, description, type, allowed, min, max, default, value, scope." }
+settings = ["ui.language"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["id"]
+[command.params.properties.id]
+type = "string"
+description = { tr = "Komut kimliği (ör. terminal.open) ya da ayar anahtarı (ör. terminal.font_size).", en = "Command id (e.g. terminal.open) or setting key (e.g. terminal.font_size)." }
+[command.params.properties.scope_id]
+type = "string"
+description = { tr = "Ayar için kapsam kimliği (proje kimliği); verilirse o kapsamın değeri gösterilir.", en = "For a setting: scope id (project id); shows that scope's value." }
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Metinlerin dili.", en = "Language of the texts." }
+[[command.examples]]
+params = { id = "terminal.font_size" }
+note = { tr = "Terminal yazı boyutu ayarının kaydını oku.", en = "Read the record of the terminal font size setting." }
+
+[[command]]
+id = "guide.render"
+title = { tr = "Rehberi göster", en = "Show the guide" }
+summary = { tr = "Çalışan sürümün defterinden ve ayar şemasından o anda üretilen kullanım rehberini verir.", en = "Returns the usage guide generated right now from the running version's registry and settings schema." }
+when_to_use = { tr = "Orkestra'nın neler yapabildiğine genel bakış için ya da bir konunun (terminal, project, settings…) bütün komutlarını görmek için.", en = "For an overview of what Orkestra can do, or to see every command of a topic (terminal, project, settings…)." }
+keywords = { tr = "rehber yardım kılavuz belge özellikler liste neler yapabilir", en = "guide help manual docs features list what can it do" }
+returns = { tr = "markdown (rehber metni), topics (konu listesi)", en = "markdown (guide text), topics (topic list)" }
+settings = ["ui.language"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.topic]
+type = "string"
+description = { tr = "Konu (ör. terminal, settings), komut kimliği ya da ayar anahtarı; boşsa genel bakış.", en = "Topic (e.g. terminal, settings), command id or setting key; empty for the overview." }
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Rehberin dili.", en = "Language of the guide." }
+[[command.examples]]
+params = { topic = "terminal" }
+note = { tr = "Terminal komutlarının rehberi.", en = "Guide of the terminal commands." }
+
+[[command]]
+id = "events.list"
+title = { tr = "Olay kaydını oku", en = "Read the event log" }
+summary = { tr = "Son çağrılan komutları ve olayları (ayar değişikliği, terminal açılıp kapanması, onaylar) yeniden eskiye verir.", en = "Returns the latest invoked commands and events (setting changes, terminals opened and closed, approvals), newest first." }
+when_to_use = { tr = "Kimin ne zaman neyi değiştirdiğini görmek için.", en = "To see who changed what and when." }
+keywords = { tr = "kayıt günlük geçmiş olay log denetim", en = "log history events audit trail" }
+returns = { tr = "events: event_id, at (UTC), at_local (bu bilgisayarın yerel saati, farkıyla; kullanıcıya bunu söyle), kind, actor, command_id, ok, data listesi", en = "events: list of event_id, at (UTC), at_local (this computer's local time with its offset; tell the user this one), kind, actor, command_id, ok, data" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 1000
+description = { tr = "En çok kayıt sayısı (varsayılan 50).", en = "Maximum number of records (default 50)." }
+[command.params.properties.kind]
+type = "string"
+description = { tr = "Yalnız bu türdeki olaylar (ör. command.invoked, settings.changed).", en = "Only events of this kind (e.g. command.invoked, settings.changed)." }
+[command.params.properties.command_id]
+type = "string"
+description = { tr = "Yalnız bu komutun çağrıları.", en = "Only calls of this command." }
+[[command.examples]]
+params = { limit = 10, kind = "settings.changed" }
+note = { tr = "Son 10 ayar değişikliği olayı.", en = "Last 10 setting change events." }
+
+[[command]]
+id = "events.subscribe"
+title = { tr = "Olayları dinle", en = "Listen to events" }
+summary = { tr = "Bu WebSocket bağlantısına canlı olay akışını açar.", en = "Opens the live event stream on this WebSocket connection." }
+when_to_use = { tr = "Arayüz açılınca bir kez; ekranın değişikliklerle güncel kalması için.", en = "Once when the interface opens, so the screen stays current." }
+keywords = { tr = "canlı akış bildirim dinle abone", en = "live stream notify listen subscribe" }
+returns = { tr = "subscribed: true; ardından event çerçeveleri gelir", en = "subscribed: true; event frames follow" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "ws"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Olay akışını aç.", en = "Open the event stream." }
+
+[[command]]
+id = "approval.list"
+title = { tr = "Bekleyen onaylar", en = "Pending approvals" }
+summary = { tr = "Ajanların istediği ve kullanıcının onayını bekleyen komutları verir.", en = "Returns commands requested by agents that wait for the user's approval." }
+when_to_use = { tr = "Onay bekleyen bir iş olup olmadığını görmek için.", en = "To see whether something waits for approval." }
+keywords = { tr = "onay bekleyen izin istek", en = "approval pending permission request" }
+returns = { tr = "approvals: approval_id, command_id, title, actor, params, at listesi", en = "approvals: list of approval_id, command_id, title, actor, params, at" }
+settings = ["permissions.mode"]
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Bekleyen onayları listele.", en = "List pending approvals." }
+
+[[command]]
+id = "approval.respond"
+title = { tr = "Onay ver ya da reddet", en = "Approve or deny" }
+summary = { tr = "Bekleyen bir ajan isteğini onaylar ya da reddeder; yalnız kullanıcı kapıları çağırabilir.", en = "Approves or denies a pending agent request; only user doors may call it." }
+when_to_use = { tr = "Ajanın geri alınamaz bir iş istediği bildirim gelince.", en = "When an agent asked for a destructive command." }
+keywords = { tr = "onayla reddet izin ver evet hayır", en = "approve deny allow yes no" }
+returns = { tr = "approval_id, approved", en = "approval_id, approved" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "onayla"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["approval_id", "approve"]
+[command.params.properties.approval_id]
+type = "string"
+description = { tr = "approval.list ya da approval.requested olayındaki kimlik.", en = "Id from approval.list or the approval.requested event." }
+[command.params.properties.approve]
+type = "boolean"
+description = { tr = "true onaylar, false reddeder.", en = "true approves, false denies." }
+[[command.examples]]
+params = { approval_id = "a1b2c3d4e5f6", approve = true }
+note = { tr = "Bekleyen isteği onayla.", en = "Approve the pending request." }
+
+[[command]]
+id = "app.shutdown"
+title = { tr = "Çekirdeği kapat", en = "Shut down the core" }
+summary = { tr = "Orkestra çekirdeğini kapatır; açık terminaller kapanır ve çekirdek yeniden açılınca geri gelir.", en = "Shuts down the Orkestra core; open terminals close and come back when the core starts again." }
+when_to_use = { tr = "Orkestra'yı tamamen kapatmak ya da yeni sürüme geçmeden önce.", en = "To stop Orkestra completely or before switching to a new version." }
+keywords = { tr = "kapat çık durdur sonlandır çekirdek yeniden başlat", en = "shutdown quit exit stop core restart" }
+returns = { tr = "shutting_down: true; çekirdek kısa süre sonra kapanır", en = "shutting_down: true; the core stops shortly after" }
+settings = ["terminal.restore_on_start"]
+permission = "destructive"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından çağrıda true olmalı; ajan çağırınca kullanıcıdan onay istenir.", en = "Must be true when a user door calls; when an agent calls, the user is asked." }
+[[command.examples]]
+params = { confirm = true }
+note = { tr = "Çekirdeği kapat.", en = "Shut down the core." }
+
+[[command]]
+id = "app.licenses"
+title = { tr = "Lisanslar", en = "Licenses" }
+summary = { tr = "Orkestra paketindeki programların ve arayüzün kullandığı üçüncü taraf kitaplıkları sürümü ve lisansıyla listeler; aranabilir.", en = "Lists the third party libraries the packaged programs and the interface use, with version and license; searchable." }
+when_to_use = { tr = "Bir kitaplığın lisansını ya da Orkestra'nın neyi kullandığını görmek için.", en = "To see the license of a library or what Orkestra uses." }
+keywords = { tr = "lisans lisanslar açık kaynak bildirim telif kitaplık bağımlılık", en = "licenses license open source notices copyright library dependency" }
+returns = { tr = "total, packages (name, version, license, source)", en = "total, packages (name, version, license, source)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.query]
+type = "string"
+description = { tr = "Ad, sürüm ya da lisansta aranan sözcük.", en = "Word searched in name, version or license." }
+[[command.examples]]
+params = { query = "tauri" }
+note = { tr = "Ada göre ara.", en = "Search by name." }

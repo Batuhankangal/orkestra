@@ -1,0 +1,162 @@
+# Komut defteri: ajan programları (claude, codex, gemini…). Program tanımları `agents/*.toml` veri dosyalarıdır.
+
+[[command]]
+id = "agent.list"
+title = { tr = "Ajan programlarını listele", en = "List agent programs" }
+summary = { tr = "agents klasöründe tanımlı ajan programlarını ve bu bilgisayarda bulunup bulunmadıklarını verir.", en = "Returns the agent programs defined in the agents folder and whether each is found on this computer." }
+when_to_use = { tr = "Hangi ajanların açılabildiğini görmek için.", en = "To see which agents can be opened." }
+keywords = { tr = "ajanlar modeller programlar claude codex gemini liste", en = "agents models programs claude codex gemini list" }
+returns = { tr = "agents: name, title, program, available, path listesi", en = "agents: list of name, title, program, available, path" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Ajan programları.", en = "Agent programs." }
+
+[[command]]
+id = "agent.launch"
+title = { tr = "Ajan başlat", en = "Launch an agent" }
+summary = { tr = "Resmî ajan programını (ör. claude) kullanıcının kendi girişiyle yeni bir terminalde açar; Orkestra'nın ajan kapısını o ajana kendiliğinden bağlar (agents.<ad>.connect_orkestra) ve seçili hesabın klasörünü verir (account.select). Orkestra kimlik bilgisi okumaz ve taşımaz.", en = "Opens the official agent program (e.g. claude) with the user's own login in a new terminal; connects Orkestra's agent door to it automatically (agents.<name>.connect_orkestra) and passes the selected account's folder (account.select). Orkestra neither reads nor carries credentials." }
+when_to_use = { tr = "Bir projede ajanla çalışmaya başlamak ya da yarım kalan ajan oturumunu sürdürmek için.", en = "To start working with an agent in a project or to resume an unfinished agent session." }
+keywords = { tr = "ajan başlat aç claude codex gemini sohbet asistan model oturum sürdür devam sade aç eksiz ek bayrak plain", en = "agent launch start open claude codex gemini chat assistant model session resume plain no additions extra flags" }
+returns = { tr = "terminal (terminal.open alanları; model, effort ve tier sürece gerçekten verilen değerlerdir; quiet sessiz kipin uygulanışı), session_id, program, args, model, effort, tier, account (kullanılan hesap adı ya da null), orkestra_connected (ajan kapısı bağlandı mı), plain, resumable (Orkestra'dan sürdürülebilir mi), launch_additions (Orkestra'nın açılışa eklediği her bayrak, dosya ve ortam değişkeni: kind, args ya da name ve value, why, off: kapatan ayar ya da seçenek), kit (programın ortak donanımı eşit değilse uyarı, değilse null), redirected (program kalan pay eşiğindeyse açılışın yönlendirildiği hedef: from, to, account, reason; yoksa null). Ajan sınırı doluysa limit_reached hatası ve nedeni; program eşikte ve uygun yedek yoksa usage_limit hatası, nedeni ve sıfırlanma saati.", en = "terminal (terminal.open fields; model, effort and tier are the values really given to the process; quiet tells how quiet mode was applied), session_id, program, args, model, effort, tier, account (account name used or null), orkestra_connected (whether the agent door was connected), plain, resumable (whether Orkestra can resume it), launch_additions (every flag, file and environment variable Orkestra added: kind, args or name and value, why, off: the setting or option that turns it off), kit (a warning when the program's shared kit is not equal, else null), redirected (when the program is at the remaining-share threshold, the target the launch went to: from, to, account, reason; else null). When the agent limit is full, a limit_reached error with the reason; when the program is at the threshold and no backup fits, a usage_limit error with the reason and the reset time." }
+settings = ["agent.default_program", "agent.default_model", "agent.default_effort", "agents.claude.tiers", "agents.max_running", "agents.quiet_programs", "agents.claude.connect_orkestra", "agents.claude.child_hooks", "usage.stop_remaining_percent", "handover.enabled", "handover.chain"]
+permission = "write"
+undo = "terminal.close"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan tanımının adı (agent.list); verilmezse agent.default_program ayarı, o da boşsa bu bilgisayarda kurulu ilk program (agent.programs).", en = "Name of the agent definition (agent.list); defaults to the agent.default_program setting, then the first program installed on this computer (agent.programs)." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Ajanın çalışacağı proje.", en = "Project the agent works in." }
+[command.params.properties.cwd]
+type = "string"
+format = "path"
+description = { tr = "Çalışma klasörü (ör. bir çalışma kopyası); verilmezse projenin klasörü.", en = "Working folder (e.g. a worktree); defaults to the project folder." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Açık model adı; tier'ın modelinin önüne geçer. Verilmezse tier'ın modeli, o da yoksa agent.default_model ayarı, o da boşsa programın varsayılanı.", en = "Explicit model name; wins over the tier's model. Defaults to the tier's model, then the agent.default_model setting, then the program default." }
+[command.params.properties.tier]
+type = "string"
+description = { tr = "İş türü (kademe): agents.<program>.tiers tablosundaki ad (ör. arama, orta, agir, muhakeme); model ve çabayı tablodan alır.", en = "Work type (tier): a name in the agents.<program>.tiers table (e.g. arama, orta, agir, muhakeme); takes model and effort from the table." }
+[command.params.properties.effort]
+type = "string"
+description = { tr = "Açık çaba düzeyi; verilmezse tier'ın çabası, o da yoksa agent.default_effort ayarı.", en = "Explicit effort level; defaults to the tier's effort, then the agent.default_effort setting." }
+[command.params.properties.resume_session]
+type = "string"
+description = { tr = "Sürdürülecek oturum kimliği (önceki agent.launch sonucundaki session_id).", en = "Session id to resume (session_id from an earlier agent.launch)." }
+[command.params.properties.title]
+type = "string"
+description = { tr = "Sekme adı.", en = "Tab title." }
+[command.params.properties.account]
+type = "string"
+description = { tr = "Bu açılışta kullanılacak hesap (account.list); verilmezse programın seçili hesabı, o da yoksa programın varsayılan klasörü.", en = "Account for this launch (account.list); defaults to the program's selected account, then the program's default folder." }
+[command.params.properties.plain]
+type = "boolean"
+description = { tr = "true ise program hiçbir Orkestra eki olmadan açılır: komut satırı yalnız program adı ve extra_args'tır (model, çaba, oturum kimliği, Orkestra bağlantısı ve kanca dosyası yok). Böyle açılan oturum Orkestra'dan sürdürülemez; kart bunu söyler.", en = "When true the program opens without any Orkestra addition: the command line is only the program name and extra_args (no model, effort, session id, Orkestra connection or hook file). Such a session cannot be resumed from Orkestra; the card says so." }
+[command.params.properties.extra_args]
+type = "array"
+items = { type = "string" }
+description = { tr = "Kullanıcının kendi bayrakları; sırası korunur, kaçış uygulanmaz, Orkestra'nın eklerinden önce gelir (ör. [\"--chrome\"]).", en = "The user's own flags; order kept, no escaping applied, placed before Orkestra's additions (e.g. [\"--chrome\"])." }
+[[command.examples]]
+params = { program = "claude", project_id = "p-1a2b3c4d" }
+note = { tr = "Projede claude aç.", en = "Open claude in the project." }
+[[command.examples]]
+params = { plain = true, extra_args = ["--chrome"] }
+note = { tr = "Varsayılan programı hiçbir Orkestra eki olmadan, kullanıcının bayrağıyla aç (sade aç).", en = "Open the default program without any Orkestra addition, with the user's flag (plain open)." }
+
+[[command]]
+id = "agent.status.set"
+title = { tr = "Ajan durum satırını yaz", en = "Set agent status line" }
+summary = { tr = "Ajanın kendi terminal kartına tek satır durum yazar (ör. \"testler koşuyor\"). Hiçbir izin kademesinde onay beklemez. Çağıran bir ajan terminalindeyse yalnız kendi kartına yazar.", en = "Writes a one-line status on the agent's own terminal card (e.g. \"running tests\"). Never waits for an approval in any permission mode. A caller inside an agent terminal writes only its own card." }
+when_to_use = { tr = "Ajan işin hangi aşamasında olduğunu kullanıcıya sohbet açtırmadan göstermek istediğinde.", en = "When an agent wants to show its stage without making the user open the chat." }
+keywords = { tr = "durum satırı kart ilerleme bildir aşama", en = "status line card progress report stage" }
+returns = { tr = "terminal_id, status, old_status", en = "terminal_id, status, old_status" }
+settings = []
+permission = "write"
+undo = "agent.status.set"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["status"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Ajanın terminali; verilmezse ajan kapısı ORKESTRA_TERMINAL_ID ortam değişkenini kullanır.", en = "The agent's terminal; when missing the agent door uses the ORKESTRA_TERMINAL_ID environment variable." }
+[command.params.properties.status]
+type = "string"
+description = { tr = "Tek satır durum (en çok 200 karakter); boş metin durumu siler.", en = "One-line status (max 200 characters); empty text clears it." }
+[[command.examples]]
+params = { terminal_id = 2, status = "testler koşuyor" }
+note = { tr = "2 numaralı terminalin kartına durum yaz.", en = "Write a status on terminal 2's card." }
+
+[[command]]
+id = "agent.permission.ask"
+title = { tr = "Programın izin sorusunu kullanıcıya sor", en = "Ask the user a program's permission question" }
+summary = { tr = "Bir ajan programının (ör. etkileşimsiz kipte açılmış yardımcı) izin sorusunu Orkestra'nın onay listesine koyar ve kullanıcının cevabını bekler; her izin kademesinde onay bekler. Onaylanırsa behavior allow döner, reddedilir ya da süre dolarsa denied hatası döner.", en = "Puts an agent program's permission question (e.g. a helper opened in non-interactive mode) on Orkestra's approval list and waits for the user's answer; waits for approval in every permission mode. Approved: returns behavior allow; denied or timed out: a denied error." }
+when_to_use = { tr = "Ajan kapısındaki orkestra_permission aracı programın izin sorusunu getirdiğinde (claude --permission-prompt-tool). Elle çağrılmaz.", en = "When the orkestra_permission tool of the agent door brings a program's permission question (claude --permission-prompt-tool). Not called by hand." }
+keywords = { tr = "izin sorusu onay yardımcı araç kontrol seviyesi sorar kritik tam", en = "permission question approval helper tool control level prompt" }
+returns = { tr = "behavior: allow (yalnız kullanıcı onaylarsa). Ret ya da süre dolması: denied hatası.", en = "behavior: allow (only when the user approves). Denial or timeout: a denied error." }
+settings = ["permissions.approval_timeout_s"]
+permission = "write"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.request]
+type = "object"
+description = { tr = "Programın izin sorusu; alanlar programın gönderdiği gibidir, Orkestra değiştirmez; onay listesinde kullanıcıya gösterilir.", en = "The program's permission question; its fields are as the program sent them, Orkestra does not change them; shown to the user on the approval list." }
+[[command.examples]]
+params = { request = { tool_name = "Write", input = { file_path = "C:/is/sonuc.md" } } }
+note = { tr = "Yardımcının sonuç dosyasını yazma izni sorulur.", en = "Asks permission for the helper to write its result file." }
+
+[[command]]
+id = "agent.relaunch"
+title = { tr = "Ajan programını yeni seviyeyle yeniden aç", en = "Reopen an agent program with the new level" }
+summary = { tr = "Açık bir ajan terminalinin programını durdurur ve aynı terminal kimliği, klasör, model, hesap ve oturum kimliğiyle sürdürerek yeniden açar; açılış o an geçerli kontrol seviyesinin izin bayraklarını alır. Sorar seviyesine geçiş ve sorar seviyesinden çıkış (ve program ile sormayan seviyeler arası geçiş) programın kendi izin kipini değiştirdiği için yeniden açılış ister; Orkestra bunu kendiliğinden yapmaz, kullanıcı bu komutu çağırır. Programın o an yaptığı iş yarıda kesilir; konuşma oturum kimliğiyle sürer. Sürdürülemeyen açılış (plain ya da oturum kimliği olmayan program) yeniden açılmaz.", en = "Stops the program of an open agent terminal and opens it again under the same terminal id, folder, model, account and session id, resuming the session; the launch takes the permission flags of the control level in force now. Switching to or from the sorar level (and between program and the non-asking levels) changes the program's own permission mode, so it needs a reopening; Orkestra never does it by itself, the user calls this command. What the program was doing is cut off; the conversation continues by the session id. A launch that cannot be resumed (plain, or a program with no session id) is not reopened." }
+when_to_use = { tr = "control.level.set sonucunda relaunch_needed true ise ya da üst çubuk 'yeniden aç' dediğinde.", en = "When control.level.set says relaunch_needed true, or the top bar says 'reopen'." }
+keywords = { tr = "yeniden aç yeniden başlat ajan oturum sürdür kontrol seviyesi sorar bayrak", en = "relaunch restart reopen agent session resume control level asks flag" }
+returns = { tr = "terminal_id, level (yeniden açılışta geçerli seviye), was (önceki açılışın seviyesi), launch (agent.launch çıktısı)", en = "terminal_id, level (the level in force at the reopening), was (the level of the previous launch), launch (the agent.launch result)" }
+settings = ["permissions.mode"]
+permission = "destructive"
+undo = "irreversible"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Yeniden açılacak ajan terminalinin kimliği.", en = "Id of the agent terminal to reopen." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından çağrıda true olmalı (çalışan program durdurulur); ajan çağırınca kullanıcıdan onay istenir.", en = "Must be true when a user door calls (the running program is stopped); when an agent calls, the user is asked." }
+[[command.examples]]
+params = { terminal_id = 3, confirm = true }
+note = { tr = "3 numaralı ajanı yeni seviyeyle, oturumunu sürdürerek yeniden aç.", en = "Reopen agent 3 with the new level, resuming its session." }

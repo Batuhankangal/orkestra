@@ -1,0 +1,13 @@
+{
+  "programs": [
+    { "package": "orkestra-desktop", "name": "orkestra-desktop", "window": true },
+    { "package": "orkestra-daemon", "name": "orkestrad" },
+    { "package": "orkestra-cli", "name": "orkestra" },
+    { "package": "orkestra-fetch", "name": "orkestra-fetch" },
+    { "package": "orkestra-agent", "name": "orkestra-agent" },
+    { "package": "orkestra-hands", "name": "orkestra-hands" },
+    { "package": "orkestra-browser", "name": "orkestra-browser" },
+    { "package": "orkestra-media", "name": "orkestra-media" }
+  ],
+  "stand_ins": ["orkestra-vekil", "orkestra-sahte-motor", "orkestra-sahte-sd", "orkestra-sahte-mcp"]
+}

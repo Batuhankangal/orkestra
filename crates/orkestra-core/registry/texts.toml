@@ -1,0 +1,151 @@
+# Metin tablosu: çekirdeğin kullanıcıya ve ajana gösterdiği metinler (Türkçe ve İngilizce).
+[texts]
+"guide.title" = { tr = "Orkestra rehberi", en = "Orkestra guide" }
+"guide.version" = { tr = "sürüm", en = "version" }
+"guide.intro" = { tr = "Bu rehber çalışan Orkestra'nın komut defterinden ve ayar şemasından şu anda üretildi. Orkestra'nın her özelliği defterde kayıtlı bir komuttur; ekran, komut satırı ve ajan aynı komutları çağırır.", en = "This guide was generated just now from the running Orkestra's command registry and settings schema. Every Orkestra feature is a registered command; the screen, the command line and agents call the same commands." }
+"guide.how_heading" = { tr = "Nasıl kullanılır", en = "How to use" }
+"guide.how_body" = { tr = "1. `orkestra_search` ile isteği kendi sözcüklerinle ara (Türkçe ya da İngilizce). 2. `orkestra_describe` ile bulunan komutun ya da ayarın kaydını oku: girdiler, izin, geri alma, örnek. 3. `orkestra_invoke` ile çalıştır. Ayar değiştirmek için `settings.set`, geri almak için `settings.undo` kullan; her değişiklik kayda geçer (`settings.history`). Geri alınamaz (destructive) komutlar kullanıcı onayı ister.", en = "1. Search the request in your own words with `orkestra_search` (Turkish or English). 2. Read the record of the found command or setting with `orkestra_describe`: params, permission, undo, example. 3. Run it with `orkestra_invoke`. To change a setting use `settings.set`, to undo use `settings.undo`; every change is recorded (`settings.history`). Destructive commands need the user's approval." }
+"guide.topics_heading" = { tr = "Konular (`guide.render` topic değeri)", en = "Topics (`guide.render` topic value)" }
+"guide.index_heading" = { tr = "Bütün komutlar", en = "All commands" }
+"guide.settings_heading" = { tr = "Ayarlar", en = "Settings" }
+"guide.settings_body" = { tr = "Her ayar şemada kayıtlıdır. Şemada olmayan anahtar yazılamaz. Değiştirmek: `settings.set`; varsayılana dönmek: `settings.reset`; geri almak: `settings.undo`.", en = "Every setting is recorded in the schema. A key outside the schema cannot be written. Change: `settings.set`; back to default: `settings.reset`; undo: `settings.undo`." }
+"guide.topic" = { tr = "Konu", en = "Topic" }
+"guide.when" = { tr = "Ne zaman", en = "When" }
+"guide.permission" = { tr = "İzin", en = "Permission" }
+"guide.undo" = { tr = "Geri alma", en = "Undo" }
+"guide.returns" = { tr = "Döndürür", en = "Returns" }
+"guide.reads_settings" = { tr = "Okuduğu ayarlar", en = "Reads settings" }
+"guide.params" = { tr = "Girdiler", en = "Params" }
+"guide.required" = { tr = "zorunlu", en = "required" }
+"guide.optional" = { tr = "isteğe bağlı", en = "optional" }
+"guide.example" = { tr = "Örnek", en = "Example" }
+"guide.type" = { tr = "Tür", en = "Type" }
+"guide.allowed" = { tr = "İzinli değerler", en = "Allowed values" }
+"guide.range" = { tr = "Aralık", en = "Range" }
+"guide.default" = { tr = "Varsayılan", en = "Default" }
+"guide.current" = { tr = "Şu anki değer", en = "Current value" }
+"guide.scope" = { tr = "Kapsam", en = "Scope" }
+"guide.change" = { tr = "Değiştirmek", en = "Change" }
+"tray.tooltip" = { tr = "Orkestra çekirdeği çalışıyor", en = "Orkestra core is running" }
+"tray.open_window" = { tr = "Pencereyi aç", en = "Open window" }
+"tray.quit" = { tr = "Orkestra'yı kapat", en = "Quit Orkestra" }
+"approval.waiting" = { tr = "Bu komut geri alınamaz; kullanıcının onayı bekleniyor.", en = "This command is destructive; waiting for the user's approval." }
+"approval.denied" = { tr = "Kullanıcı onay vermedi ya da süre doldu.", en = "The user did not approve or the time ran out." }
+"approval.confirm_needed" = { tr = "Bu komut geri alınamaz; çalıştırmak için `confirm: true` girdisini ver.", en = "This command is destructive; pass `confirm: true` to run it." }
+"usage.no_official_command" = { tr = "Kota okunamıyor: bu ajan programının kotayı veren resmî, etkileşimsiz bir komutu tanımlı değil (agents klasöründeki tanımında usage_args yok). Orkestra sayı uydurmaz; kimlik dosyası ve oturum kaydı okumaz.", en = "Quota cannot be read: this agent program has no official non-interactive command that prints the quota (no usage_args in its definition in the agents folder). Orkestra does not invent numbers and reads no credential file or session log." }
+"usage.not_reported" = { tr = "Kota henüz bildirilmedi: claude kalan kullanım hakkını yalnız kendi durum satırı betiğine verir (rate_limits alanı; Pro, Max ve Ultra aboneliğinde, oturumdaki ilk yanıttan sonra). Betik `orkestra usage-report` komutunu çağırınca sayı burada görünür; bağlama adımı docs/GECIS.md dosyasındadır.", en = "No quota reported yet: claude gives the remaining usage only to its own status line script (rate_limits field; Pro, Max and Ultra plans, after the first response of a session). When the script calls `orkestra usage-report` the number shows here; the connection step is in docs/GECIS.md." }
+"limit.reached" = { tr = "Ajan sınırı dolu: {n} ajan ve yardımcı çalışıyor, sınır {limit} (ayar agents.max_running). Yeni açılış reddedildi. Çalışanlar: {names}. Birini kapat ya da sınırı settings.set ile değiştir.", en = "Agent limit reached: {n} agents and helpers are running, the limit is {limit} (setting agents.max_running). The new launch was refused. Running: {names}. Close one or change the limit with settings.set." }
+"helper.parent_closed" = { tr = "şefi kapandı", en = "chief closed" }
+"limit.reset_unknown" = { tr = "sıfırlanma saati bilinmiyor", en = "reset time unknown" }
+"limit.reason_report" = { tr = "{window} penceresinde kalan pay yüzde {remaining}; eşik yüzde {threshold}; sıfırlanma {resets}.", en = "{remaining}% left in the {window} window; threshold {threshold}%; resets {resets}." }
+"limit.reason_marker" = { tr = "Programın ekranında sınır yazısı görüldü (\"{marker}\"); sıfırlanma {resets}.", en = "The program's screen showed its limit text (\"{marker}\"); resets {resets}." }
+"limit.handover_off" = { tr = "Devir kapalı (handover.enabled).", en = "Handover is off (handover.enabled)." }
+"limit.no_chain" = { tr = "Yedek hedef listesi boş (handover.chain).", en = "The backup target list is empty (handover.chain)." }
+"limit.no_target" = { tr = "Uygun yedek hedef yok: {list}.", en = "No eligible backup target: {list}." }
+"limit.refused" = { tr = "{program} kalan kullanım eşiğinde; yeni ajan ve yardımcı açılmaz. Neden: {reason} {why}", en = "{program} is at its remaining usage threshold; no new agent or helper opens. Why: {reason} {why}" }
+"notice.threshold_title" = { tr = "{program} kalan kullanım eşiğinde", en = "{program} is at its usage threshold" }
+"notice.threshold_body" = { tr = "Ele alınan yardımcı: {helpers}. Açık bırakılan kendi ajan terminali: {agents}.", en = "Helpers handled: {helpers}. Own agent terminals left open: {agents}." }
+"notice.reported_by_user" = { tr = "Bildiren: kullanıcı ({actor}).", en = "Reported by: the user ({actor})." }
+"notice.reported_by_terminal" = { tr = "Bildiren: {terminal} numaralı ajan terminali ({actor}).", en = "Reported by: agent terminal {terminal} ({actor})." }
+"notice.reported_by_screen" = { tr = "Bildiren: {terminal} numaralı yardımcı terminalinin ekranı.", en = "Reported by: the screen of helper terminal {terminal}." }
+"usage.report_refused" = { tr = "Kota bildirimi reddedildi. Neden: {why} Kota bildirimi yalnız iki kaynaktan kabul edilir: kullanıcı çağrısı ya da bildirilen programı çalıştıran ajan terminali.", en = "The quota report was refused. Why: {why} A quota report is taken from two sources only: a user call, or the agent terminal that runs the reported program." }
+"usage.report_no_terminal" = { tr = "Çağıran bir ajan ({actor}) ama çekirdek onu hiçbir ajan terminalinde bulamadı.", en = "The caller is an agent ({actor}) but the core found it in no agent terminal." }
+"usage.report_plain_terminal" = { tr = "Çağıran {terminal} numaralı düz terminalde; bu terminali bir ajan açtı ya da içine yazdı, terminalde ajan programı çalışmıyor.", en = "The caller is in plain terminal {terminal}; an agent opened it or wrote into it, no agent program runs in it." }
+"usage.report_other_program" = { tr = "Çağıran {terminal} numaralı terminalde {agent} programını çalıştırıyor; {asked} programı için bildirim yapamaz.", en = "The caller in terminal {terminal} runs {agent}; it cannot report for {asked}." }
+"usage.report_other_account" = { tr = "Çağıran {terminal} numaralı terminalde {account} hesabıyla çalışıyor; {asked} hesabı için bildirim yapamaz.", en = "The caller in terminal {terminal} runs with account {account}; it cannot report for account {asked}." }
+"usage.limit_cleared" = { tr = "{program} için sınır durumu elle kaldırıldı ({actor}).", en = "The limit state of {program} was lifted by hand ({actor})." }
+"notice.stopped_title" = { tr = "{name} devredilemedi ve durduruldu", en = "{name} could not be handed over and was stopped" }
+"notice.handover_failed_title" = { tr = "{name} {target} hedefine devredilemedi", en = "{name} could not be handed over to {target}" }
+"notice.handover_title" = { tr = "{name} → {new} ({target}) devredildi", en = "{name} → {new} ({target}) handed over" }
+"notice.kit_title" = { tr = "{program} ortak donanımı eşit değil", en = "{program} shared kit is not equal" }
+"kit.warning" = { tr = "{program} ortak donanımında {n} kalem aynı değil (kit.status).", en = "{n} shared kit items of {program} are not the same (kit.status)." }
+"kit.warning_only_incomplete" = { tr = "{program} ortak donanımında {k} kalemin tanımı eksik (tanım eksik; kit.status nedenini yazar).", en = "{k} shared kit items of {program} have an incomplete definition (kit.status gives the reason)." }
+"kit.warning_incomplete" = { tr = "Ayrıca {k} kalemin tanımı eksik (tanım eksik; kit.status nedenini yazar).", en = "Also {k} items have an incomplete definition (kit.status gives the reason)." }
+"kit.installer_all" = { tr = "Kurucu komut bir kez çalıştı ve bütün programları eşitledi: {programs}. Eşitlemeden önce bütün programların hedefleri yedeklendi.", en = "The installer command ran once and synced every program: {programs}. Every program's targets were backed up first." }
+"kit.installer_all_asked" = { tr = "{program} istendi, ama kurucu komut tek komuttur: bir kez çalıştı ve bütün programları eşitledi: {programs}. Eşitlemeden önce bütün programların hedefleri yedeklendi.", en = "{program} was asked, but the installer is a single command: it ran once and synced every program: {programs}. Every program's targets were backed up first." }
+"handover.prompt" = { tr = "Bu iş başka bir oturumdan devredildi; önce devir notunu oku: {note}.", en = "This task was handed over from another session; read the handover note first: {note}." }
+"handover.manual" = { tr = "Elle devir (helper.handover).", en = "Manual handover (helper.handover)." }
+"handover.not_eligible" = { tr = "{target} hedefi uygun değil: {why}", en = "Target {target} is not eligible: {why}" }
+"handover.note_title" = { tr = "Devir notu", en = "Handover note" }
+"handover.task" = { tr = "Görev metni", en = "Task file" }
+"handover.folder" = { tr = "Çalışma klasörü", en = "Working folder" }
+"handover.from" = { tr = "Devreden", en = "Handed over by" }
+"handover.to" = { tr = "Hedef", en = "Target" }
+"handover.why" = { tr = "Neden", en = "Why" }
+"handover.elapsed" = { tr = "Geçen süre", en = "Elapsed time" }
+"handover.result" = { tr = "Sonuç dosyası", en = "Result file" }
+"handover.result_exists" = { tr = "var", en = "exists" }
+"handover.result_missing" = { tr = "yok", en = "missing" }
+"handover.not_a_repo" = { tr = "Çalışma klasörü bir git deposu değil; değişiklik özeti yok.", en = "The working folder is not a git repository; no change summary." }
+"handover.dump" = { tr = "Terminal dökümünün son 200 satırı", en = "Last 200 lines of the terminal" }
+"context.not_reported" = { tr = "Okunamıyor: bu ajanın durum satırından bağlam bildirimi gelmedi (durum satırı betiği `orkestra usage-report` çağırmalı; alan yalnız claude durum satırı girdisinde belgeli: context_window.used_percentage).", en = "Cannot be read: no context report came from this agent's status line (the status line script must call `orkestra usage-report`; the field is documented only in claude's status line input: context_window.used_percentage)." }
+"context.null_value" = { tr = "Okunamıyor: program bu oturumda henüz değer vermedi (oturumun başında alan boş gelir).", en = "Cannot be read: the program has not given a value in this session yet (the field is empty early in a session)." }
+
+# --- Adım 5a: oda (room.rs). Bu satırın altına ekle. ---
+"room.line" = { tr = "[oda {title} · {from}] {text}", en = "[room {title} · {from}] {text}" }
+"room.line_long" = { tr = "[oda {title} · {from}] {text} (tamamı: {file})", en = "[room {title} · {from}] {text} (full text: {file})" }
+
+# --- Adım 5a: tartışma (debate.rs). Bu satırın altına ekle. ---
+"debate.limit" = { tr = "Ajan sınırı yetmiyor: tartışma {need} üye açar, {running} ajan ve yardımcı çalışıyor, sınır {limit} (ayar agents.max_running), boş yer {free}. Hiçbir üye açılmadı. Bir ajanı kapat ya da sınırı settings.set ile yükselt.", en = "The agent limit is too small: the debate opens {need} members, {running} agents and helpers are running, the limit is {limit} (setting agents.max_running), free places {free}. No member was opened. Close an agent or raise the limit with settings.set." }
+"debate.missing" = { tr = "görüş vermedi", en = "gave no opinion" }
+"debate.phase2_line" = { tr = "[tartışma {debate_id}] Aşama 2 açıldı (tur {round}/{rounds}). Öbür üyelerin görüşlerini debate.show ile oku. Öbür her görüşe debate.rebuttal ile tam bir cevap yaz (agree ya da object ve nedeni). Odaya room.post ile yazabilirsin (oda {room_id}).", en = "[debate {debate_id}] Phase 2 is open (round {round}/{rounds}). Read the other members' opinions with debate.show. Write exactly one answer to every other opinion with debate.rebuttal (agree or object, with the reason). You may write to the room with room.post (room {room_id})." }
+"debate.decision_line" = { tr = "[tartışma {debate_id}] Karar aşaması açıldı. Görüşleri ve itirazları debate.show ile oku. Karar belgesini debate.decide ile yaz.", en = "[debate {debate_id}] The decision phase is open. Read the opinions and rebuttals with debate.show. Write the decision document with debate.decide." }
+"debate.brief" = { tr = "# Tartışma görevi\n\nSen bir tartışmanın üyesisin. Üye adın: {member}. Tartışmanın kimliği: {debate_id}. Öbür üyeler: {others}.\n\n## Soru\n\n{question}\n\n## Bağlam dosyaları\n\n{context}\n\n## Aşama 1: bağımsız ilk görüş\n\nÖbür üyelerin görüşünü göremezsin. Görüşünü debate.opinion komutuyla yaz. Komutun dört alanı vardır: proposal (öneri), rationale (gerekçe), simplest_path (en basit yol; boş bırakılamaz) ve risk. Aşama süresi {phase_minutes} dakikadır. Süre dolarsa görüşün 'görüş vermedi' diye kayda geçer.\n\n## Aşama 2: itiraz\n\nÇekirdek aşama 2 açılınca terminaline tek satır duyuru yazar. Duyurudan sonra öbür görüşleri debate.show ile oku. Öbür her görüşe debate.rebuttal ile tam bir cevap yaz: agree ya da object ve nedeni. Kendi görüşünü koruyorsan own = keep, değiştiriyorsan own = change yaz. Bu aşamada tartışma odasına room.post ile yazabilirsin.\n\n## Kurallar\n\n- Orkestra komutlarını ajan kapısından çağır (orkestra_invoke).\n- Kararı sen yazmazsın; kararı karar veren yazar.\n", en = "# Debate task\n\nYou are a member of a debate. Your member name: {member}. The debate's id: {debate_id}. Other members: {others}.\n\n## Question\n\n{question}\n\n## Context files\n\n{context}\n\n## Phase 1: independent first opinion\n\nYou cannot see the other members' opinions. Write your opinion with the debate.opinion command. The command has four fields: proposal, rationale, simplest_path (cannot be empty) and risk. The phase lasts {phase_minutes} minutes. When the time is up, your opinion is recorded as 'gave no opinion'.\n\n## Phase 2: rebuttal\n\nWhen phase 2 opens, the core writes a one-line announcement to your terminal. After the announcement, read the other opinions with debate.show. Write exactly one answer to every other opinion with debate.rebuttal: agree or object, with the reason. Write own = keep when you keep your opinion, own = change when you change it. In this phase you may write to the debate room with room.post.\n\n## Rules\n\n- Call Orkestra commands through the agent door (orkestra_invoke).\n- You do not write the decision; the decider writes it.\n" }
+"debate.no_context" = { tr = "yok", en = "none" }
+
+# --- Adım 5a: inceleme (review.rs). Bu satırın altına ekle. ---
+"review.limit" = { tr = "İnceleme açılmadı: {need} inceleyici oturumu gerekli, ama boş ajan yeri {free} (çalışan {running}, sınır {limit}, ayar agents.max_running). Hiçbir inceleyici açılmadı. Bir ajanı kapat ya da sınırı settings.set ile yükselt.", en = "Review not started: {need} reviewer sessions are needed but only {free} agent slots are free ({running} running, limit {limit}, setting agents.max_running). No reviewer was opened. Close an agent or raise the limit with settings.set." }
+"review.prefill_question" = { tr = "{file} dosyasında (satır {lines}) iki inceleyici çelişiyor: {summary}. Hangisi haklı ve ne yapılmalı?", en = "Two reviewers contradict in {file} (lines {lines}): {summary}. Which is right and what should be done?" }
+"review.brief" = { tr = "# İnceleme görevi {review_id}\n\nSen {reviewer} adlı inceleyicisin. SALT OKUR çalış: hiçbir dosyayı değiştirme, yazma, silme.\n\nDepo: {path}\nTaban: {base}\nOdak: {focus}\nSenin parçaların: {my_parts}\n\n{parts}\n\nHer parçanın fark dosyasını oku; gerekirse depodaki dosyaları da oku. Aynı parçaya başka bir inceleyici de bakıyor; onunla konuşma, kendi kararını ver.\n\n## Bulgu yazma\nBulgularını ajan kapısından (orkestra_invoke) `review.finding` komutuyla yaz, her bulgu için bir çağrı:\n`{\"review_id\": \"{review_id}\", \"severity\": \"P0|P1|P2|P3\", \"file\": \"<depoya göre yol>\", \"line\": <satır>, \"finding\": \"<hata, tetik, etki>\", \"evidence\": \"<kanıt>\"}`\nÖnem: P0 engel, P1 ciddi, P2 orta, P3 küçük. Bir yerin sorunsuz olduğunu söylemek için `\"verdict\": \"ok\"` yaz (önem gerekmez).\n\n## Bitirme\nHiç bulgu bulamadıysan tek çağrı: `{\"review_id\": \"{review_id}\", \"no_findings\": true}` (bu \"bulgu yok\" demektir; cevap vermemek ayrı bir durumdur).\nBulgu yazdıysan ve yazacak başka bulgun kalmadıysa, aynı çağrıyı son olarak yap: `{\"review_id\": \"{review_id}\", \"no_findings\": true}`; bu \"başka bulgu yok\" demektir ve işin biter. Bu çağrıyı yapmadan oturumu kapatırsan bulguların kayıtlı kalır.\n\nSTOP and report if reality contradicts this brief.\n", en = "# Review task {review_id}\n\nYou are reviewer {reviewer}. Work READ ONLY: change, write or delete no file.\n\nRepository: {path}\nBase: {base}\nFocus: {focus}\nYour parts: {my_parts}\n\n{parts}\n\nRead the diff file of each part; read the repository files when needed. Another reviewer looks at the same part; do not talk to it, decide on your own.\n\n## Writing findings\nWrite findings through the agent door (orkestra_invoke) with the `review.finding` command, one call per finding:\n`{\"review_id\": \"{review_id}\", \"severity\": \"P0|P1|P2|P3\", \"file\": \"<path in the repository>\", \"line\": <line>, \"finding\": \"<fault, trigger, effect>\", \"evidence\": \"<evidence>\"}`\nSeverity: P0 blocker, P1 serious, P2 medium, P3 minor. To say a spot is fine write `\"verdict\": \"ok\"` (no severity needed).\n\n## Finishing\nIf you found nothing, one call: `{\"review_id\": \"{review_id}\", \"no_findings\": true}` (this means \"no findings\"; giving no answer is a different state).\nIf you wrote findings and have no more, make the same call last: `{\"review_id\": \"{review_id}\", \"no_findings\": true}`; it means \"no more findings\" and ends your work. If you close the session without it, your findings stay recorded.\n\nSTOP and report if reality contradicts this brief.\n" }
+
+# --- Adım 5a: danışman (advisor.rs). Bu satırın altına ekle. ---
+"advisor.severity.nit" = { tr = "küçük", en = "nit" }
+"advisor.severity.concern" = { tr = "kaygı", en = "concern" }
+"advisor.severity.blocker" = { tr = "engel", en = "blocker" }
+"advisor.note_line" = { tr = "[danışman · {severity}] {note} — değerlendir, körü körüne uyma", en = "[advisor · {severity}] {note} — weigh it, do not obey blindly" }
+"advisor.look_line" = { tr = "[orkestra · danışman bakışı {n}] Yeni bölüm: {path} — dosyayı oku; somut risk görürsen advisor.note ile yaz, görmezsen sessiz kal.", en = "[orkestra · advisor look {n}] New part: {path} — read the file; write advisor.note only for a concrete risk, otherwise stay silent." }
+"advisor.look_heading" = { tr = "Danışman bakışı {n}: izlenen terminal {watched}, tur {from}–{to}, kaynak: {source}", en = "Advisor look {n}: watched terminal {watched}, turns {from}–{to}, source: {source}" }
+"advisor.source_transcript" = { tr = "konuşma kaydı (son okunan bayttan sonrası)", en = "conversation file (after the last byte read)" }
+"advisor.source_screen" = { tr = "ekran farkı (son bakıştaki ekrandan sonra gelen)", en = "screen difference (what came after the screen of the last look)" }
+"advisor.transcript_refused" = { tr = "konuşma kaydı yolu reddedildi: {reason}", en = "conversation file path refused: {reason}" }
+"advisor.truncated" = { tr = "Bölüm uzundu; yalnız son {kb} KB verildi.", en = "The part was long; only the last {kb} KB is given." }
+"advisor.nothing_new" = { tr = "(son bakıştan beri yeni metin yok)", en = "(no new text since the last look)" }
+"advisor.brief" = { tr = "# Danışman görevi\n\nSen {watched} numaralı terminaldeki ajan oturumunun danışmanısın (danışman kimliği {advisor_id}). Dosya değiştirmezsin, komut çalıştırmazsın, izlenen oturuma kendin yazmazsın.\n\nÇekirdek izlenen oturumun tur sonlarında yeni bölümü bir dosyaya yazar ve dosyanın yolunu senin terminaline tek satırla verir. Her bakışta yalnız o dosyayı oku; gerekirse proje dosyalarına salt okur bak.\n\nNot yazma kuralı: yalnız somut bir teknik risk ya da kayıtta görünen bir yürütme hatası görürsen not yaz. Belirsiz kuşku, genel uyarı ve övgü yazma. Ajan doğru yoldaysa hiçbir şey yazma.\n\nNot yazmak: ajan kapısından orkestra_invoke ile advisor.note çağır; girdi {\"severity\": \"nit|concern|blocker\", \"note\": \"...\"}. nit küçük nottur ve yalnız kartta görünür. concern kaygıdır ve izlenen oturumun girdisine yazılır. blocker engeldir; yalnız geri dönüşü olmayan bir zarar şu anda sürüyorsa kullan.\n\nÇekirdeğin not kapısı: bir bakışta en çok {max_notes} not yazılır (engel sayılmaz); aynı not ikinci kez reddedilir; \"tamam\", \"sorun yok\" gibi içeriksiz not reddedilir; oturumun önüne bir not düştükten sonra {immune} tur boyunca yalnız engel oturuma yazılır.\n", en = "# Advisor task\n\nYou are the advisor of the agent session in terminal {watched} (advisor id {advisor_id}). You do not change files, do not run commands and do not write to the watched session yourself.\n\nAt the watched session's turn ends the core writes the new part to a file and gives its path to your terminal in one line. At each look read only that file; read project files only when needed.\n\nRule for notes: write a note only for a concrete technical risk or an execution failure visible in the record. No vague doubt, no general warning, no praise. When the agent is on track, write nothing.\n\nTo write a note call advisor.note through the agent door (orkestra_invoke) with {\"severity\": \"nit|concern|blocker\", \"note\": \"...\"}. nit is a minor note shown only on the card. concern is written to the watched session's input. blocker: use it only when an irreversible harm is under way now.\n\nThe core's note gate: at most {max_notes} notes per look (a blocker does not count); a repeated note is refused; an empty note such as \"ok\" or \"no issues\" is refused; after a note interrupted the session, only a blocker reaches it for {immune} turns.\n" }
+"advisor.watchdog_heading" = { tr = "Özellikle dikkat et ({file})", en = "Pay special attention to ({file})" }
+"advisor.terminal_title" = { tr = "danışman", en = "advisor" }
+
+# --- Adım 5a: kısıtlı klasör, ağaç, devir, çekirdek argümanları (guard.rs, tree.rs, devir.rs, main.rs). Bu satırın altına ekle. ---
+"guard.role_home_denied" = { tr = "Orkestra: tartışma üyesi, inceleyici ve danışman Orkestra'nın veri klasörüne yalnız kendi görev klasöründen dokunur (aşama 1 görünmezliği).", en = "Orkestra: a debate member, reviewer or advisor touches Orkestra's data folder only inside its own task folder (phase 1 invisibility)." }
+"guard.none_empty" = { tr = "Kısıtlı klasör listesi boş (permission.restricted_folders); denetim yok.", en = "The restricted folder list is empty (permission.restricted_folders); nothing to check." }
+"guard.none_user" = { tr = "Çağıran kullanıcı; kısıtlı klasör kuralı yalnız ajanın işlemlerine uygulanır.", en = "The caller is the user; the restricted folder rule applies only to an agent's actions." }
+"guard.none_outside" = { tr = "Yolların hiçbiri kısıtlı klasöre düşmüyor.", en = "None of the paths falls in a restricted folder." }
+"guard.allowed" = { tr = "Kullanıcı bu işleme onay verdi (kısıtlı klasör: {rules}); onay hatırlanmaz.", en = "The user approved this action (restricted folder: {rules}); the approval is not remembered." }
+"guard.denied" = { tr = "Orkestra: kısıtlı klasör ({rules}); kullanıcı onaylamadı ya da onay süresi doldu. Bu klasöre dokunmadan devam et ya da kullanıcıya sor.", en = "Orkestra: restricted folder ({rules}); the user did not approve or the approval timed out. Go on without touching this folder or ask the user." }
+"tree.metric_unknown" = { tr = "bilinmiyor", en = "unknown" }
+"notice.revert_title" = { tr = "{program} yeniden ana programda", en = "{program} is the main program again" }
+"notice.revert_body" = { tr = "{program} artık eşikte değil (kota sıfırlanma saati geçti ya da durum elle kaldırıldı); yeni işler yeniden {program} ile açılır (handover.revert = on_reset).", en = "{program} is no longer at the threshold (the quota reset time passed or the state was lifted by hand); new work opens on {program} again (handover.revert = on_reset)." }
+"handover.program_error" = { tr = "Program hata koduyla kapandı (kod {code}; handover.trigger = any).", en = "The program ended with an error code (code {code}; handover.trigger = any)." }
+"notice.error_no_handover_title" = { tr = "{name} hatayla kapandı, devredilemedi", en = "{name} ended with an error and could not be handed over" }
+"feature.off" = { tr = "{id} komutu kapalı bir özelliğe ait: {title} ({name}). Özellik kapalıyken iş yapmaz. Açmak için: {enable} (arayüzde Özellikler ekranı).", en = "{id} belongs to a feature that is off: {title} ({name}). A feature that is off does no work. To turn it on: {enable} (the Features screen in the interface)." }
+"program.none" = { tr = "Kurulu ajan programı bulunamadı: tanımlı programların hiçbiri yolda yok. Bir program kurun: {urls}. Program tanımları: {folder}.", en = "No agent program is installed: none of the defined programs is on the path. Install one: {urls}. Program definitions: {folder}." }
+"feature.needs_second_program" = { tr = "Yedek programa devir ikinci bir hedef ister: kurulu program sayısı {n} ve kayıtlı hesap yok. İkinci bir program kurun ya da hesap ekleyin (account.add).", en = "Handover needs a second target: {n} program(s) installed and no account stored. Install a second program or add an account (account.add)." }
+"preset.user_summary" = { tr = "Kullanıcının kaydettiği hazır düzen.", en = "A layout saved by the user." }
+
+# --- Gerçek-1: kartın durum yazısı (başlık işareti ve tur sonu kaynakları). ---
+"agent.state.working" = { tr = "çalışıyor", en = "working" }
+"agent.state.idle" = { tr = "bekliyor", en = "waiting" }
+
+# INT-007 (MIMARI §5a): kontrol seviyesi adları ve tek cümlelik açıklamaları (üst çubuk, ağaç, onay kartı).
+"control.label.program" = { tr = "Program", en = "Program" }
+"control.label.sorar" = { tr = "Sorar", en = "Asks" }
+"control.label.kritik" = { tr = "Kritik", en = "Critical" }
+"control.label.tam" = { tr = "Tam", en = "Full" }
+"control.level.program" = { tr = "Orkestra programın izin düzenine karışmaz; program kendi ayarıyla sorar ya da sormaz.", en = "Orkestra leaves the program's permission setup alone; the program asks or does not by its own settings." }
+"control.level.sorar" = { tr = "Program kendi soran kipinde açılır; her yazma ve çalıştırma işinden önce kendi ekranında sorar.", en = "The program opens in its own asking mode and asks on its own screen before every write and run." }
+"control.level.kritik" = { tr = "Program sormadan çalışır; yalnız kritik iş (silme, canlıya çıkış, gönderim, para ve hesap, sistem ayarı) onay listesine düşer.", en = "The program works without asking; only critical work (delete, deploy, sending out, money and accounts, system settings) goes to the approval list." }
+"control.level.tam" = { tr = "Hiçbir şey sorulmaz; ajan isteğe göre tam yetkiyle çalışır.", en = "Nothing is asked; the agent works with full authority as requested." }
+"guard.critical_asked" = { tr = "Kritik iş: {category} ({rule}). Kullanıcı onay verdi.", en = "Critical work: {category} ({rule}). The user approved." }
+"guard.critical_denied" = { tr = "Orkestra kritik işi durdurdu: {category} ({rule}); kullanıcı onay vermedi ya da süre doldu. Kullanıcıya sor.", en = "Orkestra stopped critical work: {category} ({rule}); the user did not approve or the time ran out. Ask the user." }
+"guard.level_free" = { tr = "Kritik liste bu seviyede işe bakmaz.", en = "The critical list does not look at the work at this level." }
+"guard.critical_none" = { tr = "İş kritik listede değil; sorulmadan geçer.", en = "The work is not on the critical list; it passes without asking." }
+"programs.permission_undefined" = { tr = "izin bayrağı tanımsız", en = "permission flag undefined" }

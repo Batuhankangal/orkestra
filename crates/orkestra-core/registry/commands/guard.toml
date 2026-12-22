@@ -1,0 +1,43 @@
+# Komut defteri: guard (adım 5a, MIMARI §13.7). Kısıtlı klasör denetimi: oturumun araç kancası
+# (claude: PreToolUse → `orkestra tool-check`) her araçtan önce bunu çağırır.
+
+[[command]]
+id = "agent.tool.check"
+title = { tr = "Araç denetimi (kısıtlı klasör ve kritik iş)", en = "Tool check (restricted folder and critical work)" }
+summary = { tr = "Karar sırası: önce kısıtlı klasör (özellik açıksa), sonra kontrol seviyesi (permissions.mode). Kontrol seviyesi kritik iken aracın komutu, dosya yolu ya da adı kritik listeyle (registry/critical.toml; kategoriler permissions.critical.<kategori> ile kapatılır, kendi kuralların permissions.critical.extra) karşılaştırılır; listedeki iş onay listesine tam komut, kural kimliği ve kategoriyle düşer ve onay verilmezse araç çalışmaz. Öbür seviyelerde liste okunmaz; seviye her çağrıda okunur, kritik ile tam arası geçiş çalışan oturumda hemen etkilidir. Kısıtlı klasör bölümü: bir ajan oturumunun çalıştırmak üzere olduğu aracın dokunduğu yolları kısıtlı klasör listesiyle (permission.restricted_folders) karşılaştırır. Liste boşsa ya da çağıran kullanıcıysa 'none' döner. Yol kısıtlı klasöre ya da altına düşüyorsa kullanıcıdan onay ister (her izin kademesinde, en gevşekte de); onay 'allow', ret ya da süre dolması 'deny' döner, hata vermez. Cevap hatırlanmaz: aynı yol bir sonraki çağrıda yeniden sorulur. Göreli yol cwd'ye göre çözülür; yol verilmezse cwd denetlenir. Karşılaştırmada sembolik bağ çözülür, harf farkı ve ayırıcı (\\ ile /) sayılmaz; C:/a/foo kuralı C:/a/foobar klasörünü tutmaz.", en = "Decision order: the restricted folder first (when the feature is on), then the control level (permissions.mode). At level kritik the tool's command, file path or name is compared with the critical list (registry/critical.toml; categories are turned off with permissions.critical.<category>, your own rules go in permissions.critical.extra); work on the list goes to the approval list with the full command, the rule id and the category, and the tool does not run unless approved. At the other levels the list is not read; the level is read on every call, so switching between kritik and tam is live in a running session. The restricted folder part: compares the paths a tool of an agent session is about to touch with the restricted folder list (permission.restricted_folders). An empty list or a user caller gives 'none'. When a path falls in a restricted folder or below it, the user is asked (in every permission mode, the freest too); approval gives 'allow', a refusal or a timeout gives 'deny', never an error. The answer is not remembered: the same path asks again next time. A relative path is read against cwd; without paths cwd is checked. Symbolic links are resolved, letter case and the separator (\\ or /) are ignored; a rule for C:/a/foo does not hold C:/a/foobar." }
+when_to_use = { tr = "Oturumun araç kancası (claude PreToolUse, `orkestra tool-check`) her dosya ve kabuk aracından önce çağırır; ajan 'bu klasöre dokunabilir miyim', 'kısıtlı klasör mü', 'gizli klasöre yazmadan önce sor' dediğinde de kullanılır.", en = "The session's tool hook (claude PreToolUse, `orkestra tool-check`) calls it before every file and shell tool; also when an agent asks 'may I touch this folder', 'is this a restricted folder', 'ask before writing to the secret folder'." }
+keywords = { tr = "kısıtlı klasör gizli klasör araç denetimi dokunabilir miyim onay sor yasak klasör korumalı klasör kanca", en = "restricted folder secret folder tool check may i touch ask approval forbidden folder protected folder hook pretooluse" }
+returns = { tr = "critical (kritik listede yakalandıysa rule, category, matched; yoksa alan yok), decision (none: kısıtlama yok, allow: kullanıcı onayladı, deny: kullanıcı reddetti ya da süre doldu), restricted (eşleşen kurallar, ayardaki yazılışıyla), reason (tek cümle neden), tool, paths (denetlenen yollar)", en = "critical (when the critical list caught it: rule, category, matched), decision (none: no restriction, allow: the user approved, deny: the user refused or the time ran out), restricted (matching rules as written in the setting), reason (one sentence why), tool, paths (the paths checked)" }
+settings = ["permission.restricted_folders", "permissions.approval_timeout_s", "permissions.mode", "permissions.critical.silme", "permissions.critical.yayin", "permissions.critical.gonderim", "permissions.critical.para-hesap", "permissions.critical.sistem", "permissions.critical.extra"]
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["tool"]
+[command.params.properties.tool]
+type = "string"
+description = { tr = "Aracın adı (ör. Write, Edit, Bash).", en = "Name of the tool (e.g. Write, Edit, Bash)." }
+[command.params.properties.paths]
+type = "array"
+description = { tr = "Aracın dokunduğu dosya ya da klasör yolları; göreli yol cwd'ye göre çözülür. Boşsa cwd denetlenir.", en = "File or folder paths the tool touches; a relative path is read against cwd. When empty, cwd is checked." }
+[command.params.properties.paths.items]
+type = "string"
+format = "path"
+[command.params.properties.command]
+type = "string"
+description = { tr = "Aracın kabuk komutu (kabuk aracında tool_input.command); kontrol seviyesi kritik iken kritik listeyle karşılaştırılır.", en = "The tool's shell command (tool_input.command of a shell tool); compared with the critical list at level kritik." }
+[command.params.properties.cwd]
+type = "string"
+format = "path"
+description = { tr = "Aracın çalıştığı klasör (oturumun klasörü); verilmezse çağıranın terminal klasörü.", en = "Folder the tool runs in (the session's folder); when missing, the caller's terminal folder." }
+[[command.examples]]
+params = { tool = "Bash", command = "git push origin main", cwd = "C:/Users/me/proje" }
+note = { tr = "Kontrol seviyesi kritik iken uzak depoya gönderim onay listesine düşer.", en = "At level kritik a push to a remote repository goes to the approval list." }
+[[command.examples]]
+params = { tool = "Write", paths = ["C:/Users/me/gizli/not.txt"], cwd = "C:/Users/me/proje" }
+note = { tr = "Ajan gizli klasöre yazmadan önce sor.", en = "Ask before the agent writes into the secret folder." }

@@ -1,0 +1,26 @@
+[package]
+name = "orkestra-fetch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The downloader (MIMARI §15, karar 5 and 6): a separate program the core starts as a process.
+# Only this program and orkestra-agent carry an HTTP client; the core does not.
+[[bin]]
+name = "orkestra-fetch"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+ureq = { workspace = true, features = ["native-tls"] }
+sha2 = "0.11"
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+htmd = "0.8.0"
+scraper = "0.29.0"
+encoding_rs = "0.8.44"
+ego-tree = "0.11.1"
+
+[dev-dependencies]
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+sha2 = "0.11"

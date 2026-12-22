@@ -1,0 +1,26 @@
+[package]
+name = "orkestra-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "orkestra"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+# native-tls: the message connector talks to the Telegram API over HTTPS with Windows' own TLS (schannel).
+ureq = { workspace = true, features = ["native-tls"] }
+tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+dirs.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials"] }
+
+[dev-dependencies]
+orkestra-daemon = { path = "../orkestra-daemon" }
+tokio.workspace = true
+uuid.workspace = true

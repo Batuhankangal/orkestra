@@ -1,0 +1,20 @@
+# TASLAK: gönderilmedi (dagitim/README.md). Tek dosyalı (singleton) winget tanımı.
+PackageIdentifier: Batuhankangal.Orkestra
+PackageVersion: 0.1.0
+PackageLocale: tr-TR
+Publisher: Batuhankangal
+PackageName: Orkestra
+License: "MIT"
+ShortDescription: Birden çok kodlama ajanını tek pencerede yöneten masaüstü uygulaması.
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+UpgradeBehavior: install
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Batuhankangal/orkestra/releases/download/v0.1.0/Orkestra_0.1.0_x64-setup.exe
+    InstallerSha256: "<SHA256>"
+ManifestType: singleton
+ManifestVersion: 1.6.0

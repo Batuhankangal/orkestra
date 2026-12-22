@@ -1,0 +1,61 @@
+# Windows kurulum paketi (MIMARI §16.3). YALNIZ elle başlatılır; hiçbir olayda kendiliğinden çalışmaz.
+# Sürüm ya da etiket oluşturmaz, yayımlamaz: paketi yalnız bu çalışmanın çıktısı (artifact) olarak saklar.
+#
+# Güncelleme imzası isteğe bağlıdır. Depo ayarında şu adlar varsa paket imzalanır (değerler burada YAZILMAZ):
+#   secrets.TAURI_SIGNING_PRIVATE_KEY           özel anahtar dosyasının içeriği
+#   secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD  anahtar parolası
+#   vars.ORKESTRA_UPDATE_PUBKEY                 açık anahtar (.pub dosyasının içeriği)
+name: Windows kurulum paketi
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "Sürüm (X.Y.Z); boşsa çalışma alanının sürümü"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Arayüz bağımlılıkları
+        run: npm ci
+        working-directory: ui
+      - name: Paket
+        shell: pwsh
+        env:
+          SURUM: ${{ inputs.surum }}
+          ANAHTAR: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          ACIK_ANAHTAR: ${{ vars.ORKESTRA_UPDATE_PUBKEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $secenek = @()
+          if ($env:SURUM) { $secenek += @('--surum', $env:SURUM) }
+          $anahtar = Join-Path $env:RUNNER_TEMP 'guncelleme.key'
+          try {
+            if ($env:ANAHTAR -and $env:ACIK_ANAHTAR) {
+              [IO.File]::WriteAllText($anahtar, $env:ANAHTAR)
+              [IO.File]::WriteAllText("$anahtar.pub", $env:ACIK_ANAHTAR)
+              $secenek += @('--guncelleme-anahtari', $anahtar)
+            }
+            node scripts/paket.mjs @secenek
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Force -ErrorAction SilentlyContinue $anahtar, "$anahtar.pub"
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: orkestra-kurulum
+          path: target/release/bundle/nsis/
+          if-no-files-found: error

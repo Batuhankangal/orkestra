@@ -1,0 +1,290 @@
+# Komut defteri: özellik anahtarları, hazır düzenler, kurulu programlar, dosya yükleme ve bağlantı açma
+# (INT-006, MIMARI §14). Özellik listesi registry/features.toml, hazır düzenler registry/presets.toml.
+
+[[command]]
+id = "feature.list"
+title = { tr = "Özellikleri listele", en = "List features" }
+summary = { tr = "Çekirdek dışındaki her özelliği verir: adı, başlığı, tek cümle ne işe yaradığı, neye ihtiyaç duyduğu, açık mı, anahtar ayarı, bağlı komutlar, ayarlar ve paneller. Yeni kurulumda hepsi kapalıdır.", en = "Returns every feature outside the core: name, title, one sentence on what it does, what it needs, whether it is on, its switch setting, its commands, settings and panels. On a new install all of them are off." }
+when_to_use = { tr = "Kullanıcı 'neler var', 'hangi özellikler açık', 'şu özellik açık mı', 'tartışma var mı' diye sorduğunda; arayüzün Özellikler ekranı.", en = "When the user asks 'what is there', 'which features are on', 'is this feature on', 'is there a debate feature'; the interface's Features screen." }
+keywords = { tr = "özellikler neler var aç kapa açık mı kapalı mı özellik listesi ayarlanabilir eklenti modül", en = "features what is there on off is it on feature list configurable plugin module" }
+returns = { tr = "features: liste (name, title, summary, needs, enabled, switch, commands, settings, events, panels, needs_second_program, available, unavailable_reason); core: çekirdek komutlarının sayısı", en = "features: list (name, title, summary, needs, enabled, switch, commands, settings, events, panels, needs_second_program, available, unavailable_reason); core: number of core commands" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.7.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Metinlerin dili (varsayılan ui.language).", en = "Language of the texts (default ui.language)." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün özellikler ve durumları.", en = "Every feature and its state." }
+
+[[command]]
+id = "feature.enable"
+title = { tr = "Özelliği aç", en = "Turn a feature on" }
+summary = { tr = "Bir özelliği tek adımda açar: anahtar ayarını açık yazar; yeniden başlatma istemez. İkinci program isteyen özellik (devir) bu bilgisayarda tek program varken açılmaz ve nedenini söyler.", en = "Turns a feature on in one step: writes its switch setting on; no restart. A feature that needs a second program (handover) does not turn on while this computer has one program, and says why." }
+when_to_use = { tr = "Kullanıcı 'tartışmayı aç', 'danışmanı aç', 'telefonu aç', 'şu özelliği kullanmak istiyorum' dediğinde ya da bir komut feature_off döndüğünde.", en = "When the user says 'turn on debate', 'turn on the advisor', 'turn on the phone', 'I want to use this feature', or when a command returned feature_off." }
+keywords = { tr = "özelliği aç etkinleştir aktifleştir kullanmaya başla tartışmayı aç danışmanı aç incelemeyi aç devri aç", en = "turn on feature enable activate start using turn on debate turn on advisor turn on review turn on handover" }
+returns = { tr = "name, enabled (true), changed (ayar yazıldıysa true), switch, note (varsa ek bilgi)", en = "name, enabled (true), changed (true when the setting was written), switch, note (extra information, if any)" }
+settings = []
+permission = "write"
+undo = "feature.disable"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Özelliğin adı (feature.list).", en = "Name of the feature (feature.list)." }
+[[command.examples]]
+params = { name = "debate" }
+note = { tr = "Oda ve tartışmayı açar.", en = "Turns room and debate on." }
+
+[[command]]
+id = "feature.disable"
+title = { tr = "Özelliği kapat", en = "Turn a feature off" }
+summary = { tr = "Bir özelliği tek adımda kapatır: çalışan işini durdurur (tartışma, inceleme, danışman, bağlayıcı, uzak dinleme, oturum açılışı kaydı) ve anahtar ayarını kapalı yazar. Kayıtlar silinmez; yeniden açınca geri gelir.", en = "Turns a feature off in one step: stops its running work (debate, review, advisor, connector, remote listener, sign-in record) and writes its switch setting off. Records are kept; they come back when it is turned on again." }
+when_to_use = { tr = "Kullanıcı 'tartışmayı kapat', 'danışmanı kapat', 'bunu kullanmıyorum', 'sade olsun' dediğinde.", en = "When the user says 'turn off debate', 'turn off the advisor', 'I do not use this', 'keep it simple'." }
+keywords = { tr = "özelliği kapat devre dışı bırak kullanmıyorum kaldır gizle tartışmayı kapat danışmanı kapat", en = "turn off feature disable do not use remove hide turn off debate turn off advisor" }
+returns = { tr = "name, enabled (false), changed, switch, stopped (durdurulan işler)", en = "name, enabled (false), changed, switch, stopped (work that was stopped)" }
+settings = []
+permission = "write"
+undo = "feature.enable"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Özelliğin adı (feature.list).", en = "Name of the feature (feature.list)." }
+[[command.examples]]
+params = { name = "debate" }
+note = { tr = "Oda ve tartışmayı kapatır.", en = "Turns room and debate off." }
+
+[[command]]
+id = "preset.list"
+title = { tr = "Hazır düzenleri listele", en = "List presets" }
+summary = { tr = "Hazır düzenleri verir: sade (yalnız çekirdek), tek-program (aynı programın oturumlarıyla tartışma, inceleme, danışman), cok-model (devir dahil çok modelli çalışma) ve kullanıcının kaydettikleri.", en = "Returns the presets: sade (core only), tek-program (debate, review and advisor with sessions of the same program), cok-model (multi-model work including handover) and the ones the user saved." }
+when_to_use = { tr = "Kullanıcı 'hazır düzen', 'tek seferde kur', 'sade yap', 'hepsini aç' dediğinde.", en = "When the user says 'preset', 'set it up in one go', 'make it simple', 'turn everything on'." }
+keywords = { tr = "hazır düzen ön ayar profil sade tek program çok model hepsini aç kur", en = "preset profile simple single program multi model turn everything on set up" }
+returns = { tr = "presets: liste (name, title, summary, builtin, features, settings); last_undo: geri alınabilecek son uygulama (yoksa null)", en = "presets: list (name, title, summary, builtin, features, settings); last_undo: the last apply that can be undone (null if none)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.7.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Metinlerin dili.", en = "Language of the texts." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün hazır düzenler.", en = "Every preset." }
+
+[[command]]
+id = "preset.show"
+title = { tr = "Hazır düzenin değiştireceklerini göster", en = "Show what a preset changes" }
+summary = { tr = "Bir hazır düzen şimdi uygulanırsa hangi özelliğin ve ayarın neden neye değişeceğini verir; hiçbir şey yazmaz.", en = "Returns which feature and setting would change from what to what if a preset were applied now; writes nothing." }
+when_to_use = { tr = "Hazır düzen uygulanmadan önce; kullanıcı 'bu düzen neyi değiştirir' dediğinde.", en = "Before applying a preset; when the user asks 'what does this preset change'." }
+keywords = { tr = "hazır düzen önizleme ne değişecek fark göster", en = "preset preview what changes diff show" }
+returns = { tr = "name, changes: liste (key, from, to, feature); blocked: uygulanamayan özellikler ve nedeni", en = "name, changes: list (key, from, to, feature); blocked: features that cannot be applied and why" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.7.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Hazır düzenin adı (preset.list).", en = "Name of the preset (preset.list)." }
+[[command.examples]]
+params = { name = "tek-program" }
+note = { tr = "tek-program düzeninin değiştireceği ayarlar.", en = "Settings the tek-program preset would change." }
+
+[[command]]
+id = "preset.apply"
+title = { tr = "Hazır düzeni uygula", en = "Apply a preset" }
+summary = { tr = "Bir hazır düzeni tek adımda kurar: özellik anahtarlarını ve düzendeki ayarları yazar. Önceki değerleri saklar; preset.undo hepsini bayt bayt geri getirir. Bu bilgisayarda kurulamayan özellik (tek programda devir) atlanır ve cevapta nedeniyle yazılır.", en = "Sets up a preset in one step: writes the feature switches and the preset's settings. Keeps the previous values; preset.undo brings all of them back byte for byte. A feature that cannot be set up on this computer (handover with one program) is skipped and listed with the reason." }
+when_to_use = { tr = "Kullanıcı 'sade yap', 'tek program düzeni', 'çok model düzeni kur', 'hepsini aç' dediğinde; önce preset.show ile neyin değişeceğini göster.", en = "When the user says 'make it simple', 'single program setup', 'set up multi model', 'turn everything on'; first show what changes with preset.show." }
+keywords = { tr = "hazır düzen uygula kur sade tek program çok model hepsini aç hepsini kapat", en = "apply preset set up simple single program multi model turn all on turn all off" }
+returns = { tr = "name, changes: liste (key, from, to, feature); skipped: atlanan özellikler ve nedeni; undo_id", en = "name, changes: list (key, from, to, feature); skipped: skipped features and why; undo_id" }
+settings = []
+permission = "write"
+undo = "preset.undo"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Hazır düzenin adı (preset.list).", en = "Name of the preset (preset.list)." }
+[[command.examples]]
+params = { name = "sade" }
+note = { tr = "Yalnız çekirdek açık kalır.", en = "Only the core stays on." }
+
+[[command]]
+id = "preset.undo"
+title = { tr = "Son hazır düzeni geri al", en = "Undo the last preset" }
+summary = { tr = "Son preset.apply öncesindeki değerleri geri yazar: saklı değeri olan ayar o değere, saklı değeri olmayan ayar varsayılanına (kayıt silinir) döner.", en = "Writes back the values from before the last preset.apply: a setting that had a stored value gets it back, a setting without a stored value returns to its default (the record is removed)." }
+when_to_use = { tr = "Kullanıcı 'eski hâline getir', 'düzeni geri al' dediğinde.", en = "When the user says 'put it back', 'undo the preset'." }
+keywords = { tr = "hazır düzeni geri al eski hâli geri dön önceki ayarlar", en = "undo preset revert previous settings put it back" }
+returns = { tr = "undo_id, name, restored: geri yazılan anahtarlar", en = "undo_id, name, restored: keys written back" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.undo_id]
+type = "integer"
+description = { tr = "Geri alınacak uygulama (varsayılan en son uygulama).", en = "The apply to undo (default the latest one)." }
+[[command.examples]]
+params = {}
+note = { tr = "Son uygulanan düzeni geri alır.", en = "Undoes the last applied preset." }
+
+[[command]]
+id = "preset.save"
+title = { tr = "Şimdiki düzeni kaydet", en = "Save the current setup" }
+summary = { tr = "Şimdiki özellik anahtarlarını ve özelliklerin ayarlarını kullanıcının hazır düzeni olarak kaydeder (veri klasöründe presets/<ad>.toml). Hazır gelen düzenin adı kullanılamaz; aynı adlı kullanıcı düzeninin üstüne yazar.", en = "Saves the current feature switches and feature settings as the user's preset (presets/<name>.toml in the data folder). A built-in preset's name cannot be used; a user preset with the same name is replaced." }
+when_to_use = { tr = "Kullanıcı 'bu düzeni kaydet', 'kendi düzenim' dediğinde.", en = "When the user says 'save this setup', 'my own preset'." }
+keywords = { tr = "düzeni kaydet kendi düzenim profil kaydet hazır düzen oluştur", en = "save setup my preset save profile create preset" }
+returns = { tr = "name, path, features, settings", en = "name, path, features, settings" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Düzenin adı: küçük harf, rakam ve tire (en çok 40).", en = "Name of the preset: lower-case letters, digits and hyphens (at most 40)." }
+[command.params.properties.title]
+type = "string"
+description = { tr = "Görünen başlık (isteğe bağlı).", en = "Shown title (optional)." }
+[[command.examples]]
+params = { name = "benim" }
+note = { tr = "Şimdiki düzeni 'benim' adıyla kaydeder.", en = "Saves the current setup as 'benim'." }
+
+[[command]]
+id = "agent.programs"
+title = { tr = "Kurulu ajan programları", en = "Installed agent programs" }
+summary = { tr = "Tanımlı her ajan programı için bu bilgisayarda kurulu mu, yolu, okunabiliyorsa sürümü ve kurulum adresini verir; boş varsayılan programın ve Han programının hangi programa çözüldüğünü söyler.", en = "For every defined agent program returns whether it is installed on this computer, its path, its version when readable and its install address; says which program an empty default program and Han program resolve to." }
+when_to_use = { tr = "Kullanıcı 'hangi programlar kurulu', 'claude var mı', 'codex kurulu mu', 'varsayılan program ne' diye sorduğunda.", en = "When the user asks 'which programs are installed', 'is claude there', 'is codex installed', 'what is the default program'." }
+keywords = { tr = "kurulu programlar claude codex gemini var mı sürüm yol varsayılan program kurulum", en = "installed programs claude codex gemini is it there version path default program install" }
+returns = { tr = "programs: liste (name, title, installed, path, version, install_url, error, permission_flag: defined ya da undefined, permission_flag_note: undefined ise 'izin bayrağı tanımsız' yazar, permission_args: seviye başına açılış bayrakları); default_program; han_program; installed_count", en = "programs: list (name, title, installed, path, version, install_url, error, permission_flag: defined or undefined, permission_flag_note: says 'permission flag undefined' when undefined, permission_args: the launch flags per level); default_program; han_program; installed_count" }
+settings = ["agent.default_program", "han.program"]
+permission = "read"
+undo = "none"
+since = "0.7.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.version]
+type = "boolean"
+description = { tr = "false ise sürüm okunmaz (program çalıştırılmaz). Varsayılan true.", en = "When false the version is not read (the program is not run). Default true." }
+[command.params.properties.refresh_path]
+type = "boolean"
+description = { tr = "true ise kayıt defterindeki güncel PATH yeniden okunur: çekirdek başladıktan sonra kurulan program bulunur. Varsayılan false.", en = "When true the stored PATH is read again: a program installed after the core started is found. Default false." }
+[[command.examples]]
+params = {}
+note = { tr = "Kurulu programlar ve sürümleri.", en = "Installed programs and their versions." }
+
+[[command]]
+id = "terminal.upload"
+title = { tr = "Dosyayı terminale yükle", en = "Upload a file to a terminal" }
+summary = { tr = "Bir dosyayı (ör. telefondan resim) veri klasörüne yazar ve yolunu terminalin girişine yazar; program dosyayı yolundan okur. Boşluklu yol tırnak içinde yazılır.", en = "Writes a file (e.g. an image from a phone) into the data folder and types its path into the terminal's input; the program reads the file from its path. A path with spaces is quoted." }
+when_to_use = { tr = "Telefondan ya da uzak cihazdan resim veya dosya yapıştırılınca ya da sürüklenip bırakılınca.", en = "When an image or a file is pasted or dropped from a phone or another remote device." }
+keywords = { tr = "resim yapıştır dosya yükle sürükle bırak telefon görsel ekran görüntüsü", en = "paste image upload file drag drop phone picture screenshot" }
+returns = { tr = "path: yazılan dosyanın yolu; typed: yol terminale yazıldıysa true; bytes", en = "path: path of the written file; typed: true when the path was typed into the terminal; bytes" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["terminal_id", "name", "data_base64"]
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Hedef terminal.", en = "Target terminal." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Dosyanın adı (yalnız ad; klasör bölümü atılır).", en = "File name (name only; any folder part is dropped)." }
+[command.params.properties.data_base64]
+type = "string"
+description = { tr = "Dosyanın içeriği, base64 (en çok 6 MB: 6.000.000 bayt).", en = "File content, base64 (at most 6 MB: 6,000,000 bytes)." }
+[command.params.properties.type_path]
+type = "boolean"
+description = { tr = "false ise yol terminale yazılmaz, yalnız döner. Varsayılan true.", en = "When false the path is not typed into the terminal, only returned. Default true." }
+[[command.examples]]
+params = { terminal_id = 3, name = "ekran.png", data_base64 = "iVBORw0KGgo=" }
+note = { tr = "Resmi yükler ve yolunu terminale yazar.", en = "Uploads the image and types its path into the terminal." }
+
+[[command]]
+id = "app.open_url"
+title = { tr = "Bağlantıyı tarayıcıda aç", en = "Open a link in the browser" }
+summary = { tr = "Bir http ya da https adresini bu bilgisayarın varsayılan tarayıcısında açar (terminaldeki bağlantı, giriş ve izin sayfaları).", en = "Opens an http or https address in this computer's default browser (links in a terminal, login and permission pages)." }
+when_to_use = { tr = "Terminalde bir bağlantıya tıklanınca ya da program giriş için tarayıcı açmak istediğinde.", en = "When a link in a terminal is clicked or a program wants a browser for login." }
+keywords = { tr = "bağlantı aç tarayıcı adres link tıkla giriş sayfası", en = "open link browser url click login page" }
+returns = { tr = "opened: true, url", en = "opened: true, url" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.7.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["url"]
+[command.params.properties.url]
+type = "string"
+description = { tr = "http:// ya da https:// ile başlayan adres.", en = "Address starting with http:// or https://." }
+[[command.examples]]
+params = { url = "https://code.claude.com/docs/en/setup" }
+note = { tr = "Adresi tarayıcıda açar.", en = "Opens the address in the browser." }

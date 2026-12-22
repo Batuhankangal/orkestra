@@ -1,0 +1,33 @@
+# Komut defteri: ajan programlarının kendi özelliklerinin Orkestra'daki durumu (INT-006, MIMARI §14.3).
+# Liste veridir: agents/<program>.features.toml.
+
+[[command]]
+id = "agent.features"
+title = { tr = "Program özelliklerinin durumu", en = "State of the program features" }
+summary = { tr = "Her ajan programının (Claude Code, Codex) kendi özelliklerini ve Orkestra terminalindeki durumunu verir: çalışıyor (otomatik sınamayla kanıtlandı, sınamanın adı yazılı), çalışmıyor (açık iş) ya da denenmedi. Program ve duruma göre süzülür.", en = "Returns each agent program's (Claude Code, Codex) own features and their state in the Orkestra terminal: works (proven by an automatic test, the test's name is given), broken (an open issue) or untried. Filtered by program and state." }
+when_to_use = { tr = "Kullanıcı 'şu özellik çalışıyor mu', 'Shift+Enter çalışıyor mu', 'resim yapıştırma çalışır mı', 'neler çalışmıyor', 'Codex'te ne eksik' diye sorduğunda.", en = "When the user asks 'does this feature work', 'does Shift+Enter work', 'does image paste work', 'what is broken', 'what is missing in Codex'." }
+keywords = { tr = "çalışıyor mu özellik durumu eksik çalışmıyor denenmedi kısayol yapıştırma resim bağlantı bildirim claude codex", en = "does it work feature state missing broken untried shortcut paste image link notification claude codex" }
+returns = { tr = "programs: liste (program, title, rows: id, feature, doc, needs_from_terminal, orkestra_place, status (calisiyor, calismiyor, denenmedi), test, trial (gerçek programla elle deneme kanıt dosyası), tried_at, note; counts: calisiyor, calismiyor, denenmedi); open_issues: çalışmıyor satır sayısı; errors: okunamayan dosyalar", en = "programs: list (program, title, rows: id, feature, doc, needs_from_terminal, orkestra_place, status (calisiyor, calismiyor, denenmedi), test, trial (evidence file of a hand trial with the real program), tried_at, note; counts: calisiyor, calismiyor, denenmedi); open_issues: number of broken rows; errors: files that could not be read" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.7.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Yalnız bu program (ör. claude, codex).", en = "Only this program (e.g. claude, codex)." }
+[command.params.properties.status]
+type = "string"
+enum = ["calisiyor", "calismiyor", "denenmedi"]
+description = { tr = "Yalnız bu durumdaki satırlar.", en = "Only rows in this state." }
+[[command.examples]]
+params = { status = "calismiyor" }
+note = { tr = "Çalışmayan özellikler (açık işler).", en = "Broken features (open issues)." }
+[[command.examples]]
+params = { program = "codex" }
+note = { tr = "Codex'in özellik listesi.", en = "The feature list of Codex." }

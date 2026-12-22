@@ -1,0 +1,178 @@
+# Komut defteri: room (adım 5a, MIMARI §13.1). Oda, birden çok oturumun aynı anda yazıp okuduğu ortak mesaj akışıdır.
+# Çağıranın kimliği terminal soyundan bulunur; kullanıcı her odanın örtük üyesidir (ad `user`).
+
+[[command]]
+id = "room.open"
+title = { tr = "Oda aç (ortak mesaj akışı)", en = "Open a room (shared message stream)" }
+summary = { tr = "Birden çok oturumun aynı anda yazıp okuduğu bir oda açar. Üyeler terminal kimlikleriyle verilir. Bir ajan odayı açarsa ajanın kendisi de üye olur. Kullanıcı her odanın örtük üyesidir (ad `user`). Odaya yazılan her mesaj üyelerin terminal girdisine tek satır olarak gider.", en = "Opens a room where several sessions write and read at the same time. Members are given by their terminal ids. When an agent opens the room, the agent is a member too. The user is an implicit member of every room (name `user`). Every message written to the room goes to the members' terminal input as one line." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'şu oturumlar birbiriyle konuşsun', 'ortak oda aç', 'modelleri aynı ortamda buluştur', 'canlı yazışsınlar' dediğinde.", en = "When the user or an agent says 'let these sessions talk to each other', 'open a shared room', 'bring the models together', 'let them chat live'." }
+keywords = { tr = "oda aç ortak oda sohbet odası yazışma oturumlar konuşsun modeller buluşsun ortak kanal mesajlaşma canlı iletişim", en = "open room shared room chat room messaging sessions talk models meet shared channel live communication" }
+returns = { tr = "room: oda nesnesi (room_id, title, kind, state, members [{member, terminal_id, program, role}], created_at, created_by, debate_id, review_id, folder)", en = "room: the room object (room_id, title, kind, state, members [{member, terminal_id, program, role}], created_at, created_by, debate_id, review_id, folder)" }
+settings = []
+permission = "write"
+undo = "room.close"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["title"]
+[command.params.properties.title]
+type = "string"
+description = { tr = "Odanın adı (terminal satırında görünür).", en = "The room's name (shown in the terminal line)." }
+[command.params.properties.members]
+type = "array"
+items = { type = "integer" }
+description = { tr = "Üye terminallerin kimlikleri (terminal.list). Çağıran ajanın kendi terminali kendiliğinden eklenir.", en = "Terminal ids of the members (terminal.list). The calling agent's own terminal is added by itself." }
+[command.params.properties.kind]
+type = "string"
+enum = ["free"]
+description = { tr = "Oda türü. Bu komutla yalnız serbest oda (free) açılır; tartışma odasını debate.start açar.", en = "Room kind. This command opens only a free room; debate.start opens a debate room." }
+[[command.examples]]
+params = { title = "mimari", members = [3, 4] }
+note = { tr = "3 ve 4 numaralı terminaller için ortak oda aç.", en = "Open a shared room for terminals 3 and 4." }
+
+[[command]]
+id = "room.list"
+title = { tr = "Odaları listele", en = "List rooms" }
+summary = { tr = "Odaları verir. Ajan yalnız üyesi olduğu odaları görür. Kullanıcı ve tam yetkili cihaz bütün odaları görür. Kapalı odalar yalnız istenirse listelenir.", en = "Returns the rooms. An agent sees only the rooms it is a member of. The user and a device with full rights see every room. Closed rooms are listed only on request." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'hangi odalar var', 'açık odalar', 'hangi odadayım' diye sorduğunda; arayüzün oda paneli.", en = "When the user or an agent asks 'which rooms are there', 'open rooms', 'which room am I in'; the interface's room panel." }
+keywords = { tr = "odaları listele açık odalar hangi odadayım oda listesi sohbet odaları", en = "list rooms open rooms which room am i in room list chat rooms" }
+returns = { tr = "rooms: oda nesneleri", en = "rooms: room objects" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.include_closed]
+type = "boolean"
+description = { tr = "true ise kapalı odalar da listelenir (varsayılan false).", en = "When true, closed rooms are listed too (default false)." }
+[[command.examples]]
+params = {}
+note = { tr = "Açık odaları göster.", en = "Show the open rooms." }
+
+[[command]]
+id = "room.show"
+title = { tr = "Odayı göster", en = "Show a room" }
+summary = { tr = "Bir odanın bilgisini ve son 50 mesajını verir. Mesajlar çağırana görünenlerdir: herkese yazılanlar, çağırana yazılanlar ve çağıranın kendi yazdıkları. Üye olmayan ajan reddedilir (denied).", en = "Returns a room and its last 50 messages. The messages are those visible to the caller: messages to everyone, messages to the caller and the caller's own messages. An agent that is not a member is refused (denied)." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'odada ne konuşuldu', 'odayı aç', 'kim ne dedi' diye sorduğunda.", en = "When the user or an agent asks 'what was said in the room', 'open the room', 'who said what'." }
+keywords = { tr = "odayı göster oda mesajları kim ne dedi odada ne konuşuldu oda geçmişi", en = "show room room messages who said what what was said room history" }
+returns = { tr = "room: oda nesnesi; messages: son 50 mesaj (seq, room_id, from, from_terminal, to, text, file, at)", en = "room: the room object; messages: the last 50 messages (seq, room_id, from, from_terminal, to, text, file, at)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["room_id"]
+[command.params.properties.room_id]
+type = "string"
+description = { tr = "Odanın kimliği (room.list).", en = "The room's id (room.list)." }
+[[command.examples]]
+params = { room_id = "r-1a2b3c4d" }
+note = { tr = "Odayı ve son mesajları göster.", en = "Show the room and its last messages." }
+
+[[command]]
+id = "room.post"
+title = { tr = "Odaya yaz", en = "Write to a room" }
+summary = { tr = "Odaya bir mesaj yazar. Mesaj adreslenen üyelerin terminal girdisine tek satır olarak gider; adres yoksa gönderen dışındaki bütün terminal üyelerine gider. Mesaj room.inline_limit karakterden uzunsa çekirdek mesajı oda klasöründeki bir dosyaya yazar; terminale ilk satır ve dosya yolu gider. Gönderenin kimliğini çekirdek terminal soyundan bulur: from başka bir üyenin adıysa çağrı reddedilir (denied). Üye olmayan ajan yazamaz (denied). Tartışma odasında üye ilk görüş aşamasında yazamaz (phase_closed).", en = "Writes a message to a room. The message goes to the terminal input of the addressed members as one line; without an address it goes to every terminal member except the sender. When the message is longer than room.inline_limit characters, the core writes it to a file in the room folder; the terminal gets the first line and the file path. The core finds the sender from the terminal lineage: when from is another member's name, the call is refused (denied). An agent that is not a member cannot write (denied). In a debate room a member cannot write during the first opinion phase (phase_closed)." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'odaya yaz', 'öbür modellere söyle', 'herkese duyur', 'şu üyeye ilet' dediğinde.", en = "When the user or an agent says 'write to the room', 'tell the other models', 'announce to everyone', 'pass this to that member'." }
+keywords = { tr = "odaya yaz mesaj gönder öbür modellere söyle duyur ilet sohbet yaz konuş", en = "write to room send message tell the other models announce pass on chat talk post" }
+returns = { tr = "message: mesaj (seq, room_id, from, from_terminal, to, text, file, at); delivered: satırın yazıldığı terminal kimlikleri", en = "message: the message (seq, room_id, from, from_terminal, to, text, file, at); delivered: terminal ids that got the line" }
+settings = ["room.inline_limit"]
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["room_id", "text"]
+[command.params.properties.room_id]
+type = "string"
+description = { tr = "Odanın kimliği (room.list).", en = "The room's id (room.list)." }
+[command.params.properties.text]
+type = "string"
+description = { tr = "Mesaj metni.", en = "The message text." }
+[command.params.properties.to]
+type = "array"
+items = { type = "string" }
+description = { tr = "Alıcı üyelerin adları (room.show members). Verilmezse mesaj herkese gider.", en = "Names of the receiving members (room.show members). When left out the message goes to everyone." }
+[command.params.properties.from]
+type = "string"
+description = { tr = "Gönderen üyenin adı. Çekirdek gönderenin adını terminal soyundan bulur; başka bir üyenin adı reddedilir.", en = "The sending member's name. The core finds the sender's name from the terminal lineage; another member's name is refused." }
+[[command.examples]]
+params = { room_id = "r-1a2b3c4d", text = "Önerimi yazdım, itirazınız var mı?" }
+note = { tr = "Odadaki herkese yaz.", en = "Write to everyone in the room." }
+
+[[command]]
+id = "room.read"
+title = { tr = "Oda mesajlarını oku", en = "Read room messages" }
+summary = { tr = "Bir odanın mesajlarını sıra numarasına göre verir. after verilirse yalnız o sıra numarasından sonraki mesajlar gelir. Üye olmayan ajan reddedilir (denied). Tartışma odasında phase tartışmanın aşamasıdır.", en = "Returns a room's messages by sequence number. With after, only the messages after that sequence number come. An agent that is not a member is refused (denied). In a debate room, phase is the debate's phase." }
+when_to_use = { tr = "Arayüz room.message olayını alınca; ajan 'odada yeni ne var', 'yeni mesajları oku' dediğinde.", en = "When the interface gets the room.message event; when an agent says 'what is new in the room', 'read the new messages'." }
+keywords = { tr = "oda mesajlarını oku yeni mesajlar odada yeni ne var gelen mesajlar oku", en = "read room messages new messages what is new in the room incoming messages read" }
+returns = { tr = "messages: mesajlar; phase: tartışma odasında tartışmanın aşaması, öbür odalarda null", en = "messages: the messages; phase: the debate's phase in a debate room, null in other rooms" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["room_id"]
+[command.params.properties.room_id]
+type = "string"
+description = { tr = "Odanın kimliği (room.list).", en = "The room's id (room.list)." }
+[command.params.properties.after]
+type = "integer"
+minimum = 0
+description = { tr = "Bu sıra numarasından sonraki mesajlar (varsayılan 0: baştan).", en = "Messages after this sequence number (default 0: from the start)." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 500
+description = { tr = "En çok kaç mesaj (varsayılan 100).", en = "At most how many messages (default 100)." }
+[[command.examples]]
+params = { room_id = "r-1a2b3c4d", after = 12 }
+note = { tr = "12. mesajdan sonrasını oku.", en = "Read the messages after number 12." }
+
+[[command]]
+id = "room.close"
+title = { tr = "Odayı kapat", en = "Close a room" }
+summary = { tr = "Odayı kapatır. Kapalı odaya yazılamaz; mesajları okunur kalır. Tartışma süren bir tartışma odası bu komutla kapanmaz; tartışmayı debate.stop durdurur. Üye olmayan ajan reddedilir (denied).", en = "Closes a room. A closed room takes no new messages; its messages stay readable. A debate room whose debate runs does not close with this command; debate.stop stops the debate. An agent that is not a member is refused (denied)." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'odayı kapat', 'yazışma bitti' dediğinde.", en = "When the user or an agent says 'close the room', 'the chat is over'." }
+keywords = { tr = "odayı kapat yazışma bitti odayı bitir sohbeti kapat", en = "close room chat is over end room close chat" }
+returns = { tr = "room: kapanan oda nesnesi", en = "room: the closed room object" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["room_id"]
+[command.params.properties.room_id]
+type = "string"
+description = { tr = "Odanın kimliği (room.list).", en = "The room's id (room.list)." }
+[[command.examples]]
+params = { room_id = "r-1a2b3c4d" }
+note = { tr = "Odayı kapat.", en = "Close the room." }

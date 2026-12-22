@@ -1,0 +1,147 @@
+# Komut defteri: ajan ağacı ve Han (INT-004, MIMARI §12). Ağacın bütün verisi tree.show'dan gelir;
+# arayüz ve ajan aynı komutu çağırır.
+
+[[command]]
+id = "tree.show"
+title = { tr = "Ajan ağacını göster (kim ne yapıyor)", en = "Show the agent tree (who does what)" }
+summary = { tr = "Bütün ajan ağacını tek seferde verir: en üstte Han düğümü, altında projeler ve Projesiz başlığı, her projenin altında o projede çalışan oturumlar (ajan terminalleri ve yardımcılar; açan oturumla aynı projedeyse iç içe), her oturumun altında bildirdiği alt ajanlar. Her düğüm ad, tür, program, model, durum, tek satır 'ne yapıyor', başlangıç saati, açan ve terminal kimliği taşır. Bilinmeyen durum 'unknown' yazılır; uydurulmaz.", en = "Returns the whole agent tree at once: the Han node at the top, below it the projects and the No project heading, under each project the sessions working in it (agent terminals and helpers; nested when the opener works in the same project), under each session the sub agents it reported. Every node has name, kind, program, model, state, a one-line 'what it does', start time, opener and terminal id. An unknown state is written 'unknown'; it is never made up." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'kim ne yapıyor', 'hangi ajan çalışıyor', 'Han ne yapıyor', 'hangi projede kimler var', 'yardımcılar ne durumda' diye sorduğunda; arayüzün sol ağacı ve telefonun ana ekranı.", en = "When the user or an agent asks 'who is doing what', 'which agent is running', 'what is Han doing', 'who is in which project', 'how are the helpers'; the interface's left tree and the phone's home screen." }
+keywords = { tr = "kim ne yapıyor ajan ağacı ağaç oturumlar alt ajan sub agent yardımcılar han ne yapıyor çalışan ajanlar proje ajanları durum özet sol menü", en = "who is doing what agent tree tree sessions sub agents subagent helpers what is han doing running agents project agents status overview left menu" }
+returns = { tr = "han (düğüm), projects (her biri: project_id, name, path, sessions), unassigned (Projesiz oturumlar), counts (running, waiting, total). Düğüm: id, kind (han, session, helper, subagent, advisor: izlediği oturumun children listesinde, watches ve advisor alanlarıyla), name, program, model, state (running, waiting, idle, done, error, closed, park: programı kapanmış, konuşması yeniden açılabilir ve tree.park_minutes boyunca sessiz oturum; unknown), session_id, metrics (context, quota, duration_s, subagents; kaynağı olmayan ölçü {known: false, text: bilinmiyor}), doing, started_at ve started_at_local, opened_by, terminal_id, helper_id, project_id, pending_approvals, children, subagents_reported (alt ajanlar bildiriliyor mu), card (kaynak, kota, devir, sınır, bağlam, donanım bilgileri)", en = "han (node), projects (each: project_id, name, path, sessions), unassigned (sessions without a project), counts (running, waiting, total). Node: id, kind (han, session, helper, subagent, advisor: in the children of the session it watches, with watches and advisor fields), name, program, model, state (running, waiting, idle, done, error, closed, park: program closed, conversation can be reopened and quiet for tree.park_minutes; unknown), session_id, metrics (context, quota, duration_s, subagents; a measure without a source is {known: false, text: unknown}), doing, started_at and started_at_local, opened_by, terminal_id, helper_id, project_id, pending_approvals, children, subagents_reported (are sub agents reported), card (resource, quota, handover, limit, context, kit details)" }
+settings = ["han.name"]
+permission = "read"
+undo = "none"
+since = "0.5.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.include_done]
+type = "boolean"
+description = { tr = "false ise biten yardımcılar ve alt ajanlar ağaçta görünmez (varsayılan true).", en = "When false, finished helpers and sub agents are left out (default true)." }
+[[command.examples]]
+params = {}
+note = { tr = "Kim ne yapıyor?", en = "Who is doing what?" }
+
+[[command]]
+id = "han.show"
+title = { tr = "Han düğümünü göster", en = "Show the Han node" }
+summary = { tr = "Han oturumunun düğümünü verir: ad (han.name), program, model, çaba, klasör, durum (çalışıyor, onay bekliyor, kapalı), terminal kimliği ve tek satır 'ne yapıyor'. Han hiç açılmadıysa ya da terminali kapandıysa durum 'closed' olur ve düğüm yine döner.", en = "Returns the Han session's node: name (han.name), program, model, effort, folder, state (running, waiting, closed), terminal id and the one-line 'what it does'. When Han was never opened or its terminal closed, the state is 'closed' and the node is still returned." }
+when_to_use = { tr = "Kullanıcı Han'ın açık olup olmadığını ya da ne yaptığını sorduğunda.", en = "When the user asks whether Han is open or what it does." }
+keywords = { tr = "han açık mı han ne yapıyor ana ajan ana oturum şef", en = "is han open what is han doing main agent main session chief" }
+returns = { tr = "Han düğümü (tree.show'daki han ile aynı alanlar) ve effort, cwd", en = "The Han node (same fields as han in tree.show) and effort, cwd" }
+settings = ["han.name", "han.program", "han.model", "han.effort", "han.cwd"]
+permission = "read"
+undo = "none"
+since = "0.5.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Han açık mı?", en = "Is Han open?" }
+
+[[command]]
+id = "han.open"
+title = { tr = "Han oturumunu aç", en = "Open the Han session" }
+summary = { tr = "Ana ajan oturumunu (Han) açar: program, model, çaba ve klasör ayarlardan (han.*) gelir; verilen değer ayarı bu açılış için ezer. Tek Han vardır: Han zaten çalışıyorsa yenisi açılmaz, çalışanın düğümü döner. Han bir projeye bağlı değildir. Orkestra yeniden açılınca Han düğümü yerinde durur.", en = "Opens the main agent session (Han): program, model, effort and folder come from the settings (han.*); a given value overrides the setting for this opening. There is one Han: when Han runs already no second one opens and the running node is returned. Han belongs to no project. When Orkestra restarts the Han node stays in place." }
+when_to_use = { tr = "Kullanıcı Han'ı açmak ya da kapanan Han'ı yeniden açmak istediğinde (ağaçtaki Han düğümüne tek tık).", en = "When the user wants to open Han or reopen a closed Han (one click on the Han node of the tree)." }
+keywords = { tr = "han aç ana ajanı başlat şefi aç han yeniden aç ana oturum", en = "open han start main agent open chief reopen han main session" }
+returns = { tr = "han: Han düğümü; opened: yeni açıldı mı (false: zaten çalışıyordu); terminal: terminal kartı", en = "han: the Han node; opened: whether it was opened now (false: it ran already); terminal: the terminal card" }
+settings = ["han.program", "han.model", "han.effort", "han.cwd", "han.name"]
+permission = "write"
+undo = "terminal.close"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Bu açılış için program (ayar han.program).", en = "Program for this opening (setting han.program)." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Bu açılış için model (ayar han.model).", en = "Model for this opening (setting han.model)." }
+[command.params.properties.effort]
+type = "string"
+description = { tr = "Bu açılış için çaba (ayar han.effort).", en = "Effort for this opening (setting han.effort)." }
+[[command.examples]]
+params = {}
+note = { tr = "Han'ı ayarlardaki program ve modelle aç.", en = "Open Han with the program and model of the settings." }
+
+[[command]]
+id = "agent.child.report"
+title = { tr = "Alt ajanı bildir", en = "Report a sub agent" }
+summary = { tr = "Bir oturum kendi içinde açtığı alt ajanı bildirir: başladı ya da bitti, alt ajanın kimliği, adı (türü) ve tek satır işi. Çekirdek alt ajanı süreçten göremez; bildirim yalnız o oturumun kendi terminal soyundan kabul edilir. Orkestra'nın açtığı claude oturumunda bildirimi programın kanca olayları (SubagentStart, SubagentStop) yapar. Hiçbir izin kademesinde onay beklemez.", en = "A session reports a sub agent it opened inside itself: started or ended, the sub agent's id, name (type) and one-line task. The core cannot see a sub agent as a process; the report is accepted only from that session's own terminal lineage. In a claude session opened by Orkestra the program's hook events (SubagentStart, SubagentStop) send it. It never waits for an approval in any permission mode." }
+when_to_use = { tr = "Bir ajan alt ajan başlattığında ya da alt ajanı bittiğinde (kanca ya da ajanın kendisi).", en = "When an agent starts a sub agent or its sub agent ends (a hook or the agent itself)." }
+keywords = { tr = "alt ajan bildir sub agent başladı bitti alt görev subagent kanca", en = "report sub agent subagent started ended sub task hook" }
+returns = { tr = "terminal_id, child_id, state (running ya da done), children (oturumun alt ajan sayısı)", en = "terminal_id, child_id, state (running or done), children (number of sub agents of the session)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["event", "child_id"]
+[command.params.properties.event]
+type = "string"
+enum = ["started", "ended"]
+description = { tr = "started: alt ajan başladı; ended: alt ajan bitti.", en = "started: the sub agent started; ended: the sub agent ended." }
+[command.params.properties.child_id]
+type = "string"
+description = { tr = "Alt ajanın kimliği (programın verdiği; ör. kancadaki agent_id).", en = "The sub agent's id (given by the program; e.g. agent_id of the hook)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Alt ajanın adı ya da türü (ör. Explore).", en = "The sub agent's name or type (e.g. Explore)." }
+[command.params.properties.task]
+type = "string"
+description = { tr = "Tek satır iş (en çok 200 karakter).", en = "One-line task (at most 200 characters)." }
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Oturumun terminali; verilmezse çekirdek çağıranın terminalini süreç ağacından bulur. Başka oturumun terminali reddedilir.", en = "The session's terminal; when left out the core finds the caller's terminal from the process tree. Another session's terminal is refused." }
+[[command.examples]]
+params = { event = "started", child_id = "a1b2c3", name = "Explore", task = "Belgeleri tara" }
+note = { tr = "Alt ajan başladı.", en = "A sub agent started." }
+
+[[command]]
+id = "agent.notify.report"
+title = { tr = "Programın bildirimini bildir", en = "Report a program notification" }
+summary = { tr = "Ajan programının kendi bildirim kancası (claude: Orkestra'nın kanca dosyasındaki Notification olayı `orkestra notify-report` çalıştırır) bildirimin metnini bildirir; çekirdek `terminal.notify` olayını (tür `hook`) üretir. Yalnız çağıranın kendi terminalinden kabul edilir. `terminal.notifications` kapalıysa olay çıkmaz. Hiçbir izin kademesinde onay beklemez.", en = "The agent program's own notification hook (claude: the Notification event in Orkestra's hook file runs `orkestra notify-report`) reports the notification text; the core emits a `terminal.notify` event (kind `hook`). Accepted only from the caller's own terminal. No event when `terminal.notifications` is off. Never waits for an approval in any permission mode." }
+when_to_use = { tr = "Elle çağrılmaz: ajan programının bildirim kancası çağırır.", en = "Not called by hand: the agent program's notification hook calls it." }
+keywords = { tr = "bildirim kanca notification izin sorusu bekliyor terminal.notify", en = "notification hook permission prompt idle terminal.notify" }
+returns = { tr = "terminal_id (çağıranın terminali), emitted (olay üretildi mi; ayar kapalıysa false).", en = "terminal_id (the caller's terminal), emitted (whether the event was emitted; false when the setting is off)." }
+settings = ["terminal.notifications"]
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["message"]
+[command.params.properties.message]
+type = "string"
+description = { tr = "Bildirimin metni (kancadaki message; en çok 500 karakter).", en = "The notification text (message of the hook; at most 500 characters)." }
+[command.params.properties.title]
+type = "string"
+description = { tr = "Bildirimin başlığı (isteğe bağlı; en çok 120 karakter).", en = "The notification title (optional; at most 120 characters)." }
+[command.params.properties.notification_type]
+type = "string"
+description = { tr = "Bildirimin türü (kancadaki notification_type, ör. permission_prompt).", en = "The notification type (notification_type of the hook, e.g. permission_prompt)." }
+[[command.examples]]
+params = { message = "Claude needs your permission", notification_type = "permission_prompt" }
+note = { tr = "İzin sorusu bildirimi.", en = "A permission prompt notification." }

@@ -1,0 +1,292 @@
+# Komut defteri: projeler ve çalışma kopyaları (git worktree).
+
+[[command]]
+id = "project.add"
+title = { tr = "Proje ekle", en = "Add a project" }
+summary = { tr = "Bir klasörü proje listesine ekler; git deposuysa çalışma kopyaları da yönetilir.", en = "Adds a folder to the project list; if it is a git repository its worktrees are managed too." }
+when_to_use = { tr = "Kullanıcı yeni bir klasörde çalışmak istediğinde.", en = "When the user wants to work in a new folder." }
+keywords = { tr = "proje ekle klasör depo aç yeni proje", en = "add project folder repository new project" }
+returns = { tr = "project: project_id, name, path, is_git, added_at", en = "project: project_id, name, path, is_git, added_at" }
+settings = []
+permission = "write"
+undo = "project.remove"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["path"]
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Klasörün tam yolu.", en = "Full path of the folder." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Görünen ad; verilmezse klasör adı.", en = "Display name; defaults to the folder name." }
+[[command.examples]]
+params = { path = "C:/Projeler/uygulama" }
+note = { tr = "Uygulama klasörünü proje olarak ekle.", en = "Add the application folder as a project." }
+
+[[command]]
+id = "project.list"
+title = { tr = "Projeleri listele", en = "List projects" }
+summary = { tr = "Proje listesini verir.", en = "Returns the project list." }
+when_to_use = { tr = "Hangi projelerin ekli olduğunu ya da bir projenin kimliğini öğrenmek için.", en = "To see which projects exist or to find a project's id." }
+keywords = { tr = "projeler liste klasörler depolar", en = "projects list folders repositories" }
+returns = { tr = "projects: project_id, name, path, is_git, added_at, last_opened listesi", en = "projects: list of project_id, name, path, is_git, added_at, last_opened" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Bütün projeler.", en = "All projects." }
+
+[[command]]
+id = "project.remove"
+title = { tr = "Projeyi listeden çıkar", en = "Remove a project" }
+summary = { tr = "Projeyi listeden çıkarır; klasöre ve dosyalara dokunmaz.", en = "Removes the project from the list; the folder and files are not touched." }
+when_to_use = { tr = "Kullanıcı bir projeyi listede görmek istemediğinde.", en = "When the user no longer wants a project in the list." }
+keywords = { tr = "çıkar kaldır sil listeden çıkar proje", en = "remove delete project from list" }
+returns = { tr = "project_id, removed, path (project.add ile geri eklemek için)", en = "project_id, removed, path (to add it back with project.add)" }
+settings = []
+permission = "write"
+undo = "project.add"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["project_id"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d" }
+note = { tr = "Projeyi listeden çıkar.", en = "Remove the project from the list." }
+
+[[command]]
+id = "project.open"
+title = { tr = "Projeyi aç", en = "Open a project" }
+summary = { tr = "Projeyi seçili yapar ve klasörünü, çalışma kopyalarını ve terminallerini birlikte verir.", en = "Makes the project current and returns its folder, worktrees and terminals together." }
+when_to_use = { tr = "Bir projede çalışmaya başlarken.", en = "When starting to work in a project." }
+keywords = { tr = "aç seç geç proje çalış", en = "open select switch project work" }
+returns = { tr = "project, worktrees, terminals", en = "project, worktrees, terminals" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["project_id"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d" }
+note = { tr = "Projeyi aç.", en = "Open the project." }
+
+[[command]]
+id = "worktree.create"
+title = { tr = "Çalışma kopyası aç", en = "Create a worktree" }
+summary = { tr = "Projenin git deposunda yeni dal ve ayrı klasörde çalışma kopyası açar; her iş kendi kopyasında yürür.", en = "Creates a new branch and a worktree folder in the project's git repository; each job runs in its own copy." }
+when_to_use = { tr = "Yeni bir işe ya da ajana ayrı çalışma alanı gerektiğinde.", en = "When a new job or agent needs its own working area." }
+keywords = { tr = "çalışma kopyası worktree dal branch yeni iş ayrı klasör", en = "worktree branch new job separate folder checkout" }
+returns = { tr = "worktree: path, branch, head, is_main", en = "worktree: path, branch, head, is_main" }
+settings = []
+permission = "write"
+undo = "worktree.remove"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["project_id", "branch"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[command.params.properties.branch]
+type = "string"
+description = { tr = "Yeni dalın adı (ör. is/yazi-boyutu).", en = "Name of the new branch (e.g. is/font-size)." }
+[command.params.properties.base]
+type = "string"
+description = { tr = "Dalın başlayacağı yer; verilmezse şu anki HEAD.", en = "Where the branch starts; defaults to the current HEAD." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Kopyanın klasörü; verilmezse projenin yanında `<proje>-worktrees/<dal>`.", en = "Folder of the copy; defaults to `<project>-worktrees/<branch>` next to the project." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d", branch = "is/deneme" }
+note = { tr = "is/deneme dalında çalışma kopyası aç.", en = "Create a worktree on branch is/deneme." }
+
+[[command]]
+id = "worktree.list"
+title = { tr = "Çalışma kopyalarını listele", en = "List worktrees" }
+summary = { tr = "Projenin çalışma kopyalarını klasör, dal ve son kayıtla verir.", en = "Returns the project's worktrees with folder, branch and head commit." }
+when_to_use = { tr = "Hangi işlerin hangi kopyada yürüdüğünü görmek için.", en = "To see which job runs in which copy." }
+keywords = { tr = "çalışma kopyaları worktree dallar liste", en = "worktrees branches list" }
+returns = { tr = "worktrees: path, branch, head, is_main listesi", en = "worktrees: list of path, branch, head, is_main" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["project_id"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d" }
+note = { tr = "Projenin çalışma kopyaları.", en = "The project's worktrees." }
+
+[[command]]
+id = "worktree.remove"
+title = { tr = "Çalışma kopyasını kaldır", en = "Remove a worktree" }
+summary = { tr = "Çalışma kopyasının klasörünü siler (git worktree remove); dal silinmez. Kaydedilmemiş değişiklik varsa force olmadan reddeder.", en = "Deletes the worktree folder (git worktree remove); the branch stays. Refuses without force when there are uncommitted changes." }
+when_to_use = { tr = "Biten işin kopyasını temizlemek için.", en = "To clean up the copy of a finished job." }
+keywords = { tr = "kaldır sil temizle çalışma kopyası worktree", en = "remove delete clean worktree" }
+returns = { tr = "path, removed", en = "path, removed" }
+settings = []
+permission = "destructive"
+undo = "irreversible"
+since = "0.1.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["project_id", "path"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Kaldırılacak kopyanın klasörü (worktree.list).", en = "Folder of the copy to remove (worktree.list)." }
+[command.params.properties.force]
+type = "boolean"
+description = { tr = "Kaydedilmemiş değişiklik olsa da kaldır.", en = "Remove even with uncommitted changes." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından çağrıda true olmalı; ajan çağırınca kullanıcıdan onay istenir.", en = "Must be true when a user door calls; when an agent calls, the user is asked." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d", path = "C:/kod/proje-worktrees/is-deneme", confirm = true }
+note = { tr = "Çalışma kopyasını kaldır.", en = "Remove the worktree." }
+
+[[command]]
+id = "worktree.status"
+title = { tr = "Çalışma kopyasının durumu", en = "Worktree status" }
+summary = { tr = "Bir kopyanın dalını, değişen dosyalarını ve ana dala göre önde ya da geride olduğunu verir; yalnız istenince koşar.", en = "Returns a copy's branch, changed files and how far it is ahead or behind its upstream; runs only when asked." }
+when_to_use = { tr = "Bir işte neyin değiştiğini görmek için.", en = "To see what changed in a job." }
+keywords = { tr = "durum değişiklik fark git status dosyalar", en = "status changes diff git status files" }
+returns = { tr = "path, branch, changed_files (path, status listesi), ahead, behind, summary", en = "path, branch, changed_files (list of path, status), ahead, behind, summary" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.1.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["project_id"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Kopyanın klasörü; verilmezse projenin ana klasörü.", en = "Folder of the copy; defaults to the project's main folder." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d" }
+note = { tr = "Ana klasörün durumu.", en = "Status of the main folder." }
+
+[[command]]
+id = "project.root"
+title = { tr = "Ana proje kökünü bul", en = "Find the main project root" }
+summary = { tr = "Verilen klasörden yukarı çıkarak git deposunun kökünü bulur; klasör bir çalışma kopyasındaysa ana projenin kökünü verir. Git süreci açmaz, yalnız .git dosyalarını okur.", en = "Walks up from a folder to the git repository root; when the folder is in a worktree it returns the main project's root. Starts no git process; reads only .git files." }
+when_to_use = { tr = "Çalışma kopyasında çalışan bir araç ana projenin dosyalarını (hafıza, DURUM, ISTEK) bulmak istediğinde. Komut satırı ve ajan kapısı path girdisini verilmezse kendi çalışma klasöründen doldurur.", en = "When a tool working in a worktree needs the main project's files (memory, status, request records). The command line and the agent door fill path from their own working folder when it is missing." }
+keywords = { tr = "kök ana proje çalışma kopyası worktree kopya klasör ana klasör depo kökü", en = "root main project worktree copy folder repository root toplevel" }
+returns = { tr = "path, root (ana projenin kökü; git dışında null), worktree_root (klasörü içeren çalışma kopyasının kökü), is_worktree (bağlı çalışma kopyası mı), project_id (kök Orkestra projesiyse)", en = "path, root (main project root; null outside git), worktree_root (root of the worktree that holds the folder), is_worktree (linked worktree or not), project_id (when the root is an Orkestra project)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.2.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["path"]
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Başlangıç klasörü ya da dosyası (tam yol).", en = "Start folder or file (full path)." }
+[[command.examples]]
+params = { path = "C:/Projeler/uygulama-kopya" }
+note = { tr = "Çalışma kopyasından ana proje klasörünü bul.", en = "Find the main project folder from a worktree." }
+
+[[command]]
+id = "worktree.diff"
+title = { tr = "Çalışma kopyasının farkı", en = "Worktree diff" }
+summary = { tr = "Bir kopyadaki değişen dosyaları eklenen ve silinen satır sayılarıyla verir; dosya verilirse o dosyanın farkını da verir. Hiçbir şeyi değiştirmez.", en = "Returns the changed files of a copy with added and removed line counts; with a file it also returns that file's diff. Changes nothing." }
+when_to_use = { tr = "Bir işte neyin değiştiğini satır satır görmek için (fark ekranı). Taban dal verilirse kopyanın o daldan ayrıldığı noktaya göre karşılaştırır.", en = "To see line by line what changed in a job (diff view). With a base branch it compares against the point where the copy left that branch." }
+keywords = { tr = "fark diff değişiklik satır eklenen silinen dosya karşılaştır inceleme", en = "diff changes lines added removed file compare review" }
+returns = { tr = "path, base, files (path, status, added, removed, binary listesi), added, removed (toplam), patch (dosya verildiyse fark metni), truncated (fark kesildiyse true)", en = "path, base, files (list of path, status, added, removed, binary), added, removed (totals), patch (diff text when a file was given), truncated (true when the diff was cut)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.2.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["project_id"]
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği.", en = "Project id." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Kopyanın klasörü; verilmezse projenin ana klasörü.", en = "Folder of the copy; defaults to the project's main folder." }
+[command.params.properties.file]
+type = "string"
+description = { tr = "Farkı istenen dosya (kopyaya göre yol, files listesindeki gibi).", en = "File whose diff is wanted (path relative to the copy, as in files)." }
+[command.params.properties.base]
+type = "string"
+description = { tr = "Taban dal ya da kayıt (ör. main); verilmezse son kayda (HEAD) göre.", en = "Base branch or commit (e.g. main); defaults to the last commit (HEAD)." }
+[command.params.properties.max_bytes]
+type = "integer"
+minimum = 1024
+maximum = 4194304
+description = { tr = "Fark metninin en çok bayt sayısı (varsayılan 262144); aşan kısım kesilir.", en = "Maximum bytes of diff text (default 262144); the rest is cut." }
+[[command.examples]]
+params = { project_id = "p-1a2b3c4d", path = "C:/kod/proje-worktrees/is-deneme", file = "src/main.rs" }
+note = { tr = "Kopyadaki src/main.rs dosyasının farkı.", en = "Diff of src/main.rs in the copy." }

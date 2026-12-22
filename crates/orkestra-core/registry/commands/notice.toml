@@ -1,0 +1,61 @@
+# Komut defteri: haber kaydı (adım 3). Eşik, devir, başarısız devir ve donanım farkı durumları kullanıcıya haber kaydı olarak düşer.
+
+[[command]]
+id = "notice.list"
+title = { tr = "Haberleri listele", en = "List news records" }
+summary = { tr = "Çekirdeğin kullanıcıya bıraktığı haber kayıtlarını verir: eşik (bir programın kalan kullanım payı eşiğe indi), devir (bir yardımcı yedek hedefe devredildi), devir başarısız (yardımcı devredilemedi ve durduruldu) ve donanım farkı (ortak donanım bir programda eşit değil). Varsayılan olarak yalnız açık kayıtları verir.", en = "Returns the news records the core left for the user: threshold (a program's remaining usage fell to the threshold), handover (a helper was handed over to a backup target), handover failed (a helper could not be handed over and was stopped) and kit drift (the shared kit is not equal in a program). By default only open records." }
+when_to_use = { tr = "Kullanıcı ne olduğunu, limit bitti mi, hangi yardımcının devredildiğini ya da durduğunu sorduğunda; arayüzün haber satırı.", en = "When the user asks what happened, whether a limit ran out, which helper was handed over or stopped; the interface's news line." }
+keywords = { tr = "haber bildirim uyarı ne oldu limit bitti devredildi durduruldu eşik haberler kayıt", en = "news notice notification warning what happened limit reached handed over stopped threshold records" }
+returns = { tr = "notices: kayıt listesi (notice_id, kind: threshold, handover, handover_failed, kit_drift ya da revert (handover.revert = on_reset: eşik kalktı, yeni işler yeniden ana programda); program, account, title, body, data, created_at ve created_at_local, closed_at, closed_by); open: açık kayıt sayısı", en = "notices: list of records (notice_id, kind: threshold, handover, handover_failed, kit_drift or revert (handover.revert = on_reset: the threshold lifted, new work opens on the main program again); program, account, title, body, data, created_at and created_at_local, closed_at, closed_by); open: number of open records" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.4.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.include_closed]
+type = "boolean"
+description = { tr = "true ise kapatılmış kayıtlar da gelir.", en = "When true, closed records are included." }
+[command.params.properties.kind]
+type = "string"
+enum = ["threshold", "handover", "handover_failed", "kit_drift", "revert"]
+description = { tr = "Yalnız bu türdeki kayıtlar.", en = "Only records of this kind." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 1000
+description = { tr = "En çok kaç kayıt (varsayılan 100, yeniden eskiye).", en = "Maximum number of records (default 100, newest first)." }
+[[command.examples]]
+params = {}
+note = { tr = "Açık haberler.", en = "Open news records." }
+
+[[command]]
+id = "notice.close"
+title = { tr = "Haberi kapat", en = "Close a news record" }
+summary = { tr = "Bir haber kaydını ya da açık kayıtların hepsini kapatır (okundu sayar). Kayıt silinmez; notice.list include_closed ile görünür. Kapatmak çekirdeğin durumunu değiştirmez: eşik altındaki program eşiğin altında kalır.", en = "Closes one news record or every open record (marks it read). The record is not deleted; notice.list include_closed shows it. Closing does not change the core's state: a program below the threshold stays below it." }
+when_to_use = { tr = "Kullanıcı haberi okuduğunda ya da haber satırını temizlemek istediğinde.", en = "When the user read the record or wants to clear the news line." }
+keywords = { tr = "haberi kapat okundu temizle bildirimi kapat uyarıyı kapat", en = "close news mark read clear notification dismiss warning" }
+returns = { tr = "closed: kapatılan kayıt sayısı; notice_ids", en = "closed: number of records closed; notice_ids" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.4.0"
+transport = "any"
+remote_scope = "onayla"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.notice_id]
+type = "string"
+description = { tr = "Kapatılacak kayıt (notice.list).", en = "Record to close (notice.list)." }
+[command.params.properties.all]
+type = "boolean"
+description = { tr = "true ise açık kayıtların hepsi kapanır.", en = "When true, every open record is closed." }
+[[command.examples]]
+params = { all = true }
+note = { tr = "Bütün açık haberleri kapat.", en = "Close every open record." }

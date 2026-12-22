@@ -1,0 +1,117 @@
+# Komut defteri: ajanın görev listesi (INT-008, üçüncü yapım işi, karar 9). Özellik `agent_tools`; kapalıyken her komut
+# feature_off döner ve MCP araç listesinde `task_*` araçları görünmez. Liste oturuma (terminal) bağlıdır; ajan ağacında düğümün altında
+# "biten/toplam" ve süren görevin metni görünür (telefonda aynı). Oturum kapanınca liste geçmişe kalır (`task.keep_closed`).
+# Ajanın kendi listesini yazması sorulmaz (işin kendi kaydıdır); kullanıcı başka oturumun listesini `terminal_id` ile yazabilir.
+
+[[command]]
+id = "task.list"
+title = { tr = "Görev listesini oku", en = "Read the task list" }
+summary = { tr = "Bir oturumun (terminalin) görev listesini verir: öğe kimliği, metin, durum (`bekliyor`, `suruyor`, `bitti`) ve biten/toplam sayısı. Oturum kapanmışsa ve `task.keep_closed` açıksa geçmişe kalan liste `closed: true` ile döner. `terminal_id` verilmezse çağıran oturumun listesi okunur; çağıran bir oturum değilse (kullanıcı) bütün oturumların listeleri `lists` içinde terminal sırasıyla gelir.", en = "Returns a session's (terminal's) task list: item id, text, state (`bekliyor`, `suruyor`, `bitti`) and the done/total count. When the session has closed and `task.keep_closed` is on, the list kept in history returns with `closed: true`. Without `terminal_id` the calling session's list is read; when the caller is not a session (the user) the lists of all sessions come in `lists`, in terminal order." }
+when_to_use = { tr = "Ajan kendi listesini ya da kullanıcı bir oturumun ne yaptığını görmek istediğinde.", en = "When an agent reads its own list or the user wants to see what a session is doing." }
+keywords = { tr = "görev listesi yapılacaklar todo ilerleme biten toplam oturum", en = "task list todo progress done total session" }
+returns = { tr = "terminal_id, items (id, text, status), done, total, current (süren görevin metni), closed; oturumsuz çağrıda count ve lists (her biri aynı alanlarla)", en = "terminal_id, items (id, text, status), done, total, current (text of the running task), closed; without a session count and lists (each with the same fields)" }
+settings = ["task.keep_closed"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Okunacak oturum (terminal). Boşsa çağıran oturum; çağıran oturum değilse bütün oturumlar.", en = "The session (terminal) to read. Empty means the calling session; all sessions when the caller is not a session." }
+[[command.examples]]
+params = {  }
+note = { tr = "Kendi listem.", en = "My own list." }
+
+[[command]]
+id = "task.set"
+title = { tr = "Görev listesini yaz", en = "Write the task list" }
+summary = { tr = "Oturumun görev listesinin TAMAMINI yazar (eski liste atılır). Öğe: `id` (boşsa sıra numarası), `text`, `status` (`bekliyor`, `suruyor`, `bitti`; varsayılan `bekliyor`). Aynı anda en çok bir öğe `suruyor` olur; birden çoğu verilirse ilki kalır, ötekiler `bekliyor` yazılır ve cevapta `warnings` söyler. Ağaçta düğümün altında biten/toplam ve süren görev görünür.", en = "Writes the WHOLE task list of the session (the old list is dropped). Item: `id` (the position when empty), `text`, `status` (`bekliyor`, `suruyor`, `bitti`; default `bekliyor`). At most one item is `suruyor` at a time; when several are given the first stays, the others become `bekliyor` and the answer says so in `warnings`. The tree shows done/total and the running task under the node." }
+when_to_use = { tr = "Ajan çok adımlı işe başlarken planını yazmak ya da listeyi baştan düzenlemek için.", en = "When an agent starts a multi-step job to write its plan or to rewrite the list from scratch." }
+keywords = { tr = "görev listesi yaz plan yapılacaklar todo adımlar ilerleme", en = "task list write plan todo steps progress" }
+returns = { tr = "terminal_id, items, done, total, current, warnings", en = "terminal_id, items, done, total, current, warnings" }
+settings = ["task.keep_closed"]
+permission = "write"
+undo = "task.clear"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["items"]
+[command.params.properties.items]
+type = "array"
+description = { tr = "Tam liste (en çok 100 öğe). Her öğe: id, text, status.", en = "The full list (100 items at most). Each item: id, text, status." }
+[command.params.properties.items.items]
+type = "object"
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Yazılacak oturum (terminal). Ajan kendi oturumundan çağırınca boş; ajan başka oturumun listesini yazamaz.", en = "The session (terminal) to write. Empty when an agent calls from its own session; an agent cannot write another session's list." }
+[[command.examples]]
+params = { items = [{ text = "Hataları oku", status = "bitti" }, { text = "Düzeltmeyi yaz", status = "suruyor" }, { text = "Sınamayı koş" }] }
+note = { tr = "Üç adımlı plan.", en = "A three step plan." }
+
+[[command]]
+id = "task.update"
+title = { tr = "Görevi güncelle", en = "Update a task" }
+summary = { tr = "Listedeki tek öğenin durumunu ya da metnini değiştirir; öbür öğelere dokunmaz. `status` `suruyor` yapılırsa o an süren öğe `bekliyor` olur (aynı anda tek süren). Öğe yoksa `not_found` döner.", en = "Changes the state or the text of one item in the list; the other items are untouched. When `status` becomes `suruyor` the item that was running becomes `bekliyor` (one running at a time). An unknown item gives `not_found`." }
+when_to_use = { tr = "Ajan bir adımı bitirdiğinde ya da yeni adıma geçtiğinde.", en = "When an agent finishes a step or moves to the next one." }
+keywords = { tr = "görev güncelle bitti sürüyor durum adım", en = "task update done running state step" }
+returns = { tr = "terminal_id, item (güncel öğe), done, total, current", en = "terminal_id, item (the updated item), done, total, current" }
+settings = []
+permission = "write"
+undo = "task.update"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["id"]
+[command.params.properties.id]
+type = "string"
+description = { tr = "Öğenin kimliği (task.list'teki).", en = "The item id (from task.list)." }
+[command.params.properties.status]
+type = "string"
+enum = ["bekliyor", "suruyor", "bitti"]
+description = { tr = "Yeni durum.", en = "The new state." }
+[command.params.properties.text]
+type = "string"
+description = { tr = "Yeni metin.", en = "The new text." }
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Oturum (terminal). Boşsa çağıran oturum.", en = "The session (terminal). Empty means the calling session." }
+[[command.examples]]
+params = { id = "2", status = "bitti" }
+note = { tr = "İkinci adımı bitir.", en = "Finish the second step." }
+
+[[command]]
+id = "task.clear"
+title = { tr = "Görev listesini boşalt", en = "Clear the task list" }
+summary = { tr = "Oturumun görev listesini boşaltır. Boşaltılan liste geçmişe yazılmaz (yalnız kapanan oturumun listesi geçmişe kalır). Ağaçta görev satırı kalkar.", en = "Empties the session's task list. The emptied list is not written to history (only a closed session's list stays in history). The task line leaves the tree." }
+when_to_use = { tr = "Ajan işi bitirdiğinde ya da kullanıcı bir oturumun listesini temizlemek istediğinde.", en = "When an agent finishes the job or the user wants to clear a session's list." }
+keywords = { tr = "görev listesi temizle boşalt sil plan sıfırla", en = "task list clear empty reset plan" }
+returns = { tr = "terminal_id, cleared (silinen öğe sayısı)", en = "terminal_id, cleared (number of items removed)" }
+settings = []
+permission = "write"
+undo = "task.set"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Oturum (terminal). Boşsa çağıran oturum.", en = "The session (terminal). Empty means the calling session." }
+[[command.examples]]
+params = {  }
+note = { tr = "Kendi listemi boşalt.", en = "Clear my own list." }

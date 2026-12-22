@@ -1,0 +1,315 @@
+# Görsel ve PDF model kataloğu (adım 6, MIMARI §16.2). VERİDİR: çekirdek bu dosyayı derlemeye gömer
+# (`orkestra_core::registry::IMAGE_MODELS`); veri klasöründe `media/image-models.toml` varsa onun yerine o okunur.
+#
+# Kaynak: iç araştırma notu (yardımcı oturum okudu, 20.12.2026). `source` alanı
+# notun bölüm numarasıdır. Notta olmayan değer BOŞ bırakıldı, uydurulmadı; boş bırakılan alanın adı `unverified`
+# listesindedir.
+#
+# Alanlar (satır = bir model ya da kitaplık):
+# - id, title, kind (`edit` cümleyle düzenleme, `generate` üretim, `ocr` yazı bulma, `inpaint` silme,
+#   `pdfium` PDF kitaplığı, `onnxruntime` ONNX çalışma zamanı), repo (ana depo), license, license_warning
+#   (ticari olmayan ya da kısıtlı lisans: seçimi kullanıcı yapar), steps (yayımlanan adım sayısı; 0 = yazılı değil),
+#   source, unverified, note.
+# - args: bu modelin motor komut satırına eklenen bayrakları (isteğe bağlı).
+# - [[model.files]]: role (body, text_encoder, vision_encoder, vae, model, library ...), repo (dosya başka depodaysa),
+#   quant, name (depodaki dosya yolu), bytes, sha256, url.
+# - url yalnız notta geçen depo ve dosya adından türetildi: Hugging Face `https://huggingface.co/<depo>/resolve/main/<dosya>`,
+#   GitHub sürüm dosyası `https://github.com/<depo>/releases/download/<etiket>/<dosya>`. Dosya adı notta yoksa
+#   `name` ve `url` boştur (notta yalnız depo, nicemleme ve bayt var): böyle dosya katalogdan indirilemez,
+#   `image.models.pull` `file_unknown` verir.
+# - 21.12.2026: dosya adı, bayt ve sha256 değerleri kanit/katalog-degerleri-2026-12-20.md ve kanit/medya-vision.md
+#   tablolarından birebir yazıldı. Kural: adı dolu her dosyanın baytı ve 64 haneli özeti vardır; özeti
+#   okunmamış dosyanın adı boştur ve model katalogdan indirilemez (`file_unknown`).
+# - Katalog "en iyi" işareti taşımaz (MIMARI §16.2: ölçümden önce konmaz). AGPL ya da GPL lisanslı satır yoktur
+#   (sınama `crates/orkestra-daemon/tests/media.rs`).
+# - Not: brif satır başına tek `url` diyordu; birden çok dosyalı modelde adres dosya başınadır (`files[].url`), ve
+#   yan dosyalar başka depolarda durduğu için dosya başına `repo` vardır.
+
+hf_base = "https://huggingface.co"
+
+# ---------------------------------------------------------------- cümleyle düzenleme (edit)
+
+[[model]]
+id = "qwen-image-edit-2511-q4km"
+title = "Qwen-Image-Edit-2511 Q4_K_M"
+kind = "edit"
+repo = "unsloth/Qwen-Image-Edit-2511-GGUF"
+license = "Apache-2.0"
+license_warning = false
+# Kartta 40 adım (num_inference_steps); sd.cpp belgesinde adım yazılı değil (gorsel-not 2.1).
+steps = 40
+# sd.cpp belgesi (gorsel-not 2.1): 2511 için zorunlu model bayrağı.
+args = ["--model-args", "qwen_image_zero_cond_t=true"]
+source = "gorsel-not.md 2.1; dosya adı, bayt, özet: kanit/katalog-degerleri-2026-12-20.md"
+unverified = []
+note = "Gövde ve yazı kodlayıcı birlikte 16 GB karta sığmaz: kodlayıcı işlemci belleğinde tutulur (--offload-to-cpu). 2511 için --model-args qwen_image_zero_cond_t=true zorunlu (sd.cpp belgesi)."
+
+[[model.files]]
+role = "body"
+quant = "Q4_K_M"
+name = "qwen-image-edit-2511-Q4_K_M.gguf"
+bytes = 12842830432
+sha256 = "07951f61941a81e236cbd4a9b6f250d49626b3ba518f260135bf2e01a87cf1c8"
+url = "https://huggingface.co/unsloth/Qwen-Image-Edit-2511-GGUF/resolve/main/qwen-image-edit-2511-Q4_K_M.gguf"
+
+[[model.files]]
+role = "text_encoder"
+repo = "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF"
+quant = "Q4_K_M"
+name = "Qwen2.5-VL-7B-Instruct.Q4_K_M.gguf"
+bytes = 4683072512
+sha256 = "0f00a930ba3108b6861ddadf74d8ebbd82e257c63eba728e62c3e8970f5eed94"
+url = "https://huggingface.co/mradermacher/Qwen2.5-VL-7B-Instruct-GGUF/resolve/main/Qwen2.5-VL-7B-Instruct.Q4_K_M.gguf"
+
+[[model.files]]
+role = "vision_encoder"
+repo = "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF"
+quant = "Q8_0"
+name = "Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf"
+bytes = 853119712
+sha256 = "2185ca0adf339f96845318c7b666f5d242f86bbace5657a89cb834785d0cea57"
+url = "https://huggingface.co/mradermacher/Qwen2.5-VL-7B-Instruct-GGUF/resolve/main/Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf"
+
+[[model.files]]
+role = "vae"
+repo = "Comfy-Org/Qwen-Image_ComfyUI"
+quant = ""
+name = "split_files/vae/qwen_image_vae.safetensors"
+bytes = 253806246
+sha256 = "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+url = "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors"
+
+[[model]]
+id = "flux2-klein-4b-q4"
+title = "FLUX.2 [klein] 4B Q4_0"
+kind = "edit"
+repo = "leejet/FLUX.2-klein-4B-GGUF"
+license = "Apache-2.0"
+license_warning = false
+# Damıtılmış klein 4 adım (kart ve sd.cpp belgesi, gorsel-not 2.3).
+steps = 4
+source = "gorsel-not.md 2.3; dosya adı, bayt, özet: kanit/katalog-degerleri-2026-12-20.md"
+unverified = ["files.vae"]
+note = "Kart: yazı çıktısı bozulabilir. VAE dosyası kaynak tabloda yok: model tamamlanmadan indirilemez."
+
+[[model.files]]
+role = "body"
+quant = "Q4_0"
+name = "flux-2-klein-4b-Q4_0.gguf"
+bytes = 2460378560
+sha256 = "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"
+url = "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf"
+
+[[model.files]]
+role = "text_encoder"
+repo = "unsloth/Qwen3-4B-GGUF"
+quant = "Q4_K_M"
+name = "Qwen3-4B-Q4_K_M.gguf"
+bytes = 2497281312
+sha256 = "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+url = "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf"
+
+[[model.files]]
+role = "vae"
+repo = ""
+quant = ""
+# boş: kaynak tabloda bu modelin VAE dosyası yok; bu satır boşken model indirilemez
+name = ""
+bytes = 0
+sha256 = ""
+url = ""
+
+[[model]]
+id = "longcat-image-edit-q8"
+title = "LongCat-Image-Edit Q8_0"
+kind = "edit"
+repo = "vantagewithai/LongCat-Image-Edit-GGUF"
+license = "Apache-2.0"
+license_warning = false
+# Düzenleme modeli için adım sayısı sd.cpp belgesinde yok; kart örnek kodunda 50 (gorsel-not 2.4).
+steps = 50
+source = "gorsel-not.md 2.4"
+unverified = ["files.body.name", "files.text_encoder", "files.vae", "sha256"]
+note = "Yazı kodlayıcı Qwen2.5-VL 7B (ve görüntü kodlayıcı) ile FLUX ae.safetensors ister; ae.safetensors boyutu notta okunmadı. Hedef yazı tırnak içine alınmalı (kart)."
+
+[[model.files]]
+role = "body"
+quant = "Q8_0"
+# boş: dosya adı notta yok
+name = ""
+bytes = 6725439840
+sha256 = ""
+url = ""
+
+# ---------------------------------------------------------------- ticari olmayan lisans (uyarılı)
+
+[[model]]
+id = "flux1-kontext-dev-q4km"
+title = "FLUX.1 Kontext [dev] Q4_K_M"
+kind = "edit"
+repo = "QuantStack/FLUX.1-Kontext-dev-GGUF"
+license = "FLUX.1 [dev] Non-Commercial License"
+license_warning = true
+# Kartta adım yazılı değil (gorsel-not 2.2).
+steps = 0
+source = "gorsel-not.md 2.2"
+unverified = ["files.body.name", "files.clip_l", "files.t5xxl", "files.vae", "steps", "sha256"]
+note = "Ticari olmayan lisans; kart üretilen çıktının ticari kullanılabileceğini yazıyor. VAE (FLUX.1-dev ae.safetensors) boyutu notta okunmadı. Yazı kodlayıcıların notta yazılı adları: comfyanonymous/flux_text_encoders içinde clip_l.safetensors ve t5xxl_fp8_e4m3fn.safetensors; özetleri okunmadığı için dosya adı alanı boştur."
+
+[[model.files]]
+role = "body"
+quant = "Q4_K_M"
+# boş: dosya adı notta yok
+name = ""
+bytes = 6931817760
+sha256 = ""
+url = ""
+
+[[model.files]]
+role = "clip_l"
+repo = "comfyanonymous/flux_text_encoders"
+quant = ""
+# boş: özet kaynak tabloda yok (ad note alanında)
+name = ""
+bytes = 246144152
+sha256 = ""
+url = ""
+
+[[model.files]]
+role = "t5xxl"
+repo = "comfyanonymous/flux_text_encoders"
+quant = "fp8_e4m3fn"
+# boş: özet kaynak tabloda yok (ad note alanında)
+name = ""
+bytes = 4893934904
+sha256 = ""
+url = ""
+
+[[model]]
+id = "flux2-klein-9b-q4"
+title = "FLUX.2 [klein] 9B Q4_0"
+kind = "edit"
+repo = "leejet/FLUX.2-klein-9B-GGUF"
+license = "FLUX Non-Commercial License"
+license_warning = true
+steps = 4
+source = "gorsel-not.md 2.3"
+unverified = ["files.body.name", "files.text_encoder.name", "files.vae", "sha256"]
+note = "Ticari olmayan lisans. Yazı kodlayıcı Qwen3 8B. VAE boyutu notta okunmadı."
+
+[[model.files]]
+role = "body"
+quant = "Q4_0"
+# boş: dosya adı notta yok
+name = ""
+bytes = 5616208032
+sha256 = ""
+url = ""
+
+[[model.files]]
+role = "text_encoder"
+repo = "unsloth/Qwen3-8B-GGUF"
+quant = "Q4_K_M"
+# boş: dosya adı notta yok
+name = ""
+bytes = 5027784512
+sha256 = ""
+url = ""
+
+# ---------------------------------------------------------------- yazıyı bul (ocr)
+
+[[model]]
+id = "pp-ocrv5-latin"
+title = "PaddleOCR PP-OCRv5 (latin, ONNX)"
+kind = "ocr"
+repo = "snowfluke/ppu-paddle-ocr-models"
+license = "Apache-2.0"
+license_warning = false
+steps = 0
+source = "gorsel-not.md 3.1; dosya adı, bayt, özet: kanit/medya-vision.md"
+unverified = []
+note = "Dosyalar Orkestra indiricisiyle indirildi, özet tuttu (kanit/medya-vision.md). Türkçe okuma ölçümü aynı dosyada."
+
+[[model.files]]
+role = "det"
+quant = "mobile"
+name = "detection/PP-OCRv5_mobile_det_infer.onnx"
+bytes = 4748769
+sha256 = "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924"
+url = "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/detection/PP-OCRv5_mobile_det_infer.onnx"
+
+[[model.files]]
+role = "rec"
+quant = "latin mobile"
+name = "recognition/multi/latin/v5/latin_PP-OCRv5_mobile_rec_infer.onnx"
+bytes = 8066518
+sha256 = "497dbed20b7fd86334c9deb5082c2958982a316bb16e3589ebc6502cd85cae79"
+url = "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/multi/latin/v5/latin_PP-OCRv5_mobile_rec_infer.onnx"
+
+[[model.files]]
+role = "dict"
+quant = ""
+name = "recognition/multi/latin/v5/ppocrv5_latin_dict.txt"
+bytes = 2617
+sha256 = "7274e68c7675355e45dd75c360c83faa0d0624de33a704c799a7da8897662201"
+url = "https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/recognition/multi/latin/v5/ppocrv5_latin_dict.txt"
+
+# ---------------------------------------------------------------- zemini sil (inpaint)
+
+[[model]]
+id = "lama-onnx"
+title = "LaMa (ONNX)"
+kind = "inpaint"
+repo = "Carve/LaMa-ONNX"
+license = "Apache-2.0"
+license_warning = false
+steps = 0
+source = "gorsel-not.md 3.2; özet: kanit/katalog-degerleri-2026-12-20.md"
+unverified = []
+note = "Girdi 512x512 sabit: bölge karo karo işlenir. Kart maske biçimini yazmıyor."
+
+[[model.files]]
+role = "model"
+quant = ""
+name = "lama.onnx"
+bytes = 207479252
+sha256 = "351e481e287f345b7fbfd026068cfb9ec0c7f24b440e6501458ebe54a833d1a1"
+url = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama.onnx"
+
+# ---------------------------------------------------------------- kitaplıklar
+
+[[model]]
+id = "pdfium-win-x64"
+title = "Pdfium (bblanchon/pdfium-binaries chromium/8206)"
+kind = "pdfium"
+repo = "bblanchon/pdfium-binaries"
+license = "MIT"
+license_warning = false
+steps = 0
+source = "gorsel-not.md 5"
+# Etiket `chromium/8206` eğik çizgi taşır; adreste `%2F` ile yazıldı (20.12.2026 orkestra-fetch ile indirildi, çalıştı). Pdfium'un kendi lisansı notta okunmadı.
+# sha256 kaynağı: GitHub sürüm API `digest` alanı (api.github.com/repos/bblanchon/pdfium-binaries/releases/tags/chromium%2F8206,
+# 20.12.2026 okundu; kanit/medya-pdf.md). İndirilen dosyanın özeti aynı çıktı.
+unverified = ["pdfium_license"]
+note = "Paket .tgz: indirici yalnız zip açar; açma adımı açık iş. Lisans alanı depo lisansıdır (Benoit Blanchon)."
+
+[[model.files]]
+role = "library"
+quant = ""
+name = "pdfium-win-x64.tgz"
+bytes = 4136978
+sha256 = "6b24b1d1247e2471ef90042546ec8500bffc3d6948b03c367bc148e87dd45489"
+url = "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8206/pdfium-win-x64.tgz"
+
+[[model]]
+id = "onnxruntime-win-x64"
+title = "ONNX Runtime (ort load-dynamic için)"
+kind = "onnxruntime"
+# boş: indirme deposu ve dosyası notta yok (not yalnız ort 2.0.0-rc.15 = ONNX Runtime 1.31 sarmalayıcısı diyor, gorsel-not 3.4)
+repo = ""
+license = ""
+license_warning = false
+steps = 0
+source = "gorsel-not.md 3.4"
+unverified = ["repo", "license", "files", "url", "sha256"]
+note = "Boş: LaMa modelini açtığı ölçülmüş indirilebilir bir sürüm yok (1.32.0 açmadı). Ürün media.onnxruntime_path, ORKESTRA_ONNXRUNTIME, bu klasör ve sonra Windows'un kendi System32/onnxruntime.dll kopyasını sırayla dener."

@@ -1,0 +1,28 @@
+[package]
+name = "orkestra-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Orkestra masaüstü penceresi (Tauri 2): çekirdeği bulur ya da başlatır, arayüzü gösterir."
+
+[[bin]]
+name = "orkestra-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+# Tauri 2.x'te kalır; crates.io'daki 3.0 öncü sürümü kullanılmaz.
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-single-instance = "2.5.5"
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[features]
+# Tauri komut satırı aracı olmadan `cargo build` ile yapılan pencere de gömülü sayfayla
+# (geliştirme sunucusu aramadan) çalışsın diye varsayılan açıktır.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

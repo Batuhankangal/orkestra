@@ -1,0 +1,31 @@
+[package]
+name = "orkestra-browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Orkestra'nın tarayıcı kolu (MIMARI §16.1b): kurulu Chromium tabanlı tarayıcıyı CDP ile sürer.
+[lib]
+name = "orkestra_browser"
+path = "src/lib.rs"
+
+[[bin]]
+name = "orkestra-browser"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# Bağımlılık nedenleri:
+#  - tungstenite (0.29, yalnız `handshake`): CDP yerel WebSocket'i; orkestra-cli ile aynı sürüm. Senkron, tokio yok.
+#  - ureq: yalnız `kullanici` kipinde 9222 portundaki `/json/version` için (düz HTTP, TLS yok).
+#  - base64: CDP'nin döndürdüğü PNG ve PDF verisini çözmek için.
+#  - windows (hands ile aynı sürüm, yalnız iş nesnesi): program kendini ve tarayıcıyı bir iş nesnesine koyar;
+#    program çökse bile tarayıcı süreç ağacı kalmaz.
+tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+ureq = { workspace = true }
+base64 = "0.22.1"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62.2"
+features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"]

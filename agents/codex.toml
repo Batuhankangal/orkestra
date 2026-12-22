@@ -1,0 +1,30 @@
+# codex bu bilgisayarda kurulu değil (19.12.2026, `which codex` boş); bayraklar `codex --help` ile doğrulanmadı.
+# Codex komut satırı ajan tanımı (veri dosyası). Bayraklar bu bilgisayarda denenmedi; ilk kullanımda `codex --help` ile doğrulanır.
+# Kaynak: program-ozellik-not.md bölüm 2, bölüm 4 "Codex açılışı", O30 ve O31 (19.12.2026). Resmî belge:
+# https://learn.chatgpt.com/docs/codex/cli.md (developers.openai.com/codex/... adresinden 308 ile yönlenir).
+name = "codex"
+title = "Codex CLI"
+program = "codex"
+install_url = "https://learn.chatgpt.com/docs/codex/cli.md"
+# Resmî paket yöneticisi komutu (github.com/openai/codex README; Node.js ister, okundu 22.12.2026). İlk açılış kartı bunu gösterir ve tek tıkla çalıştırır.
+install_command = "npm install -g @openai/codex"
+version_args = ["--version"]
+args = []
+model_arg = "--model"
+# Sürdürme: Codex'te sürdürme bayrak değil alt komuttur (`codex resume`, belge cli.md). Çekirdek bu alanı kullanır.
+resume_command = ["resume", "{session}"]
+# Belgede okunan ama bu ajan tanımında alanı bulunmayan bayraklar (cli.md ve config-reference.md): `--image`, `--search`,
+# `--profile`; alt komutlar `codex exec`, `codex review`, `codex mcp`. Bunlar args içine yazılmadı: Orkestra açılışta eklemez.
+# doğrulanmadı: kartta bildirilmiyor — efor bayrağı (effort_arg).
+# doğrulanmadı: kartta bildirilmiyor — oturum kimliği bayrağı (session_id_arg).
+# doğrulanmadı: kartta bildirilmiyor — Orkestra MCP bağlantısı (mcp_config_arg).
+# doğrulanmadı: kartta bildirilmiyor — alt ajan bildirimi kancası (child_hooks_arg).
+# doğrulanmadı: kartta bildirilmiyor — yardımcı oturum ([helper]) ve üye oturum ([member]) bölümleri.
+# doğrulanmadı: kartta bildirilmiyor — programın kendi soru ve görev aracı (own_ask_tool, own_task_tool; INT-008 agent_tools). Alan yok: Orkestra'nın ask_* ve task_* araçları yardım metninde "programın kendi aracı" diye bir ad söylemez.
+
+# INT-007 (MIMARI §5a, karar 9): izin bayrağı tanımsız. `program-ozellik-not.md` (X8, X9) Codex'in izin ayarlarını yalnız AYAR DOSYASI
+# anahtarları olarak veriyor: `approval_policy` (`on-request`, `never`, `granular`) ve `sandbox_mode` (`read-only`, `workspace-write`,
+# `danger-full-access`), kaynak https://learn.chatgpt.com/docs/config-file/config-reference.md. Komut satırı bayrağı olarak yazılı
+# bir izin bayrağı bulunamadı; hafızadan bayrak adı yazılmadı. Bu yüzden `[launch.permission_args]` boştur ve bu programda kontrol seviyesi
+# yalnız Orkestra'nın araç denetimi ve komutları için geçerlidir (`agent.programs`: "izin bayrağı tanımsız"). Doğrulanınca satırlar eklenir.
+[launch]

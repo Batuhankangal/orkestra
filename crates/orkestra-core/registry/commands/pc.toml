@@ -1,0 +1,1518 @@
+# Komut defteri: eller (INT-008, MIMARI §16.1). Özellik `hands`; kapalıyken her komut feature_off döner ve defterde görünmez.
+# Parçalar crates/orkestra-hands/registry-parts altındadır; bu dosya onların birleşimidir.
+
+[[command]]
+id = "pc.screens"
+title = { tr = "Ekranları listele", en = "List the screens" }
+summary = { tr = "Bağlı ekranları listeler. Her ekran için kimlik (`screen:0` birincil ekrandır, kalanlar soldan sağa, sonra yukarıdan aşağıya numaralanır), ad, sanal masaüstündeki sol üst konum ve boyut (fiziksel piksel), ölçek (1.0, 1.5, 2.0), dönüklük (0, 90, 180, 270) ve birincil olup olmadığı verilir. Bütün ekranları kapsayan sanal masaüstü sınırı da verilir. Birincil ekranın solunda ya da üstünde duran ekranın konumu negatif olur. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Lists the connected screens. For every screen it gives the id (`screen:0` is the primary screen, the rest are numbered left to right, then top to bottom), the name, the top-left position and size on the virtual desktop (physical pixels), the scale (1.0, 1.5, 2.0), the rotation (0, 90, 180, 270) and whether it is the primary screen. It also gives the bounds of the virtual desktop that covers all screens. A screen to the left of or above the primary screen has a negative position. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Kaç ekran olduğunu, ekranların nerede durduğunu ve ölçeğini öğrenmek için; `screen:N` kimliğini seçmeden önce çağır.", en = "To learn how many screens there are, where they are and their scale; call it before choosing a `screen:N` id." }
+keywords = { tr = "ekran monitör ekranlar çoklu ekran ölçek dpi dönüklük birincil sanal masaüstü bilgisayar kontrolü eller", en = "screens monitors multi monitor scale dpi rotation primary virtual desktop computer control hands" }
+returns = { tr = "screens (id, name, x, y, w, h, scale, rotation, primary), virtual (x, y, w, h: sanal masaüstü sınırı), count, text (tek satır özet).", en = "screens (id, name, x, y, w, h, scale, rotation, primary), virtual (x, y, w, h: bounds of the virtual desktop), count, text (one-line summary)." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "İki ekranlı bilgisayarda ekran listesi.", en = "The screen list of a two-screen computer." }
+
+[[command]]
+id = "pc.screenshot"
+title = { tr = "Ekran görüntüsü al", en = "Take a screenshot" }
+summary = { tr = "Ekranın görüntüsünü alır (varsayılan PNG; `format: jpeg` ile JPEG), dosyaya yazar ve dosya yolunu verir. Hedef bütün masaüstü, tek ekran (`screen:N`), tek pencere (`w:...`) ya da fiziksel bir bölgedir. Görüntünün uzun kenarı `long_edge` pikseline (varsayılan hands.image_long_edge) küçültülür; 0 küçültme yapmaz, görüntü büyütülmez. Cevaptaki `image.id` değeri sonraki tıklama komutlarına verilir; görüntü pikselleri fiziksel piksele otomatik çevrilir. Ekran, aynı biçim ve kalitedeki son görüntüden beri değişmediyse (`force` verilmemişse) dosya yazılmaz ve `{unchanged: true, image_id}` döner. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Takes a picture of the screen (PNG by default; JPEG with `format: jpeg`), writes it to a file and gives the file path. The target is the whole desktop, one screen (`screen:N`), one window (`w:...`) or a physical region. The long edge of the picture is reduced to `long_edge` pixels (default hands.image_long_edge); 0 does not reduce, a picture is never enlarged. The `image.id` in the answer is given to later click commands; picture pixels are converted to physical pixels automatically. When the screen has not changed since the last picture of the same format and quality (and `force` is not given), no file is written and `{unchanged: true, image_id}` is returned. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Ekranda ne olduğunu görmek için; bir tıklama ya da yazma işleminden sonra sonucu doğrulamak için; tıklamadan önce koordinat bulmak için.", en = "To see what is on the screen; to verify the result after a click or typing; to find coordinates before a click." }
+keywords = { tr = "ekran görüntüsü screenshot ekranı gör yakala pencere görüntüsü png bilgisayar kontrolü eller", en = "screenshot screen capture see window picture png computer control hands" }
+returns = { tr = "image (id, path, mime, width, height, bytes, target, physical {x, y, w, h}, scale {x, y}: görüntü boyutunun fiziksel boyuta oranı), unchanged (false), timing_ms (capture, digest, downscale, encode, write: aşama süreleri, ms), text (tek satır özet). Ekran değişmediyse: unchanged (true), image_id (önceki görüntü), text.", en = "image (id, path, mime, width, height, bytes, target, physical {x, y, w, h}, scale {x, y}: ratio of picture size to physical size), unchanged (false), timing_ms (capture, digest, downscale, encode, write: stage durations, ms), text (one-line summary). When the screen has not changed: unchanged (true), image_id (the previous picture), text." }
+settings = ["hands.image_long_edge", "hands.image_keep_s"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.target]
+type = "string"
+description = { tr = "Ne yakalanır: `desktop` (bütün sanal masaüstü, varsayılan), `screen:N` (tek ekran), `w:...` (pc.windows listesinden pencere kimliği) ya da `region` (fiziksel bölge; `region` alanı gerekir).", en = "What is captured: `desktop` (the whole virtual desktop, default), `screen:N` (one screen), `w:...` (a window id from the pc.windows list) or `region` (a physical region; the `region` field is required)." }
+[command.params.properties.region]
+type = "object"
+description = { tr = "Fiziksel sanal masaüstü bölgesi {x, y, w, h}. Verilirse hedef `region` olur.", en = "Physical virtual-desktop region {x, y, w, h}. When given, the target is `region`." }
+[command.params.properties.region.properties.x]
+type = "integer"
+description = { tr = "Sol kenar (fiziksel sanal masaüstü pikseli).", en = "Left edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.y]
+type = "integer"
+description = { tr = "Üst kenar (fiziksel sanal masaüstü pikseli).", en = "Top edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.w]
+type = "integer"
+description = { tr = "Genişlik (piksel).", en = "Width (pixels)." }
+[command.params.properties.region.properties.h]
+type = "integer"
+description = { tr = "Yükseklik (piksel).", en = "Height (pixels)." }
+[command.params.properties.long_edge]
+type = "integer"
+minimum = 0
+description = { tr = "Görüntünün uzun kenarı (piksel). 0 küçültme yapmaz. Varsayılan hands.image_long_edge ayarıdır.", en = "Long edge of the picture (pixels). 0 does not reduce. The default is the hands.image_long_edge setting." }
+[command.params.properties.format]
+type = "string"
+enum = ["png", "jpeg"]
+description = { tr = "Dosya biçimi: `png` (varsayılan, kayıpsız) ya da `jpeg` (kayıplı; çok daha küçük ve hızlı). Cevaptaki `image.mime` biçime göre `image/png` ya da `image/jpeg` olur, dosya uzantısı png ya da jpg.", en = "File format: `png` (default, lossless) or `jpeg` (lossy; much smaller and faster). `image.mime` in the answer is `image/png` or `image/jpeg` accordingly and the file extension is png or jpg." }
+[command.params.properties.quality]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "Yalnız `format: jpeg` ile: JPEG kalitesi (1-100). Varsayılan 80.", en = "Only with `format: jpeg`: JPEG quality (1-100). Default 80." }
+[command.params.properties.force]
+type = "boolean"
+description = { tr = "true ise ekran değişmemiş olsa da yeni görüntü yazılır.", en = "When true, a new picture is written even if the screen has not changed." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün masaüstü.", en = "The whole desktop." }
+[[command.examples]]
+params = { target = "screen:1" }
+note = { tr = "İkinci ekran.", en = "The second screen." }
+[[command.examples]]
+params = { target = "w:1001", force = true }
+note = { tr = "1001 numaralı pencere; ekran değişmemiş olsa da yeni görüntü.", en = "Window 1001; a new picture even if the screen has not changed." }
+
+[[command]]
+id = "pc.zoom"
+title = { tr = "Bölgeye yaklaş", en = "Zoom into a region" }
+summary = { tr = "Ekranın bir bölgesini YENİDEN, tam çözünürlükte yakalar; kaynak görüntüyü büyütmez. Bölge ya önceki görüntünün pikseliyle (`image`, x, y, w, h) ya da fiziksel pikselle (`region`) verilir. Yeni görüntü kendi kimliğini alır; sonraki tıklamalar bu kimliği verirse koordinatlar bu görüntüye göre çevrilir. Küçük yazıyı okumak için kullanılır. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Captures a region of the screen AGAIN at full resolution; it does not enlarge the source picture. The region is given either in pixels of an earlier picture (`image`, x, y, w, h) or in physical pixels (`region`). The new picture gets its own id; when later clicks give this id, coordinates are converted relative to this picture. Used to read small text. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Küçük yazıyı ya da ayrıntıyı okumak için; ekran görüntüsünde bir bölge belirsiz kaldığında.", en = "To read small text or detail; when a region of a screenshot is unclear." }
+keywords = { tr = "yakınlaştır zoom bölge ayrıntı küçük yazı büyüt ekran görüntüsü bilgisayar kontrolü eller", en = "zoom region detail small text enlarge screenshot computer control hands" }
+returns = { tr = "image (id, path, mime, width, height, bytes, target `region`, physical, scale), unchanged (false), from_image (bölgenin alındığı görüntü; fiziksel bölge verildiyse null), text.", en = "image (id, path, mime, width, height, bytes, target `region`, physical, scale), unchanged (false), from_image (the picture the region was taken from; null when a physical region was given), text." }
+settings = ["hands.image_long_edge", "hands.image_keep_s"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Bölgenin sol kenarı (görüntü pikseli).", en = "Left edge of the region (picture pixel)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Bölgenin üst kenarı (görüntü pikseli).", en = "Top edge of the region (picture pixel)." }
+[command.params.properties.w]
+type = "integer"
+minimum = 1
+description = { tr = "Bölgenin genişliği (görüntü pikseli).", en = "Width of the region (picture pixels)." }
+[command.params.properties.h]
+type = "integer"
+minimum = 1
+description = { tr = "Bölgenin yüksekliği (görüntü pikseli).", en = "Height of the region (picture pixels)." }
+[command.params.properties.region]
+type = "object"
+description = { tr = "Fiziksel sanal masaüstü bölgesi {x, y, w, h}. Verilirse x, y, w, h ve image kullanılmaz.", en = "Physical virtual-desktop region {x, y, w, h}. When given, x, y, w, h and image are not used." }
+[command.params.properties.region.properties.x]
+type = "integer"
+description = { tr = "Sol kenar (fiziksel sanal masaüstü pikseli).", en = "Left edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.y]
+type = "integer"
+description = { tr = "Üst kenar (fiziksel sanal masaüstü pikseli).", en = "Top edge (physical virtual-desktop pixel)." }
+[command.params.properties.region.properties.w]
+type = "integer"
+description = { tr = "Genişlik (piksel).", en = "Width (pixels)." }
+[command.params.properties.region.properties.h]
+type = "integer"
+description = { tr = "Yükseklik (piksel).", en = "Height (pixels)." }
+[command.params.properties.long_edge]
+type = "integer"
+minimum = 0
+description = { tr = "Yeni görüntünün uzun kenarı (piksel). 0 küçültme yapmaz.", en = "Long edge of the new picture (pixels). 0 does not reduce." }
+[[command.examples]]
+params = { x = 100, y = 50, w = 200, h = 100 }
+note = { tr = "Son görüntüdeki bir bölgeyi tam çözünürlükte yeniden al.", en = "Re-capture a region of the latest picture at full resolution." }
+[[command.examples]]
+params = { region = { x = 0, y = 0, w = 400, h = 300 } }
+note = { tr = "Fiziksel pikselle verilen bölge.", en = "A region given in physical pixels." }
+
+[[command]]
+id = "pc.cursor"
+title = { tr = "İmleç konumunu oku", en = "Read the cursor position" }
+summary = { tr = "Fare imlecinin yerini verir: fiziksel sanal masaüstü pikseli, imlecin bulunduğu ekran ve o ekrandaki piksel. Daha önce görüntü alındıysa imlecin o görüntüdeki pikselini de verir (imleç görüntünün dışındaysa null). Fare ve klavye kullanılmaz, ekran değişmez.", en = "Gives the place of the mouse cursor: the physical virtual-desktop pixel, the screen the cursor is on and the pixel on that screen. When a picture was taken earlier, it also gives the pixel of the cursor in that picture (null when the cursor is outside the picture). The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "İmlecin nerede olduğunu öğrenmek için; bir tıklamadan önce ya da sonra konumu doğrulamak için.", en = "To learn where the cursor is; to verify the position before or after a click." }
+keywords = { tr = "imleç fare konumu cursor pointer nerede bilgisayar kontrolü eller", en = "cursor mouse position pointer where computer control hands" }
+returns = { tr = "x, y (fiziksel), screen (`screen:N` ya da null), screen_x, screen_y, image_id, image_x, image_y (görüntü yoksa ya da imleç dışındaysa null), text.", en = "x, y (physical), screen (`screen:N` or null), screen_x, screen_y, image_id, image_x, image_y (null when there is no picture or the cursor is outside it), text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[[command.examples]]
+params = {}
+note = { tr = "İmleç nerede?", en = "Where is the cursor?" }
+
+[[command]]
+id = "pc.click"
+title = { tr = "Tıkla", en = "Click" }
+summary = { tr = "Fareyi verilen noktaya taşır ve tıklar. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Düğme sol, sağ ya da orta olur; `count` 1, 2 (çift tıklama) ya da 3 olur; `modifiers` tıklama süresince basılı tutulacak ctrl, shift, alt, win tuşlarını verir. Tıkladıktan sonra ekranın değişip değişmediğini pc.screenshot ile doğrula. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Moves the mouse to the given point and clicks. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. The button is left, right or middle; `count` is 1, 2 (double click) or 3; `modifiers` gives the ctrl, shift, alt, win keys held down during the click. After clicking, verify with pc.screenshot whether the screen changed. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Bir düğmeye, bağlantıya ya da alana tıklamak için; sağ tıklamayla menü açmak için; çift tıklamayla dosya açmak için.", en = "To click a button, link or field; to open a menu with a right click; to open a file with a double click." }
+keywords = { tr = "tıkla tıklama fare sol sağ çift tıklama düğme bilgisayar kontrolü eller", en = "click mouse left right double button computer control hands" }
+returns = { tr = "x, y (tıklanan fiziksel sanal masaüstü pikseli), button, count, text. Hata: no_image (görüntü yok), out_of_image (nokta görüntünün dışında), out_of_screen, elevated_window, user_has_control.", en = "x, y (the clicked physical virtual-desktop pixel), button, count, text. Errors: no_image (no picture), out_of_image (point outside the picture), out_of_screen, elevated_window, user_has_control." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["x", "y"]
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[command.params.properties.count]
+type = "integer"
+minimum = 1
+maximum = 3
+description = { tr = "Tıklama sayısı: 1, 2 ya da 3. Varsayılan 1.", en = "Number of clicks: 1, 2 or 3. Default 1." }
+[command.params.properties.modifiers]
+type = "array"
+items = { type = "string", enum = ["ctrl", "shift", "alt", "win"] }
+description = { tr = "Tıklama süresince basılı tutulacak tuşlar.", en = "Keys held down during the click." }
+[[command.examples]]
+params = { x = 640, y = 360 }
+note = { tr = "Son görüntüdeki (640, 360) pikseline sol tıklama.", en = "Left click at pixel (640, 360) of the latest picture." }
+[[command.examples]]
+params = { screen = "screen:1", x = 100, y = 50, button = "right" }
+note = { tr = "İkinci ekranın (100, 50) pikseline sağ tıklama.", en = "Right click at pixel (100, 50) of the second screen." }
+[[command.examples]]
+params = { x = 300, y = 200, count = 2, modifiers = ["ctrl"] }
+note = { tr = "Ctrl basılıyken çift tıklama.", en = "Double click while Ctrl is held down." }
+
+[[command]]
+id = "pc.mouse_down"
+title = { tr = "Fare düğmesine bas ve basılı tut", en = "Press and hold a mouse button" }
+summary = { tr = "Fare düğmesini basar ve basılı bırakır. `x` ve `y` verilirse fare önce o noktaya taşınır; verilmezse imleç olduğu yerde kalır. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Düğmeyi pc.mouse_up ile bırak; bırakılmazsa pc.release bırakır. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Presses a mouse button and keeps it down. When `x` and `y` are given, the mouse first moves to that point; otherwise the cursor stays where it is. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. Release the button with pc.mouse_up; if it is not released, pc.release releases it. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Elle sürükleme gibi uzun işlerde basma ve bırakma arasında başka eylem yapmak için.", en = "For long jobs such as manual dragging, to do other actions between pressing and releasing." }
+keywords = { tr = "fare düğmesi bas basılı tut mouse down sürükle bilgisayar kontrolü eller", en = "mouse button press hold down drag computer control hands" }
+returns = { tr = "x, y (basılan fiziksel pikselin konumu), button, text.", en = "x, y (the physical pixel where the button was pressed), button, text." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[[command.examples]]
+params = { x = 200, y = 120 }
+note = { tr = "Noktaya git ve sol düğmeyi bas.", en = "Go to the point and press the left button." }
+[[command.examples]]
+params = { button = "middle" }
+note = { tr = "İmleç olduğu yerde orta düğmeyi bas.", en = "Press the middle button where the cursor is." }
+
+[[command]]
+id = "pc.mouse_up"
+title = { tr = "Fare düğmesini bırak", en = "Release a mouse button" }
+summary = { tr = "Basılı fare düğmesini bırakır. `x` ve `y` verilirse fare önce o noktaya taşınır; verilmezse imleç olduğu yerde kalır. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Releases a pressed mouse button. When `x` and `y` are given, the mouse first moves to that point; otherwise the cursor stays where it is. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "pc.mouse_down ile basılan düğmeyi bırakmak için.", en = "To release a button pressed with pc.mouse_down." }
+keywords = { tr = "fare düğmesi bırak mouse up bilgisayar kontrolü eller", en = "mouse button release mouse up computer control hands" }
+returns = { tr = "x, y (bırakılan fiziksel pikselin konumu), button, text.", en = "x, y (the physical pixel where the button was released), button, text." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[[command.examples]]
+params = { x = 400, y = 220 }
+note = { tr = "Noktaya git ve sol düğmeyi bırak.", en = "Go to the point and release the left button." }
+
+[[command]]
+id = "pc.move"
+title = { tr = "Fareyi taşı", en = "Move the mouse" }
+summary = { tr = "Fare imlecini verilen noktaya taşır; tıklamaz. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Fare ile üzerine gelince açılan menüler ve ipuçları için kullanılır. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Moves the mouse cursor to the given point; it does not click. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. Used for menus and tooltips that open on hover. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Bir öğenin üzerine gelince açılan içeriği görmek için; tıklamadan önce konumlanmak için.", en = "To see content that opens on hover; to position before a click." }
+keywords = { tr = "fare taşı imleç üzerine gel hover move bilgisayar kontrolü eller", en = "mouse move cursor hover computer control hands" }
+returns = { tr = "x, y (fiziksel sanal masaüstü pikseli), text.", en = "x, y (physical virtual-desktop pixel), text." }
+settings = ["hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["x", "y"]
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[[command.examples]]
+params = { x = 500, y = 300 }
+note = { tr = "İmleci son görüntüdeki (500, 300) pikseline taşı.", en = "Move the cursor to pixel (500, 300) of the latest picture." }
+
+[[command]]
+id = "pc.drag"
+title = { tr = "Sürükle", en = "Drag" }
+summary = { tr = "Fareyi başlangıç noktasına taşır, düğmeyi basar, fareyi `steps` küçük adımla bitiş noktasına götürür ve düğmeyi bırakır. Aynı koordinat uzayı iki noktada da geçerlidir. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa iş yarıda kesilir ve `{cancelled: true, done: n}` döner. İptal olsa da düğme bırakılır. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Moves the mouse to the start point, presses the button, takes the mouse to the end point in `steps` small steps and releases the button. The same coordinate space applies to both points. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. When the user takes control or pc.release is called, the work stops half way and `{cancelled: true, done: n}` is returned. Even when cancelled, the button is released. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Dosya taşımak, kaydırma çubuğunu çekmek, metin seçmek, çizim yapmak için.", en = "To move a file, pull a scroll bar, select text or draw." }
+keywords = { tr = "sürükle bırak drag drop seç taşı fare bilgisayar kontrolü eller", en = "drag drop select move mouse computer control hands" }
+returns = { tr = "from {x, y}, to {x, y} (fiziksel), steps, button, text. İptalde cancelled (true) ve done (yapılan adım).", en = "from {x, y}, to {x, y} (physical), steps, button, text. When cancelled: cancelled (true) and done (steps done)." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["from_x", "from_y", "to_x", "to_y"]
+[command.params.properties.from_x]
+type = "integer"
+description = { tr = "Başlangıç noktasının yatay koordinatı.", en = "Horizontal coordinate of the start point." }
+[command.params.properties.from_y]
+type = "integer"
+description = { tr = "Başlangıç noktasının dikey koordinatı.", en = "Vertical coordinate of the start point." }
+[command.params.properties.to_x]
+type = "integer"
+description = { tr = "Bitiş noktasının yatay koordinatı.", en = "Horizontal coordinate of the end point." }
+[command.params.properties.to_y]
+type = "integer"
+description = { tr = "Bitiş noktasının dikey koordinatı.", en = "Vertical coordinate of the end point." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[command.params.properties.steps]
+type = "integer"
+minimum = 1
+maximum = 200
+description = { tr = "Fare yolunun kaç adıma bölüneceği (1-200). Varsayılan 10.", en = "Into how many steps the mouse path is divided (1-200). Default 10." }
+[[command.examples]]
+params = { from_x = 100, from_y = 100, to_x = 400, to_y = 250 }
+note = { tr = "Sol düğmeyle (100, 100) noktasından (400, 250) noktasına sürükle.", en = "Drag from (100, 100) to (400, 250) with the left button." }
+
+[[command]]
+id = "pc.scroll"
+title = { tr = "Tekerleği çevir", en = "Scroll the wheel" }
+summary = { tr = "Fare tekerleğini çevirir. `dy` dikey adımdır (pozitif aşağı, negatif yukarı), `dx` yatay adımdır (pozitif sağa). Bir adım bir tekerlek çentiğidir. `x` ve `y` verilirse fare önce o noktaya taşınır (kaydırılacak alanın üstüne); verilmezse imleç olduğu yerde kalır. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Turns the mouse wheel. `dy` is the vertical step (positive down, negative up), `dx` is the horizontal step (positive right). One step is one wheel notch. When `x` and `y` are given, the mouse first moves to that point (over the area to scroll); otherwise the cursor stays where it is. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Uzun bir sayfada ya da listede aşağı ve yukarı gitmek için.", en = "To go down and up in a long page or list." }
+keywords = { tr = "kaydır tekerlek scroll wheel aşağı yukarı sayfa bilgisayar kontrolü eller", en = "scroll wheel down up page computer control hands" }
+returns = { tr = "x, y (fiziksel imleç konumu), dx, dy, text.", en = "x, y (physical cursor position), dx, dy, text." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.dx]
+type = "integer"
+minimum = -1000
+maximum = 1000
+description = { tr = "Yatay tekerlek adımı (pozitif sağa). Varsayılan 0.", en = "Horizontal wheel steps (positive right). Default 0." }
+[command.params.properties.dy]
+type = "integer"
+minimum = -1000
+maximum = 1000
+description = { tr = "Dikey tekerlek adımı (pozitif aşağı). Varsayılan 0.", en = "Vertical wheel steps (positive down). Default 0." }
+[[command.examples]]
+params = { dy = 5 }
+note = { tr = "İmleç olduğu yerde 5 adım aşağı.", en = "5 steps down where the cursor is." }
+[[command.examples]]
+params = { x = 600, y = 400, dy = -3 }
+note = { tr = "(600, 400) noktasına git ve 3 adım yukarı.", en = "Go to (600, 400) and 3 steps up." }
+
+[[command]]
+id = "pc.type"
+title = { tr = "Metin yaz", en = "Type text" }
+summary = { tr = "Metni karakter karakter yazar. Karakterler klavye düzeninden bağımsız Unicode olarak gider (ç, ğ, ı, İ, ö, ş, ü ve emoji dahil). Satır sonu (`\\n`) Enter tuşuna, sekme (`\\t`) Tab tuşuna basar. Yazı ön plandaki pencerenin odaktaki alanına gider; yazmadan önce alana tıkla. Karakterler arası bekleme hands.type_delay_ms ayarıdır (varsayılan 12 ms; kısa bekleme gerçek uygulamada karakter düşürür ya da yineler). Uzun metin için `paste: true` metni panoya koyar, Ctrl+V gönderir ve panonun önceki metnini geri yükler (karakter beklemesi yok, tek hamle; satır sonları olduğu gibi yapıştırılır, Enter basılmaz). Pano önceki içeriği metin değilse ya da boşsa geri yüklenemez, yapıştırılan metin panoda kalır (`clipboard_restored: false`). Tek çağrıda en çok 10000 karakter yazılır. Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa iş yarıda kesilir ve `{cancelled: true, done: n}` döner. Ön plandaki pencere yönetici yetkisindeyse hiçbir şey yazılmaz ve `elevated_window` hatası döner.", en = "Types the text character by character. Characters are sent as Unicode independent of the keyboard layout (including ç, ğ, ı, İ, ö, ş, ü and emoji). A line break (`\\n`) presses the Enter key, a tab (`\\t`) presses the Tab key. The text goes to the focused field of the foreground window; click the field before typing. The wait between characters is the hands.type_delay_ms setting (default 12 ms; a shorter wait drops or repeats characters in real applications). For long text `paste: true` puts the text on the clipboard, sends Ctrl+V and restores the previous clipboard text (no per-character wait, one step; line breaks are pasted as they are, Enter is not pressed). When the previous clipboard content is not text or is empty it cannot be restored and the pasted text stays on the clipboard (`clipboard_restored: false`). At most 10000 characters are typed per call. When the user takes control or pc.release is called, the work stops half way and `{cancelled: true, done: n}` is returned. When the foreground window runs with administrator rights, nothing is typed and the error `elevated_window` is returned." }
+when_to_use = { tr = "Bir alana yazı girmek için; arama kutusuna sorgu yazmak için; Türkçe karakter ya da emoji yazmak için.", en = "To enter text in a field; to type a query in a search box; to type Turkish characters or emoji." }
+keywords = { tr = "yaz klavye metin type text yazı gir türkçe karakter emoji bilgisayar kontrolü eller", en = "type keyboard text write enter turkish characters emoji computer control hands" }
+returns = { tr = "typed (yazılan karakter sayısı), units (gönderilen giriş birimi; yapıştırmada yok), pasted (yapıştırmada true), clipboard_restored (yapıştırmada panonun eski metni geri yüklendi mi), text. İptalde cancelled (true) ve done (yazılan karakter).", en = "typed (characters typed), units (input units sent; absent when pasting), pasted (true when pasting), clipboard_restored (whether the old clipboard text was restored when pasting), text. When cancelled: cancelled (true) and done (characters typed)." }
+settings = ["hands.type_delay_ms", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["text"]
+[command.params.properties.text]
+type = "string"
+description = { tr = "Yazılacak metin.", en = "The text to type." }
+[command.params.properties.delay_ms]
+type = "integer"
+minimum = 0
+maximum = 2000
+description = { tr = "Her karakterden sonra beklenecek süre (ms, 0-2000). Verilmezse hands.type_delay_ms ayarı (varsayılan 12). 0 bekleme yapmaz. `paste` doğruysa kullanılmaz.", en = "Wait after every character (ms, 0-2000). When not given, the hands.type_delay_ms setting (default 12). 0 means no wait. Not used when `paste` is true." }
+[command.params.properties.paste]
+type = "boolean"
+description = { tr = "Doğruysa metin karakter karakter yazılmaz: panoya konur, Ctrl+V gönderilir, panonun önceki metni geri yüklenir. Uzun metin için hızlı ve güvenilirdir. Pano önceki içeriği metin değilse ya da boşsa geri yüklenemez. Varsayılan false.", en = "When true the text is not typed character by character: it is put on the clipboard, Ctrl+V is sent and the previous clipboard text is restored. Fast and reliable for long text. When the previous clipboard content is not text or is empty it cannot be restored. Default false." }
+[command.params.properties.paste_wait_ms]
+type = "integer"
+minimum = 0
+maximum = 5000
+description = { tr = "Yalnız `paste` ile: Ctrl+V'den sonra pano geri yüklenmeden önce beklenecek süre (ms, 0-5000). Varsayılan 250; uygulama panoyu geç okuyorsa artır.", en = "Only with `paste`: how long to wait after Ctrl+V before the clipboard is restored (ms, 0-5000). Default 250; raise it when the application reads the clipboard late." }
+[[command.examples]]
+params = { text = "Merhaba dünya" }
+note = { tr = "Odaktaki alana yaz.", en = "Type into the focused field." }
+[[command.examples]]
+params = { text = "çğıİöşü 😀", delay_ms = 20 }
+note = { tr = "Türkçe karakter ve emoji, yavaş.", en = "Turkish characters and emoji, slowly." }
+[[command.examples]]
+params = { text = "Uzun bir paragraf ...", paste = true }
+note = { tr = "Uzun metni yapıştırarak gir; pano eski metnine döner.", en = "Enter long text by pasting; the clipboard returns to its old text." }
+
+[[command]]
+id = "pc.key"
+title = { tr = "Tuşa bas", en = "Press keys" }
+summary = { tr = "Bir tuşa ya da tuş bileşimine basar ve bırakır (örn. `ctrl+shift+t`). Tuşlar yazıldığı sırayla basılır, ters sırayla bırakılır. `repeat` bileşimi kaç kez basacağını verir. Tuş adları küçük büyük harf fark etmez: a-z, 0-9, f1-f24, enter, esc, tab, space, backspace, delete, insert, home, end, pageup, pagedown, up, down, left, right, ctrl, shift, alt, win (sağ tuşlar: rctrl, rshift, ralt, rwin), capslock, numlock, pause, printscreen, numpad0-numpad9, noktalama adları (minus, equals, comma, period, slash, semicolon, quote, lbracket, rbracket, backslash, backtick) ve artı için plus. Tuşlar `+` ile birleştirilir. Tarama kodu klavyenin fiziksel konumudur; harf yazmak için pc.type kullan. ASCII olmayan tek karakter (ç, ö, ş...) Unicode olarak gider. Bilinmeyen tuş adı `bad_key` hatası verir ve hiçbir tuş basılmaz. Ön plandaki pencere yönetici yetkisindeyse hiçbir tuş gitmez ve `elevated_window` hatası döner.", en = "Presses and releases a key or key combination (for example `ctrl+shift+t`). Keys are pressed in the written order and released in reverse order. `repeat` gives how many times the combination is pressed. Key names are case-insensitive: a-z, 0-9, f1-f24, enter, esc, tab, space, backspace, delete, insert, home, end, pageup, pagedown, up, down, left, right, ctrl, shift, alt, win (right keys: rctrl, rshift, ralt, rwin), capslock, numlock, pause, printscreen, numpad0-numpad9, punctuation names (minus, equals, comma, period, slash, semicolon, quote, lbracket, rbracket, backslash, backtick) and plus for the plus key. Keys are joined with `+`. The scan code is the physical position on the keyboard; use pc.type to write letters. A single non-ASCII character (ç, ö, ş...) is sent as Unicode. An unknown key name gives the error `bad_key` and no key is pressed. When the foreground window runs with administrator rights, no key is sent and the error `elevated_window` is returned." }
+when_to_use = { tr = "Kısayol kullanmak (ctrl+c, alt+f4), Enter ya da Esc'ye basmak, ok tuşlarıyla gezmek için.", en = "To use a shortcut (ctrl+c, alt+f4), press Enter or Esc, or move with the arrow keys." }
+keywords = { tr = "tuş klavye kısayol bileşim ctrl alt shift enter esc ok tuşları bilgisayar kontrolü eller", en = "key keyboard shortcut combination ctrl alt shift enter esc arrow keys computer control hands" }
+returns = { tr = "keys, repeat, text. Hata: bad_key (bilinmeyen tuş), elevated_window, user_has_control.", en = "keys, repeat, text. Errors: bad_key (unknown key), elevated_window, user_has_control." }
+settings = ["hands.action_delay_ms", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["keys"]
+[command.params.properties.keys]
+type = "string"
+description = { tr = "Tuş bileşimi, `+` ile birleşik (örn. `ctrl+c`, `alt+f4`, `enter`).", en = "Key combination joined with `+` (for example `ctrl+c`, `alt+f4`, `enter`)." }
+[command.params.properties.repeat]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "Bileşime kaç kez basılacağı (1-100). Varsayılan 1.", en = "How many times the combination is pressed (1-100). Default 1." }
+[[command.examples]]
+params = { keys = "ctrl+shift+t" }
+note = { tr = "Kapanan sekmeyi geri aç.", en = "Reopen the closed tab." }
+[[command.examples]]
+params = { keys = "down", repeat = 3 }
+note = { tr = "Aşağı ok tuşuna 3 kez bas.", en = "Press the down arrow 3 times." }
+
+[[command]]
+id = "pc.hold_key"
+title = { tr = "Tuşu basılı tut", en = "Hold keys down" }
+summary = { tr = "Tuşu ya da tuş bileşimini `duration_ms` süre basılı tutar, sonra bırakır. Tuş adları pc.key ile aynıdır. Basılı tutarken kullanıcı kontrolü alırsa ya da pc.release çağrılırsa tuşlar hemen bırakılır. Yalnız tarama kodlu tuşlar basılı tutulur; metin için pc.type kullan. Ön plandaki pencere yönetici yetkisindeyse hiçbir tuş gitmez ve `elevated_window` hatası döner.", en = "Holds a key or key combination down for `duration_ms`, then releases it. Key names are the same as in pc.key. When the user takes control while holding, or pc.release is called, the keys are released at once. Only scan-code keys are held; use pc.type for text. When the foreground window runs with administrator rights, no key is sent and the error `elevated_window` is returned." }
+when_to_use = { tr = "Oyunda ya da uygulamada bir tuşu bir süre basılı tutmak için (örn. ok tuşuyla yürümek).", en = "To hold a key down for a while in a game or application (for example walking with an arrow key)." }
+keywords = { tr = "tuşu basılı tut hold key süre klavye bilgisayar kontrolü eller", en = "hold key down duration keyboard computer control hands" }
+returns = { tr = "keys, held_ms (gerçek basılı kalma süresi), text. İptalde cancelled (true).", en = "keys, held_ms (real time held), text. When cancelled: cancelled (true)." }
+settings = ["hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["keys", "duration_ms"]
+[command.params.properties.keys]
+type = "string"
+description = { tr = "Tuş ya da tuş bileşimi (örn. `shift`, `ctrl+up`).", en = "Key or key combination (for example `shift`, `ctrl+up`)." }
+[command.params.properties.duration_ms]
+type = "integer"
+minimum = 1
+maximum = 60000
+description = { tr = "Basılı tutma süresi (ms, 1-60000).", en = "How long to hold (ms, 1-60000)." }
+[[command.examples]]
+params = { keys = "right", duration_ms = 1500 }
+note = { tr = "Sağ ok tuşunu 1,5 saniye basılı tut.", en = "Hold the right arrow for 1.5 seconds." }
+
+[[command]]
+id = "pc.wait"
+title = { tr = "Bekle", en = "Wait" }
+summary = { tr = "Verilen süre bekler (en çok 60000 ms). Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa bekleme erken biter ve `{cancelled: true}` döner. Fare, klavye ve ekran kullanılmaz. Bir pencerenin ya da öğenin görünmesini beklemek için pc.wait_for daha uygundur.", en = "Waits the given time (at most 60000 ms). When the user takes control or pc.release is called, the wait ends early and `{cancelled: true}` is returned. The mouse, keyboard and screen are not used. To wait for a window or element to appear, pc.wait_for is more suitable." }
+when_to_use = { tr = "Bir uygulamanın açılmasını ya da animasyonun bitmesini sabit süre beklemek için.", en = "To wait a fixed time for an application to open or an animation to end." }
+keywords = { tr = "bekle süre bekleme wait sleep bilgisayar kontrolü eller", en = "wait delay sleep pause computer control hands" }
+returns = { tr = "waited_ms (beklenen süre), text. İptalde cancelled (true).", en = "waited_ms (time waited), text. When cancelled: cancelled (true)." }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["ms"]
+[command.params.properties.ms]
+type = "integer"
+minimum = 0
+maximum = 60000
+description = { tr = "Bekleme süresi (ms, 0-60000).", en = "Wait time (ms, 0-60000)." }
+[[command.examples]]
+params = { ms = 1000 }
+note = { tr = "1 saniye bekle.", en = "Wait 1 second." }
+
+[[command]]
+id = "pc.tree"
+title = { tr = "Pencerenin öğe ağacını oku", en = "Read a window's element tree" }
+summary = { tr = "Bir pencerenin düğme, yazı kutusu, liste gibi öğelerini UI Automation ile okur. Her öğeye bir numara (`n`) verir; öğe komutları (pc.element.*) bu numarayı kullanır. Cevapta öğelerin listesi ve insanın okuyacağı numaralı girintili metin (`text`) vardır. Sonuç oturumda önbelleğe alınır; başka bir pencere okununca önceki pencerenin önbelleği düşer. Ağaç boşsa `empty` true olur: o pencerede yalnız ekran görüntüsü yolu (pc.screenshot) çalışır. Fare ve klavye kullanılmaz, ekran değişmez.", en = "Reads the buttons, text boxes, lists and other elements of a window through UI Automation. Gives every element a number (`n`); the element commands (pc.element.*) use that number. The answer holds the element list and a numbered, indented text for reading (`text`). The result is cached in the session; reading another window drops the cache of the previous window. When the tree is empty, `empty` is true: only the screenshot path (pc.screenshot) works in that window. The mouse and keyboard are not used and the screen does not change." }
+when_to_use = { tr = "Bir pencerede hangi düğme, kutu ya da bağlantı olduğunu görmek için; ekran görüntüsünden daha kesin ve ucuzdur. Bir öğe komutundan (pc.element.*) önce çağır.", en = "To see which buttons, boxes or links a window has; more exact and cheaper than a screenshot. Call it before an element command (pc.element.*)." }
+keywords = { tr = "öğe ağacı uygulama düğme kutu liste pencere içeriği okuma erişilebilirlik bilgisayar kontrolü eller", en = "element tree application button box list window contents read accessibility computer control hands ui automation" }
+returns = { tr = "window, title, elements (n, name, role, value, states, actions, rect, depth, parent), count, truncated (öğe sınırında kesildi), text (numaralı girintili metin), empty (yalnız ağaç boşsa true).", en = "window, title, elements (n, name, role, value, states, actions, rect, depth, parent), count, truncated (cut at the element limit), text (numbered, indented text), empty (true only when the tree is empty)." }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`, pc.windows listesinden). Verilmezse ön plandaki pencere okunur.", en = "Window id (`w:...`, from the pc.windows list). When omitted, the foreground window is read." }
+[command.params.properties.query]
+type = "string"
+description = { tr = "Adında, türünde ya da değerinde bu yazı geçen öğeleri getirir (büyük küçük harf fark etmez). Uyan öğenin üst öğeleri de listede kalır. Büyük pencerelerde aradığın öğeyi bulmak için kullan. Sorgulu okumadan sonra bir eylem yapılırsa fark için pencere eylemden önce tam okunur.", en = "Returns the elements with this text in the name, type or value (case does not matter). The parents of a matching element stay in the list. Use it to find an element in large windows. When an action follows a query read, the window is read in full before the action to compute the difference." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "En çok kaç öğe okunur. Varsayılan 300, en çok 2000.", en = "How many elements are read at most. Default 300, at most 2000." }
+[command.params.properties.depth]
+type = "integer"
+minimum = 0
+description = { tr = "Kaç düzey derinliğe inilir (kök düzey 1). Varsayılan 0: sınırsız.", en = "How many levels deep to go (the root is level 1). Default 0: unlimited." }
+[[command.examples]]
+params = {}
+note = { tr = "Ön plandaki pencerenin öğelerini oku.", en = "Read the elements of the foreground window." }
+[[command.examples]]
+params = { window = "w:1001", query = "Kaydet" }
+note = { tr = "1001 numaralı pencerede adında Kaydet geçen öğeleri bul.", en = "Find the elements with Save in the name in window 1001." }
+
+[[command]]
+id = "pc.element.invoke"
+title = { tr = "Öğeye bas (düğme, bağlantı, menü)", en = "Press an element (button, link, menu)" }
+summary = { tr = "pc.tree numarasıyla ya da adıyla verilen öğeyi çalıştırır (düğmeye basar, bağlantıyı açar, menü öğesini seçer). Önce arka planda dener: fare oynamaz, pencere öne gelmez. Öğede arka plan yolu yoksa `hands.takeover` ayarına göre davranır: fallback ve foreground: pencereyi öne alır, öğenin ortasına fareyle tıklar; refuse: no_background hatası verir ve hiçbir giriş göndermez. Eylemden sonra ağacı yeniden okuyup farkı (`diff`) verir.", en = "Runs the element given by its pc.tree number or name (presses a button, opens a link, picks a menu item). It tries the background first: the mouse does not move and the window does not come forward. When the element has no background path, the `hands.takeover` setting decides: fallback and foreground: the window is brought forward and the center of the element is clicked with the mouse; refuse: the command fails with no_background and sends no input. After the action it reads the tree again and returns the difference (`diff`)." }
+when_to_use = { tr = "Ağaçta gördüğün bir düğmeye, bağlantıya ya da menü öğesine basmak için.", en = "To press a button, link or menu item you saw in the tree." }
+keywords = { tr = "düğmeye bas tıkla çalıştır bağlantı menü öğe eylem bilgisayar kontrolü eller", en = "press button click run link menu element action computer control hands invoke" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[[command.examples]]
+params = { element = 1 }
+note = { tr = "Ağaçtaki 1 numaralı öğeye bas.", en = "Press element number 1 in the tree." }
+[[command.examples]]
+params = { name = "Tamam", role = "Button" }
+note = { tr = "Adı Tamam olan düğmeye bas.", en = "Press the button named OK." }
+
+[[command]]
+id = "pc.element.set_value"
+title = { tr = "Yazı kutusuna değer yaz", en = "Write a value into a text box" }
+summary = { tr = "Bir yazı kutusunun içeriğini verilen yazıyla değiştirir. Önce arka planda dener (UI Automation Value kalıbı): klavye ve fare kullanılmaz. Kalıp yoksa `hands.takeover` ayarına göre ön plana düşer: kutuya tıklar, Ctrl+A ile eski yazıyı seçer, yeni yazıyı klavyeyle yazar; refuse ayarında no_background hatası verir. Cevapta kutunun önceki ve sonraki değeri `diff.changed` içindedir. Parola alanlarının değeri okunmaz.", en = "Replaces the contents of a text box with the given text. It tries the background first (the UI Automation Value pattern): the keyboard and mouse are not used. When the pattern is missing, the `hands.takeover` setting decides whether to fall back to the foreground: it clicks the box, selects the old text with Ctrl+A and types the new text; with refuse it fails with no_background. The previous and the new value of the box are in `diff.changed`. The value of password fields is not read." }
+when_to_use = { tr = "Bir forma yazı girmek ya da kutudaki yazıyı değiştirmek için.", en = "To enter text into a form or change the text in a box." }
+keywords = { tr = "yazı yaz kutu değer gir form doldur metin düzenle bilgisayar kontrolü eller", en = "write type text box value enter form fill edit computer control hands set value" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.value]
+type = "string"
+description = { tr = "Kutuya yazılacak yazı. Boş yazı kutuyu temizler.", en = "The text to write into the box. An empty text clears the box." }
+[[command.examples]]
+params = { name = "Ad", value = "Ali" }
+note = { tr = "Adı Ad olan kutuya Ali yaz.", en = "Write Ali into the box named Ad." }
+[[command.examples]]
+params = { element = 2, value = "" }
+note = { tr = "2 numaralı kutuyu temizle.", en = "Clear box number 2." }
+
+[[command]]
+id = "pc.element.toggle"
+title = { tr = "Onay kutusunu çevir", en = "Toggle a check box" }
+summary = { tr = "Onay kutusunu ya da anahtarı işaretler, kaldırır ya da çevirir. `state` verilirse öğe o duruma getirilir (zaten o durumdaysa dokunulmaz); verilmezse durum tersine çevrilir. Arka planda dener; kalıp yoksa `hands.takeover` ayarına göre tıklar ya da no_background verir. Yeni durum `diff.changed` içindeki after.states alanında görünür.", en = "Checks, unchecks or flips a check box or switch. When `state` is given, the element is put into that state (nothing is touched when it is already there); otherwise the state is flipped. It tries the background; without the pattern, the `hands.takeover` setting decides between a click and no_background. The new state shows in after.states inside `diff.changed`." }
+when_to_use = { tr = "Bir seçeneği açmak ya da kapatmak için.", en = "To turn an option on or off." }
+keywords = { tr = "onay kutusu işaretle seçenek anahtar aç kapat çevir bilgisayar kontrolü eller", en = "check box tick option switch on off flip computer control hands toggle" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.state]
+type = "boolean"
+description = { tr = "true: işaretli olsun, false: işaretsiz olsun. Verilmezse durum çevrilir.", en = "true: make it checked, false: make it unchecked. When omitted, the state is flipped." }
+[[command.examples]]
+params = { name = "Kabul ediyorum", state = true }
+note = { tr = "Kabul ediyorum kutusunu işaretle.", en = "Check the box named Kabul ediyorum." }
+[[command.examples]]
+params = { element = 3 }
+note = { tr = "3 numaralı kutunun durumunu çevir.", en = "Flip the state of box number 3." }
+
+[[command]]
+id = "pc.element.expand"
+title = { tr = "Öğeyi aç ya da kapat (ağaç dalı, açılır liste)", en = "Expand or collapse an element (tree branch, drop-down)" }
+summary = { tr = "Genişletilebilir bir öğeyi (ağaç dalı, açılır liste, menü) açar ya da kapatır. `open` false ise kapatır; varsayılan açmaktır. Arka planda dener; kalıp yoksa `hands.takeover` ayarına göre tıklar ya da no_background verir. Açılınca ortaya çıkan öğeler `diff.added` içinde gelir.", en = "Expands or collapses an expandable element (tree branch, drop-down, menu). With `open` false it collapses; the default is to expand. It tries the background; without the pattern, the `hands.takeover` setting decides between a click and no_background. Elements that appear on expanding come in `diff.added`." }
+when_to_use = { tr = "Gizli duran alt öğeleri ya da seçenek listesini görmek için.", en = "To see hidden child elements or an option list." }
+keywords = { tr = "aç kapat genişlet daralt ağaç dalı açılır liste menü bilgisayar kontrolü eller", en = "expand collapse open close tree branch drop-down list menu computer control hands" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.open]
+type = "boolean"
+description = { tr = "true (varsayılan): aç. false: kapat.", en = "true (default): expand. false: collapse." }
+[[command.examples]]
+params = { element = 4 }
+note = { tr = "4 numaralı öğeyi aç.", en = "Expand element number 4." }
+[[command.examples]]
+params = { name = "Ayrıntılar", open = false }
+note = { tr = "Ayrıntılar dalını kapat.", en = "Collapse the Ayrıntılar branch." }
+
+[[command]]
+id = "pc.element.select"
+title = { tr = "Listeden öğe seç", en = "Select an item in a list" }
+summary = { tr = "Bir liste, sekme, ağaç ya da seçenek düğmesi öğesini seçili yapar. Arka planda dener; kalıp yoksa `hands.takeover` ayarına göre öğeye tıklar ya da no_background verir. Seçili duruma geçiş `diff.changed` içindeki after.states alanında `selected` olarak görünür.", en = "Makes a list, tab, tree or radio button item selected. It tries the background; without the pattern, the `hands.takeover` setting decides between clicking the item and no_background. The change to the selected state shows as `selected` in after.states inside `diff.changed`." }
+when_to_use = { tr = "Bir listeden satır, bir sekme ya da bir seçenek düğmesi seçmek için.", en = "To pick a row from a list, a tab or a radio button." }
+keywords = { tr = "seç seçim liste satır sekme seçenek düğmesi bilgisayar kontrolü eller", en = "select pick list row tab radio button computer control hands choose" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[[command.examples]]
+params = { name = "Ayarlar", role = "TabItem" }
+note = { tr = "Ayarlar sekmesini seç.", en = "Select the Ayarlar tab." }
+[[command.examples]]
+params = { element = 12 }
+note = { tr = "12 numaralı satırı seç.", en = "Select row number 12." }
+
+[[command]]
+id = "pc.element.scroll"
+title = { tr = "Öğeyi kaydır", en = "Scroll an element" }
+summary = { tr = "Kaydırılabilir bir öğeyi (liste, belge, bölme) verilen adım kadar kaydırır. `dy` pozitifse aşağı, negatifse yukarı; `dx` pozitifse sağa, negatifse sola. Arka planda dener (UI Automation Scroll kalıbı); kalıp yoksa `hands.takeover` ayarına göre öğenin ortasına fareyi götürüp tekerleği çevirir ya da no_background verir.", en = "Scrolls a scrollable element (list, document, pane) by the given number of steps. A positive `dy` scrolls down and a negative one up; a positive `dx` scrolls right and a negative one left. It tries the background (the UI Automation Scroll pattern); without the pattern, the `hands.takeover` setting decides between moving the mouse to the center of the element and turning the wheel, and no_background." }
+when_to_use = { tr = "Ekrana sığmayan bir listenin ya da belgenin başka bölümünü görmek için.", en = "To see another part of a list or document that does not fit on the screen." }
+keywords = { tr = "kaydır aşağı yukarı sağa sola liste belge tekerlek bilgisayar kontrolü eller", en = "scroll down up right left list document wheel computer control hands" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[command.params.properties.dy]
+type = "integer"
+description = { tr = "Dikey adım sayısı: pozitif aşağı, negatif yukarı. `dx` ya da `dy` verilir.", en = "Number of vertical steps: positive down, negative up. Give `dx` or `dy`." }
+[command.params.properties.dx]
+type = "integer"
+description = { tr = "Yatay adım sayısı: pozitif sağa, negatif sola.", en = "Number of horizontal steps: positive right, negative left." }
+[[command.examples]]
+params = { name = "Dosyalar", dy = 5 }
+note = { tr = "Dosyalar listesini 5 adım aşağı kaydır.", en = "Scroll the Dosyalar list down 5 steps." }
+[[command.examples]]
+params = { element = 7, dx = -3 }
+note = { tr = "7 numaralı öğeyi 3 adım sola kaydır.", en = "Scroll element number 7 left 3 steps." }
+
+[[command]]
+id = "pc.element.focus"
+title = { tr = "Öğeye odaklan", en = "Focus an element" }
+summary = { tr = "Klavye odağını verilen öğeye verir (örneğin yazı kutusuna). Arka planda dener (UI Automation SetFocus); öğe odak almazsa `hands.takeover` ayarına göre öğeye tıklar ya da no_background verir. Odak bir sonraki klavye komutunun nereye gideceğini belirler.", en = "Gives keyboard focus to the element (for example a text box). It tries the background (UI Automation SetFocus); when the element does not take focus, the `hands.takeover` setting decides between clicking it and no_background. Focus decides where the next keyboard command goes." }
+when_to_use = { tr = "Yazmadan önce doğru kutuyu seçmek için.", en = "To pick the right box before typing." }
+keywords = { tr = "odak odaklan imleç kutu seç klavye bilgisayar kontrolü eller", en = "focus cursor box select keyboard computer control hands set focus" }
+returns = { tr = "action (yapılan eylem), delivery (`background`: arka planda, fare oynamadı; `foreground`: pencere öne alındı, fare ve klavye kullanıldı), element (n, name, role), window, diff (added, changed, removed: eylemden sonra ağaçta ne değişti; changed içinde before ve after: ad, değer, durumlar), tree (yalnız full_tree=true iken), diff_error (ağaç yeniden okunamadıysa). Hata kodları: no_tree (önce pc.tree çağır), no_element, ambiguous, no_pattern, no_background (hands.takeover=refuse iken arka plan yolu yok), elevated_window (yönetici penceresi: giriş ulaşmaz), stale_element, disabled, uia_timeout.", en = "action (the action done), delivery (`background`: in the background, the mouse did not move; `foreground`: the window was brought forward and the mouse and keyboard were used), element (n, name, role), window, diff (added, changed, removed: what changed in the tree after the action; changed holds before and after: name, value, states), tree (only when full_tree is true), diff_error (when the tree could not be read again). Error codes: no_tree (call pc.tree first), no_element, ambiguous, no_pattern, no_background (hands.takeover is refuse and there is no background path), elevated_window (administrator window: input cannot reach it), stale_element, disabled, uia_timeout." }
+settings = ["hands.takeover", "hands.action_delay_ms", "hands.stop_key", "hands.indicator"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+
+[command.params.properties.element]
+type = "integer"
+description = { tr = "Öğenin pc.tree sonucundaki numarası (`n`). `element` ya da `name` verilir; ikisi yoksa hata döner.", en = "Number of the element in the pc.tree result (`n`). Give `element` or `name`; with neither the command fails." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Öğenin adı. Önce tam eşleşme aranır, yoksa adında bu yazı geçen öğe aranır. Birden çok öğe uyarsa code `ambiguous` ve aday listesi döner.", en = "Name of the element. An exact match is tried first, then an element whose name contains this text. When several elements match, the code is `ambiguous` and a candidate list comes back." }
+[command.params.properties.role]
+type = "string"
+description = { tr = "`name` ile birlikte türü süzer (örnek: Button, Edit, CheckBox). Büyük küçük harf fark etmez.", en = "Narrows `name` by control type (for example Button, Edit, CheckBox). Case does not matter." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Pencere kimliği (`w:...`). Verilmezse en son pc.tree ile okunan pencere kullanılır.", en = "Window id (`w:...`). When omitted, the window read last with pc.tree is used." }
+[command.params.properties.settle_ms]
+type = "integer"
+minimum = 0
+maximum = 3000
+description = { tr = "Eylemden sonra ağacı yeniden okumadan önce beklenecek süre, milisaniye. Varsayılan 120, en çok 3000.", en = "Time to wait after the action before the tree is read again, in milliseconds. Default 120, at most 3000." }
+[command.params.properties.full_tree]
+type = "boolean"
+description = { tr = "true ise cevaba eylemden sonraki tam ağaç da konur (`tree`). Varsayılan false: yalnız fark (`diff`) döner.", en = "When true, the whole tree after the action is added to the answer (`tree`). Default false: only the difference (`diff`) comes back." }
+[command.params.properties.max_elements]
+type = "integer"
+minimum = 1
+maximum = 2000
+description = { tr = "Eylemden sonra yeniden okunan ağacın öğe sınırı. Varsayılan 300 ya da önbellekteki ağacın öğe sayısı (hangisi büyükse), en çok 2000.", en = "Element limit of the tree read again after the action. Default 300 or the size of the cached tree (whichever is larger), at most 2000." }
+[[command.examples]]
+params = { name = "Ara" }
+note = { tr = "Ara kutusuna odaklan.", en = "Focus the Ara box." }
+[[command.examples]]
+params = { element = 2 }
+note = { tr = "2 numaralı öğeye odaklan.", en = "Focus element number 2." }
+
+[[command]]
+id = "pc.windows"
+title = { tr = "Pencereleri listele", en = "List windows" }
+summary = { tr = "Açık üst düzey pencereleri üstten alta (ön sıra) listeler. Her pencere için kimlik, başlık, sınıf, süreç, konum, boyut, görünür, küçültülmüş, büyütülmüş, ön planda, yönetici yetkisinde ve ekran bilgisi verilir. `query` başlıkta ya da süreç adında geçen yazıyla süzer.", en = "Lists open top-level windows from front to back. For each window it gives id, title, class, process, position, size, visible, minimized, maximized, foreground, administrator rights and screen. `query` filters by text found in the title or process name." }
+when_to_use = { tr = "Ajan bir pencereyi bulmak, kimliğini öğrenmek ya da ekranda neyin açık olduğunu görmek istediğinde. Giriş göndermeden önce hedef pencerenin yönetici yetkisinde olup olmadığına bakmak için.", en = "When the agent wants to find a window, learn its id, or see what is open on screen. To check whether the target window has administrator rights before sending input." }
+keywords = { tr = "pencere listesi açık pencereler başlık ön plan pencere bul yönetici ekran konum boyut", en = "window list open windows title foreground find window administrator screen position size" }
+returns = { tr = "count (pencere sayısı), windows (her biri: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null))", en = "count (number of windows), windows (each: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null))" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { query = { type = "string", description = { tr = "Başlıkta ya da süreç adında geçen yazı (küçük büyük harf fark etmez).", en = "Text found in the title or process name (case does not matter)." } }, visible_only = { type = "boolean", description = { tr = "true ise yalnız görünür pencereler gelir. Varsayılan true.", en = "When true, only visible windows are returned. Default true." } }, include_minimized = { type = "boolean", description = { tr = "false ise küçültülmüş pencereler gelmez. Varsayılan true.", en = "When false, minimized windows are left out. Default true." } } }
+[[command.examples]]
+params = {  }
+note = { tr = "Görünür bütün pencereler.", en = "All visible windows." }
+[[command.examples]]
+params = { query = "not defteri" }
+note = { tr = "Başlığında \"not defteri\" geçen pencereler.", en = "Windows with \"not defteri\" in the title." }
+
+[[command]]
+id = "pc.window.focus"
+title = { tr = "Pencereyi öne al", en = "Bring a window to the front" }
+summary = { tr = "Bir pencereyi ön plana getirir ve klavye odağını ona verir. Pencere küçültülmüşse önce eski boyutuna getirilir. Windows ön plan kilidi yüzünden izin vermezse \"focus_failed\" hatası döner.", en = "Brings a window to the foreground and gives it keyboard focus. A minimized window is restored first. When Windows refuses because of the foreground lock, the error \"focus_failed\" returns." }
+when_to_use = { tr = "Kullanıcı ya da ajan bir uygulamayı öne almak istediğinde; klavye girişi göndermeden önce.", en = "When the user or the agent wants an application in front; before sending keyboard input." }
+keywords = { tr = "pencere öne al odak ön plan göster geri getir aktif et", en = "window focus bring to front foreground activate restore" }
+returns = { tr = "Pencere öne alındı ve güncel durumu döner. Alanlar: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null).", en = "The window is brought to the front and its current state returns. Fields: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { window = { type = "string", description = { tr = "Pencere kimliği (örnek: w:1a2b). pc.windows komutu kimliği verir. `window` ya da `title` alanlarından biri gerekli.", en = "Window id (example: w:1a2b). pc.windows gives the id. One of `window` or `title` is required." } }, title = { type = "string", description = { tr = "Pencere başlığında geçen yazı. Yazı birden çok pencerede geçerse komut \"ambiguous\" hatası verir ve adayları yazar; bu durumda `window` ile kimlik ver.", en = "Text found in the window title. When several windows match, the command fails with \"ambiguous\" and lists the candidates; then give an id in `window`." } } }
+[[command.examples]]
+params = { title = "Not Defteri" }
+note = { tr = "Not Defteri penceresini öne al.", en = "Bring the Notepad window to the front." }
+
+[[command]]
+id = "pc.window.move"
+title = { tr = "Pencereyi taşı", en = "Move a window" }
+summary = { tr = "Pencerenin sol üst köşesini verilen sanal masaüstü konumuna (fiziksel piksel) taşır. Büyütülmüş ya da küçültülmüş pencere önce eski boyutuna getirilir. Yönetici yetkisindeki pencere için \"access_denied\" döner.", en = "Moves the top-left corner of a window to the given virtual-desktop position (physical pixels). A maximized or minimized window is restored first. For a window with administrator rights \"access_denied\" returns." }
+when_to_use = { tr = "Pencereyi başka bir ekrana ya da başka bir yere yerleştirmek için.", en = "To place a window on another screen or somewhere else." }
+keywords = { tr = "pencere taşı konum yerleştir ekran sürükle", en = "window move position place screen drag" }
+returns = { tr = "Pencerenin taşınmış güncel durumu. Alanlar: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null).", en = "The current state of the moved window. Fields: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { window = { type = "string", description = { tr = "Pencere kimliği (örnek: w:1a2b). pc.windows komutu kimliği verir. `window` ya da `title` alanlarından biri gerekli.", en = "Window id (example: w:1a2b). pc.windows gives the id. One of `window` or `title` is required." } }, title = { type = "string", description = { tr = "Pencere başlığında geçen yazı. Yazı birden çok pencerede geçerse komut \"ambiguous\" hatası verir ve adayları yazar; bu durumda `window` ile kimlik ver.", en = "Text found in the window title. When several windows match, the command fails with \"ambiguous\" and lists the candidates; then give an id in `window`." } }, x = { type = "integer", description = { tr = "Yeni sol kenar (fiziksel piksel; ikinci ekran negatif olabilir).", en = "New left edge (physical pixels; a second screen can be negative)." } }, y = { type = "integer", description = { tr = "Yeni üst kenar (fiziksel piksel).", en = "New top edge (physical pixels)." } } }
+required = ["x", "y"]
+[[command.examples]]
+params = { window = "w:1a2b", x = 100, y = 100 }
+note = { tr = "Pencereyi (100, 100) konumuna taşı.", en = "Move the window to (100, 100)." }
+
+[[command]]
+id = "pc.window.resize"
+title = { tr = "Pencereyi yeniden boyutlandır", en = "Resize a window" }
+summary = { tr = "Pencerenin genişliğini ve yüksekliğini verilen fiziksel piksel değerine getirir. Büyütülmüş ya da küçültülmüş pencere önce eski boyutuna getirilir. Yönetici yetkisindeki pencere için \"access_denied\" döner.", en = "Sets the width and height of a window to the given physical pixel values. A maximized or minimized window is restored first. For a window with administrator rights \"access_denied\" returns." }
+when_to_use = { tr = "Pencereyi belirli bir boyuta getirmek için (örnek: ekran görüntüsü için sabit boyut).", en = "To bring a window to a specific size (example: a fixed size for a screenshot)." }
+keywords = { tr = "pencere boyutlandır genişlik yükseklik büyüt küçült boyut", en = "window resize width height size" }
+returns = { tr = "Pencerenin yeni boyutuyla güncel durumu. Alanlar: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null).", en = "The current state of the window with its new size. Fields: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { window = { type = "string", description = { tr = "Pencere kimliği (örnek: w:1a2b). pc.windows komutu kimliği verir. `window` ya da `title` alanlarından biri gerekli.", en = "Window id (example: w:1a2b). pc.windows gives the id. One of `window` or `title` is required." } }, title = { type = "string", description = { tr = "Pencere başlığında geçen yazı. Yazı birden çok pencerede geçerse komut \"ambiguous\" hatası verir ve adayları yazar; bu durumda `window` ile kimlik ver.", en = "Text found in the window title. When several windows match, the command fails with \"ambiguous\" and lists the candidates; then give an id in `window`." } }, w = { type = "integer", description = { tr = "Yeni genişlik (1 ile 32000 arası, fiziksel piksel).", en = "New width (1 to 32000, physical pixels)." } }, h = { type = "integer", description = { tr = "Yeni yükseklik (1 ile 32000 arası, fiziksel piksel).", en = "New height (1 to 32000, physical pixels)." } } }
+required = ["w", "h"]
+[[command.examples]]
+params = { window = "w:1a2b", w = 1280, h = 720 }
+note = { tr = "Pencereyi 1280 x 720 yap.", en = "Make the window 1280 x 720." }
+
+[[command]]
+id = "pc.window.minimize"
+title = { tr = "Pencereyi küçült", en = "Minimize a window" }
+summary = { tr = "Pencereyi görev çubuğuna küçültür. Yönetici yetkisindeki pencere için \"access_denied\" döner.", en = "Minimizes the window to the taskbar. For a window with administrator rights \"access_denied\" returns." }
+when_to_use = { tr = "Pencereyi görünümden kaldırmak için; pc.window.focus onu geri getirir.", en = "To take a window out of view; pc.window.focus brings it back." }
+keywords = { tr = "pencere küçült görev çubuğu gizle", en = "window minimize taskbar hide" }
+returns = { tr = "Küçültülmüş pencerenin güncel durumu. Alanlar: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null).", en = "The current state of the minimized window. Fields: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { window = { type = "string", description = { tr = "Pencere kimliği (örnek: w:1a2b). pc.windows komutu kimliği verir. `window` ya da `title` alanlarından biri gerekli.", en = "Window id (example: w:1a2b). pc.windows gives the id. One of `window` or `title` is required." } }, title = { type = "string", description = { tr = "Pencere başlığında geçen yazı. Yazı birden çok pencerede geçerse komut \"ambiguous\" hatası verir ve adayları yazar; bu durumda `window` ile kimlik ver.", en = "Text found in the window title. When several windows match, the command fails with \"ambiguous\" and lists the candidates; then give an id in `window`." } } }
+[[command.examples]]
+params = { title = "Hesap Makinesi" }
+note = { tr = "Hesap Makinesi penceresini küçült.", en = "Minimize the Calculator window." }
+
+[[command]]
+id = "pc.window.maximize"
+title = { tr = "Pencereyi büyüt", en = "Maximize a window" }
+summary = { tr = "Pencereyi bulunduğu ekranı dolduracak biçimde büyütür. Yönetici yetkisindeki pencere için \"access_denied\" döner.", en = "Maximizes the window to fill the screen it is on. For a window with administrator rights \"access_denied\" returns." }
+when_to_use = { tr = "Pencereyi tam ekran boyuna getirmek için.", en = "To bring a window to full screen size." }
+keywords = { tr = "pencere büyüt tam ekran maksimize", en = "window maximize full screen" }
+returns = { tr = "Büyütülmüş pencerenin güncel durumu. Alanlar: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null).", en = "The current state of the maximized window. Fields: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { window = { type = "string", description = { tr = "Pencere kimliği (örnek: w:1a2b). pc.windows komutu kimliği verir. `window` ya da `title` alanlarından biri gerekli.", en = "Window id (example: w:1a2b). pc.windows gives the id. One of `window` or `title` is required." } }, title = { type = "string", description = { tr = "Pencere başlığında geçen yazı. Yazı birden çok pencerede geçerse komut \"ambiguous\" hatası verir ve adayları yazar; bu durumda `window` ile kimlik ver.", en = "Text found in the window title. When several windows match, the command fails with \"ambiguous\" and lists the candidates; then give an id in `window`." } } }
+[[command.examples]]
+params = { title = "Tarayıcı" }
+note = { tr = "Tarayıcı penceresini büyüt.", en = "Maximize the browser window." }
+
+[[command]]
+id = "pc.window.close"
+title = { tr = "Pencereyi kapat", en = "Close a window" }
+summary = { tr = "Pencereye kapatma isteği (WM_CLOSE) gönderir; uygulama kaydetme sorusu gösterip pencereyi açık tutabilir. Cevaptaki bilgi isteğin gönderildiği andaki durumdur ve `close_requested` true olur. Süreci zorla sonlandırmaz (bunun için pc.process.kill). Yönetici yetkisindeki pencere için \"access_denied\" döner.", en = "Sends a close request (WM_CLOSE) to the window; the application can show a save prompt and keep the window open. The returned data is the state at the time the request was sent and `close_requested` is true. It does not force-terminate the process (use pc.process.kill for that). For a window with administrator rights \"access_denied\" returns." }
+when_to_use = { tr = "Kullanıcı bir pencerenin kapatılmasını istediğinde.", en = "When the user asks for a window to be closed." }
+keywords = { tr = "pencere kapat çık close sonlandır uygulamayı kapat", en = "window close exit quit shut" }
+returns = { tr = "Kapatma isteği gönderilen pencerenin durumu ve close_requested. Alanlar: id, title, class, pid, process, x, y, w, h (fiziksel piksel), visible, minimized, maximized, foreground, elevated (pencere yönetici yetkisiyle çalışıyor), screen (screen:N ya da null).", en = "The state of the window the request was sent to, and close_requested. Fields: id, title, class, pid, process, x, y, w, h (physical pixels), visible, minimized, maximized, foreground, elevated (the window runs with administrator rights), screen (screen:N or null)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { window = { type = "string", description = { tr = "Pencere kimliği (örnek: w:1a2b). pc.windows komutu kimliği verir. `window` ya da `title` alanlarından biri gerekli.", en = "Window id (example: w:1a2b). pc.windows gives the id. One of `window` or `title` is required." } }, title = { type = "string", description = { tr = "Pencere başlığında geçen yazı. Yazı birden çok pencerede geçerse komut \"ambiguous\" hatası verir ve adayları yazar; bu durumda `window` ile kimlik ver.", en = "Text found in the window title. When several windows match, the command fails with \"ambiguous\" and lists the candidates; then give an id in `window`." } } }
+[[command.examples]]
+params = { title = "Adsız" }
+note = { tr = "Başlığında \"Adsız\" geçen pencereyi kapat.", en = "Close the window with \"Adsız\" in its title." }
+
+[[command]]
+id = "pc.apps"
+title = { tr = "Çalışan uygulamaları listele", en = "List running applications" }
+summary = { tr = "Penceresi olan çalışan uygulamaları süreç numarasına göre gruplar. Her uygulama için ad, süreç numarası, dosya yolu ve pencere kimlikleri verilir. Pencere açmayan arka plan süreçleri gelmez (onlar için pc.process.list).", en = "Groups running applications that have windows by process id. For each application it gives the name, process id, file path and window ids. Background processes without windows are not listed (use pc.process.list for those)." }
+when_to_use = { tr = "Ajan hangi uygulamaların açık olduğunu bilmek istediğinde.", en = "When the agent wants to know which applications are open." }
+keywords = { tr = "uygulamalar çalışan programlar açık uygulama listesi pencereli süreç", en = "applications running programs open application list windowed process" }
+returns = { tr = "count, apps (her biri: name, pid, path, windows = pencere kimlikleri)", en = "count, apps (each: name, pid, path, windows = window ids)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {  }
+[[command.examples]]
+params = {  }
+note = { tr = "Açık uygulamalar.", en = "Open applications." }
+
+[[command]]
+id = "pc.app.launch"
+title = { tr = "Uygulama başlat", en = "Launch an application" }
+summary = { tr = "Bir program, dosya, klasör ya da adres (örnek: https://..., shell:...) açar; Windows'un \"aç\" eylemiyle çalışır. Pencere görünene dek `wait_window_ms` kadar bekler ve bulursa pencere kimliğini cevaba koyar. Yönetici yetkisi isteyen program açılmaz: Windows izin penceresini Orkestra onaylamaz.", en = "Opens a program, file, folder or address (example: https://..., shell:...) with the Windows \"open\" action. It waits up to `wait_window_ms` for a window to appear and puts the window id in the answer when found. A program that asks for administrator rights is not opened: Orkestra does not approve the Windows permission prompt." }
+when_to_use = { tr = "Kullanıcı ya da ajan bir uygulamayı, dosyayı ya da adresi açmak istediğinde.", en = "When the user or the agent wants to open an application, a file or an address." }
+keywords = { tr = "uygulama başlat aç program çalıştır dosya aç adres aç launch open exe", en = "launch application open program run open file open address start exe" }
+returns = { tr = "app (name, pid, path, windows), pid, window (pencere kimliği ya da null), window_info (pencere bilgisi ya da null), window_found, waited_ms_max", en = "app (name, pid, path, windows), pid, window (window id or null), window_info (window data or null), window_found, waited_ms_max" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { target = { type = "string", description = { tr = "Program adı, dosya yolu, klasör yolu ya da adres.", en = "Program name, file path, folder path or address." } }, args = { type = "array", items = { type = "string" }, description = { tr = "Komut satırı bağımsız değişkenleri (yazı listesi).", en = "Command-line arguments (list of strings)." } }, cwd = { type = "string", description = { tr = "Çalışma klasörü.", en = "Working folder." } }, wait_window_ms = { type = "integer", description = { tr = "Pencere görünene dek en çok bu kadar milisaniye bekle; 0 beklemez. Varsayılan 5000, en çok 60000.", en = "Wait at most this many milliseconds for a window; 0 does not wait. Default 5000, maximum 60000." } } }
+required = ["target"]
+[[command.examples]]
+params = { target = "notepad.exe" }
+note = { tr = "Not Defteri'ni aç ve penceresini bekle.", en = "Open Notepad and wait for its window." }
+[[command.examples]]
+params = { target = "C:\\Belgeler\\rapor.pdf", wait_window_ms = 0 }
+note = { tr = "Dosyayı aç, pencere bekleme.", en = "Open the file without waiting for a window." }
+
+[[command]]
+id = "pc.process.list"
+title = { tr = "Süreçleri listele", en = "List processes" }
+summary = { tr = "Çalışan bütün süreçleri listeler: süreç numarası, ana süreç numarası, ad, dosya yolu, iş parçacığı sayısı ve (okunabiliyorsa) bellek baytı. `query` adda ya da yolda geçen yazıyla süzer; `limit` en çok kaç süreç döneceğini sınırlar.", en = "Lists all running processes: process id, parent process id, name, file path, thread count and (when readable) memory bytes. `query` filters by text found in the name or path; `limit` caps how many processes are returned." }
+when_to_use = { tr = "Ajan bir sürecin çalışıp çalışmadığına bakmak ya da sonlandırılacak sürecin numarasını bulmak istediğinde.", en = "When the agent wants to check whether a process is running or find the id of a process to terminate." }
+keywords = { tr = "süreç listesi çalışan süreçler pid görev yöneticisi bellek işlem", en = "process list running processes pid task manager memory" }
+returns = { tr = "count (dönen sayı), total (süzgece uyan sayı), truncated (limit yüzünden kesildi mi), processes (her biri: pid, parent, name, path, threads, memory_bytes)", en = "count (returned), total (matching the filter), truncated (cut by limit), processes (each: pid, parent, name, path, threads, memory_bytes)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { query = { type = "string", description = { tr = "Adda ya da yolda geçen yazı (küçük büyük harf fark etmez).", en = "Text found in the name or path (case does not matter)." } }, limit = { type = "integer", description = { tr = "En çok kaç süreç dönsün. Varsayılan 200, en çok 5000.", en = "Maximum number of processes. Default 200, maximum 5000." } } }
+[[command.examples]]
+params = { query = "chrome", limit = 20 }
+note = { tr = "Adında \"chrome\" geçen süreçler.", en = "Processes with \"chrome\" in the name." }
+
+[[command]]
+id = "pc.process.kill"
+title = { tr = "Süreci sonlandır", en = "Terminate a process" }
+summary = { tr = "Bir süreci hemen sonlandırır (kaydetme sorusu çıkmaz, kaydedilmemiş iş kaybolur). `pid` tek süreci seçer. `name` tam süreç adını (örnek: notepad.exe) alır ve o adı taşıyan bütün süreçleri sonlandırır; `name` ile en çok 20 süreç sonlandırılır, fazlası \"too_many\" hatası verir ve hiçbir süreç sonlandırılmaz. `pid` ve `name` birlikte verilmez. Yönetici yetkisindeki ya da korumalı süreç için \"access_denied\" döner.", en = "Terminates a process immediately (no save prompt; unsaved work is lost). `pid` selects one process. `name` takes the exact process name (example: notepad.exe) and terminates every process with that name; with `name` at most 20 processes are terminated, more gives the error \"too_many\" and no process is terminated. `pid` and `name` are not given together. For a process with administrator rights or a protected process \"access_denied\" returns." }
+when_to_use = { tr = "Kullanıcı bir programı zorla kapatmak istediğinde ya da donmuş bir süreci sonlandırmak gerektiğinde. Normal kapatma için pc.window.close.", en = "When the user wants to force-close a program or a frozen process must be terminated. For a normal close use pc.window.close." }
+keywords = { tr = "süreç sonlandır öldür kill zorla kapat donmuş program görev sonlandır taskkill", en = "process kill terminate force close frozen program end task taskkill" }
+returns = { tr = "killed (sonlandırılan pid listesi), failed (sonlandırılamayanlar: pid, code, message), count", en = "killed (list of terminated pids), failed (the ones that failed: pid, code, message), count" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { pid = { type = "integer", description = { tr = "Sonlandırılacak sürecin numarası.", en = "Id of the process to terminate." } }, name = { type = "string", description = { tr = "Tam süreç adı (örnek: notepad.exe). Bu adı taşıyan bütün süreçler sonlandırılır; en çok 20.", en = "Exact process name (example: notepad.exe). Every process with this name is terminated; at most 20." } } }
+[[command.examples]]
+params = { pid = 4242 }
+note = { tr = "4242 numaralı süreci sonlandır.", en = "Terminate process 4242." }
+[[command.examples]]
+params = { name = "notepad.exe" }
+note = { tr = "Bütün notepad.exe süreçlerini sonlandır.", en = "Terminate every notepad.exe process." }
+
+[[command]]
+id = "pc.clipboard.get"
+title = { tr = "Panoyu oku", en = "Read the clipboard" }
+summary = { tr = "Panodaki yazıyı verir. Pano boşsa ya da yazı dışında bir içerik taşıyorsa `text` null olur. Başka bir uygulama panoyu kilitlemişse 3 kez dener.", en = "Returns the text on the clipboard. When the clipboard is empty or holds something other than text, `text` is null. When another application has locked the clipboard it tries 3 times." }
+when_to_use = { tr = "Kullanıcının kopyaladığı yazıyı okumak için.", en = "To read the text the user copied." }
+keywords = { tr = "pano oku kopyalanan yazı clipboard yapıştır panodaki metin", en = "clipboard read copied text paste clipboard text" }
+returns = { tr = "text (pano yazısı ya da null)", en = "text (clipboard text or null)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {  }
+[[command.examples]]
+params = {  }
+note = { tr = "Panodaki yazı.", en = "The text on the clipboard." }
+
+[[command]]
+id = "pc.clipboard.set"
+title = { tr = "Panoya yaz", en = "Write to the clipboard" }
+summary = { tr = "Panonun içeriğini verilen yazıyla değiştirir; önceki pano içeriği silinir. Boş yazı panoyu boşaltır.", en = "Replaces the clipboard content with the given text; the previous content is erased. An empty text empties the clipboard." }
+when_to_use = { tr = "Uzun ya da özel karakterli yazıyı bir uygulamaya yapıştırmak için önce panoya koymak gerektiğinde.", en = "When long text or text with special characters must be placed on the clipboard before pasting it into an application." }
+keywords = { tr = "panoya yaz kopyala clipboard set yazıyı kopyala", en = "clipboard write copy set clipboard text" }
+returns = { tr = "set (true), chars (yazılan karakter sayısı)", en = "set (true), chars (number of characters written)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { text = { type = "string", description = { tr = "Panoya konacak yazı.", en = "Text to put on the clipboard." } } }
+required = ["text"]
+[[command.examples]]
+params = { text = "Merhaba dünya" }
+note = { tr = "Panoya \"Merhaba dünya\" yaz.", en = "Put \"Merhaba dünya\" on the clipboard." }
+
+[[command]]
+id = "pc.notify"
+title = { tr = "Ekran bildirimi göster", en = "Show a screen notification" }
+summary = { tr = "Windows bildirim alanında başlık ve gövde yazısıyla bir bildirim gösterir. Bildirim simgesi birkaç saniye sonra kendiliğinden kaldırılır.", en = "Shows a notification in the Windows notification area with a title and a body text. The notification icon is removed automatically after a few seconds." }
+when_to_use = { tr = "Uzun bir işin bittiğini kullanıcıya ekranda duyurmak için.", en = "To announce on screen to the user that a long task has finished." }
+keywords = { tr = "bildirim göster uyarı toast balon haber ver ekran bildirimi", en = "notification show alert toast balloon notify screen notification" }
+returns = { tr = "shown (true)", en = "shown (true)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { title = { type = "string", description = { tr = "Bildirim başlığı (en çok 63 karakter görünür).", en = "Notification title (at most 63 characters are shown)." } }, body = { type = "string", description = { tr = "Bildirim yazısı (en çok 255 karakter görünür).", en = "Notification text (at most 255 characters are shown)." } } }
+required = ["title", "body"]
+[[command.examples]]
+params = { title = "Orkestra", body = "Derleme bitti." }
+note = { tr = "Derlemenin bittiğini bildir.", en = "Announce that the build finished." }
+
+[[command]]
+id = "pc.registry.get"
+title = { tr = "Kayıt defteri değerini oku", en = "Read a registry value" }
+summary = { tr = "Bir kayıt defteri değerini türüyle birlikte okur. `name` verilmezse anahtarın varsayılan değeri okunur. Sayı türleri sayı, ikili tür onaltılı yazı, çoklu yazı türü yazı listesi olarak gelir. Anahtar ya da değer yoksa \"not_found\" döner.", en = "Reads a registry value together with its type. When `name` is not given the default value of the key is read. Number types come as numbers, the binary type as a hexadecimal string, the multi-string type as a list of strings. When the key or value is missing \"not_found\" returns." }
+when_to_use = { tr = "Windows ya da bir programın ayarını kayıt defterinden okumak gerektiğinde.", en = "When a Windows or program setting must be read from the registry." }
+keywords = { tr = "kayıt defteri registry oku değer anahtar regedit hkcu hklm ayar", en = "registry read value key regedit hkcu hklm setting" }
+returns = { tr = "key (kök kısa adıyla), name, default_value (varsayılan değer mi), kind (string, expand_string, dword, qword, binary, multi_string), value", en = "key (with the short root name), name, default_value (whether it is the default value), kind (string, expand_string, dword, qword, binary, multi_string), value" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { key = { type = "string", description = { tr = "Kayıt defteri anahtarı: HKCU\\Software\\Ad ya da HKEY_CURRENT_USER\\Software\\Ad biçimi. Kök HKCU, HKLM, HKCR, HKU olabilir (uzun adlarıyla da). Kök çözülemezse \"bad_params\" döner.", en = "Registry key: HKCU\\Software\\Name or HKEY_CURRENT_USER\\Software\\Name form. The root can be HKCU, HKLM, HKCR, HKU (also with long names). When the root cannot be resolved \"bad_params\" returns." } }, name = { type = "string", description = { tr = "Değer adı; verilmezse anahtarın varsayılan değeri.", en = "Value name; when omitted, the default value of the key." } } }
+required = ["key"]
+[[command.examples]]
+params = { key = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", name = "ProductName" }
+note = { tr = "Windows sürüm adını oku.", en = "Read the Windows product name." }
+
+[[command]]
+id = "pc.registry.set"
+title = { tr = "Kayıt defterine değer yaz", en = "Write a registry value" }
+summary = { tr = "Bir kayıt defteri değerini yazar; anahtar yoksa oluşturulur. Tür ve değer uyumlu olmalıdır: string ve expand_string için yazı, dword ve qword için sayı, binary için onaltılı yazı (örnek: \"0aff10\") ya da bayt listesi, multi_string için yazı listesi. HKLM gibi korumalı yerlere yönetici yetkisi olmadan yazılamaz: \"access_denied\" döner; Orkestra izin penceresini kendisi onaylamaz.", en = "Writes a registry value; the key is created when missing. Type and value must match: text for string and expand_string, a number for dword and qword, a hexadecimal string (example: \"0aff10\") or a list of bytes for binary, a list of strings for multi_string. Protected places such as HKLM cannot be written without administrator rights: \"access_denied\" returns; Orkestra does not approve the permission prompt itself." }
+when_to_use = { tr = "Kullanıcı bir Windows ya da program ayarını kayıt defteri üzerinden değiştirmek istediğinde.", en = "When the user wants to change a Windows or program setting through the registry." }
+keywords = { tr = "kayıt defteri registry yaz değer ayarla anahtar oluştur regedit hkcu dword string", en = "registry write set value create key regedit hkcu dword string" }
+returns = { tr = "key, name, kind, value, written (true)", en = "key, name, kind, value, written (true)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { key = { type = "string", description = { tr = "Kayıt defteri anahtarı: HKCU\\Software\\Ad ya da HKEY_CURRENT_USER\\Software\\Ad biçimi. Kök HKCU, HKLM, HKCR, HKU olabilir (uzun adlarıyla da). Kök çözülemezse \"bad_params\" döner.", en = "Registry key: HKCU\\Software\\Name or HKEY_CURRENT_USER\\Software\\Name form. The root can be HKCU, HKLM, HKCR, HKU (also with long names). When the root cannot be resolved \"bad_params\" returns." } }, name = { type = "string", description = { tr = "Değer adı; boş yazı anahtarın varsayılan değerini seçer.", en = "Value name; an empty string selects the default value of the key." } }, kind = { type = "string", enum = ["string", "expand_string", "dword", "qword", "binary", "multi_string"], description = { tr = "Değer türü.", en = "Value type." } }, value = { description = { tr = "Yazılacak değer (türe uygun: yazı, sayı, onaltılı yazı ya da yazı listesi).", en = "Value to write (matching the type: text, number, hexadecimal string or list of strings)." } } }
+required = ["key", "name", "kind", "value"]
+[[command.examples]]
+params = { key = "HKCU\\Software\\Ornek", name = "Sayi", kind = "dword", value = 42 }
+note = { tr = "Ornek anahtarına sayı yaz.", en = "Write a number to the Ornek key." }
+
+[[command]]
+id = "pc.registry.delete"
+title = { tr = "Kayıt defteri değerini ya da anahtarını sil", en = "Delete a registry value or key" }
+summary = { tr = "`name` verilirse yalnız o değeri siler. `name` verilmezse anahtarın kendisini ve altındaki bütün anahtar ve değerleri siler; bu geri alınamaz. Kökün kendisi silinmez. Anahtar yoksa \"not_found\", yetki yoksa \"access_denied\" döner.", en = "When `name` is given it deletes only that value. When `name` is not given it deletes the key itself and every key and value under it; this cannot be undone. The root itself is never deleted. When the key is missing \"not_found\" returns, when rights are missing \"access_denied\" returns." }
+when_to_use = { tr = "Kullanıcı bir kayıt defteri değerini ya da anahtarını kaldırmak istediğinde.", en = "When the user wants to remove a registry value or key." }
+keywords = { tr = "kayıt defteri registry sil değer sil anahtar sil kaldır temizle regedit", en = "registry delete remove value delete key remove clean regedit" }
+returns = { tr = "key, name (değer silindiyse), deleted (\"value\" ya da \"key\")", en = "key, name (when a value was deleted), deleted (\"value\" or \"key\")" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = { key = { type = "string", description = { tr = "Kayıt defteri anahtarı: HKCU\\Software\\Ad ya da HKEY_CURRENT_USER\\Software\\Ad biçimi. Kök HKCU, HKLM, HKCR, HKU olabilir (uzun adlarıyla da). Kök çözülemezse \"bad_params\" döner.", en = "Registry key: HKCU\\Software\\Name or HKEY_CURRENT_USER\\Software\\Name form. The root can be HKCU, HKLM, HKCR, HKU (also with long names). When the root cannot be resolved \"bad_params\" returns." } }, name = { type = "string", description = { tr = "Silinecek değerin adı; verilmezse anahtarın kendisi silinir.", en = "Name of the value to delete; when omitted, the key itself is deleted." } } }
+required = ["key"]
+[[command.examples]]
+params = { key = "HKCU\\Software\\Ornek", name = "Sayi" }
+note = { tr = "Yalnız \"Sayi\" değerini sil.", en = "Delete only the \"Sayi\" value." }
+[[command.examples]]
+params = { key = "HKCU\\Software\\Ornek" }
+note = { tr = "Ornek anahtarını bütün içeriğiyle sil.", en = "Delete the Ornek key with all its content." }
+
+[[command]]
+id = "pc.batch"
+title = { tr = "Toplu eylem", en = "Batch of actions" }
+summary = { tr = "Sıralı bir eylem dizisini tek çağrıda yürütür. Her eylem bir pc komutudur. `stop_on_error` doğruysa (varsayılan) ilk hatada dizi durur. Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa kalan eylemler iptal olur. `screenshot_after` verilirse eylemlerden sonra tek ekran görüntüsü alınır. Seviye `sorar` iken bütün dizi tek onay kartıdır.", en = "Runs a sequence of actions in one call. Each action is a pc command. When `stop_on_error` is true (default) the sequence stops at the first error. When the user takes control, or pc.release is called, the remaining actions are cancelled. When `screenshot_after` is given, one screenshot is taken after the actions. At level `sorar` the whole sequence is one approval card." }
+when_to_use = { tr = "Ajan birden çok eylemi art arda yapacaksa (tıkla, yaz, tuşa bas) ve her adım arasında ekranı görmesi gerekmiyorsa.", en = "When the agent will do several actions in a row (click, type, press a key) and does not need to see the screen between steps." }
+keywords = { tr = "toplu eylem dizi art arda tıkla yaz bilgisayar kontrolü hız", en = "batch sequence actions click type computer control speed" }
+returns = { tr = "results (her eylem için cmd, ok, result ya da error), completed, total, stopped_at, user_has_control, screenshot (varsa)", en = "results (per action: cmd, ok, result or error), completed, total, stopped_at, user_has_control, screenshot (when asked)" }
+settings = ["hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["actions"]
+[command.params.properties.actions]
+type = "array"
+description = { tr = "Eylem dizisi (en çok 200). Her eleman `cmd` (pc. öneki isteğe bağlı) ve `params` alanı taşır; ya da düz biçimde `action` ve parametreler.", en = "Action list (at most 200). Each item has `cmd` (the pc. prefix is optional) and `params`; or the flat form `action` plus parameters." }
+[command.params.properties.stop_on_error]
+type = "boolean"
+description = { tr = "İlk hatada dizi dursun mu (varsayılan true).", en = "Whether the sequence stops at the first error (default true)." }
+[command.params.properties.screenshot_after]
+type = "object"
+description = { tr = "Verilirse eylemlerden sonra pc.screenshot çalışır; nesne pc.screenshot parametreleridir (`true` bütün masaüstü).", en = "When given, pc.screenshot runs after the actions; the object holds the pc.screenshot params (`true` means the whole desktop)." }
+[[command.examples]]
+params = { actions = [{ cmd = "pc.move", params = { x = 100, y = 100 } }, { cmd = "pc.type", params = { text = "merhaba" } }] }
+note = { tr = "Taşı, yaz, sonunda görüntü al.", en = "Move, type, then take a screenshot." }
+
+[[command]]
+id = "pc.wait_for"
+title = { tr = "Görünene dek bekle", en = "Wait until visible" }
+summary = { tr = "Aranan yazı, pencere ya da öğe görünene dek bekler. `kind` window ise pencere başlığına, element ise öğe adına, değerine ya da türüne, text ise ikisine bakılır. Süre dolarsa hata dönmez: `found` false ve `timed_out` true olur.", en = "Waits until the searched text, window or element is visible. `kind` window looks at window titles, element at element names, values and roles, text at both. When time runs out no error returns: `found` is false and `timed_out` is true." }
+when_to_use = { tr = "Ajan bir uygulama açtıktan ya da düğmeye bastıktan sonra sonucun ekrana gelmesini beklemek istediğinde.", en = "When the agent has opened an app or pressed a button and wants to wait for the result to show." }
+keywords = { tr = "bekle görünene dek pencere öğe yazı süre sınırı", en = "wait until visible window element text timeout" }
+returns = { tr = "found, waited_ms, match (window, element, name, role), timed_out, cancelled", en = "found, waited_ms, match (window, element, name, role), timed_out, cancelled" }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["text"]
+[command.params.properties.text]
+type = "string"
+description = { tr = "Aranan yazı (küçük büyük harf fark etmez).", en = "Text to look for (case does not matter)." }
+[command.params.properties.kind]
+type = "string"
+enum = ["window", "element", "text"]
+description = { tr = "window, element ya da text (varsayılan text).", en = "window, element or text (default text)." }
+[command.params.properties.window]
+type = "string"
+description = { tr = "Yalnız bu pencerenin öğe ağacına bak (w:... kimliği). Yoksa ön plandaki pencere.", en = "Look only at this window's element tree (w:... id). Default is the foreground window." }
+[command.params.properties.timeout_ms]
+type = "integer"
+description = { tr = "En çok bekleme (varsayılan 10000, en çok 300000).", en = "Longest wait (default 10000, at most 300000)." }
+[command.params.properties.interval_ms]
+type = "integer"
+description = { tr = "Yoklama aralığı (varsayılan 250).", en = "Poll interval (default 250)." }
+[[command.examples]]
+params = { kind = "window", text = "Not Defteri", timeout_ms = 5000 }
+note = { tr = "Not Defteri penceresini 5 saniyeye dek bekle.", en = "Wait up to 5 seconds for the Notepad window." }
+
+[[command]]
+id = "pc.status"
+title = { tr = "Eller durumu", en = "Hands status" }
+summary = { tr = "Elin durumunu verir: boşta, çalışıyor ya da kullanıcıda. Kullanıcı fareyi oynatarak ya da durdurma tuşuyla kontrolü aldıysa durum `user` olur ve yazan komutlar `user_has_control` hatası verir. `resume` doğruysa kontrol ajana geri verilir.", en = "Returns the state of the hands: idle, working or with the user. When the user took control by moving the mouse or pressing the stop key the state is `user` and writing commands fail with `user_has_control`. When `resume` is true control goes back to the agent." }
+when_to_use = { tr = "Ajan eylemin neden reddedildiğini anlamak istediğinde ya da kullanıcıdan kontrolü geri aldığında.", en = "When the agent wants to know why an action was refused, or takes control back from the user." }
+keywords = { tr = "durum kullanıcıda boşta çalışıyor kontrol geri ver devam", en = "status with user idle working take control back resume" }
+returns = { tr = "state (idle, working, user), state_text, user_has_control, took_over_reason, backend, pid, uptime_s, actions, last_cmd, last_error, images", en = "state (idle, working, user), state_text, user_has_control, took_over_reason, backend, pid, uptime_s, actions, last_cmd, last_error, images" }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.resume]
+type = "boolean"
+description = { tr = "Doğruysa kullanıcıdan alınan kontrol ajana geri verilir.", en = "When true, control taken by the user goes back to the agent." }
+[[command.examples]]
+params = {}
+note = { tr = "Durumu oku.", en = "Read the state." }
+
+[[command]]
+id = "pc.release"
+title = { tr = "Kontrolü bırak", en = "Release control" }
+summary = { tr = "Sürmekte olan toplu işi ve beklemeyi durdurur, basılı tutulan fare düğmelerini ve tuşları bırakır, göstergeyi kapatır, öğe ağacı ve ekran önbelleğini temizler. Hiçbir seviyede onay sormaz.", en = "Stops a running batch or wait, releases held mouse buttons and keys, closes the indicator, clears the element tree and screen caches. It never asks for approval at any level." }
+when_to_use = { tr = "Ajan işini bitirdiğinde ya da kullanıcı arayüzdeki Durdur düğmesine bastığında.", en = "When the agent has finished, or the user pressed the Stop button in the interface." }
+keywords = { tr = "bırak durdur kontrol iptal basılı tuş", en = "release stop control cancel held key" }
+returns = { tr = "released (bırakılan düğme ve tuşlar), state", en = "released (released buttons and keys), state" }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Kontrolü bırak.", en = "Release control." }
+
+[[command]]
+id = "pc.bench"
+title = { tr = "Hız ölçümü", en = "Speed measurement" }
+summary = { tr = "Üç süreyi ölçer: ekran görüntüsü, tek eylem ve öğe ağacı (ortanca, milisaniye). Tek eylem varsayılan olarak yalnız imleç konumu okumadır; `include_input` doğruysa imleç bulunduğu yere gönderilir (gerçek giriş). Sonuç `hands.bench` olayı olarak da yayınlanır.", en = "Measures three durations: screenshot, one action and element tree (median, milliseconds). By default the action is only a cursor position read; when `include_input` is true the cursor is sent to where it already is (real input). The result is also published as a `hands.bench` event." }
+when_to_use = { tr = "Kullanıcı ya da ajan elin hızını ölçmek istediğinde. Yalnız istenince koşar.", en = "When the user or agent wants to measure the speed of the hands. Runs only when asked." }
+keywords = { tr = "ölçüm hız süre ekran görüntüsü ağaç benchmark", en = "measurement speed duration screenshot tree benchmark" }
+returns = { tr = "rounds, backend, screenshot_ms, screenshot_bytes, screenshot_mime, screenshot_stages_ms (capture, digest, downscale, encode, write), action_ms, action_kind, tree_ms, tree_nodes, hata alanları", en = "rounds, backend, screenshot_ms, screenshot_bytes, screenshot_mime, screenshot_stages_ms (capture, digest, downscale, encode, write), action_ms, action_kind, tree_ms, tree_nodes, error fields" }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.rounds]
+type = "integer"
+description = { tr = "Tekrar sayısı (varsayılan 3, en çok 20).", en = "Number of rounds (default 3, at most 20)." }
+[command.params.properties.target]
+type = "string"
+description = { tr = "Ekran görüntüsü hedefi (pc.screenshot ile aynı: desktop, screen:N, w:...). Varsayılan desktop (bütün sanal masaüstü); birincil ekran için `screen:0`.", en = "Screenshot target (same as pc.screenshot: desktop, screen:N, w:...). Default desktop (the whole virtual desktop); use `screen:0` for the primary screen." }
+[command.params.properties.format]
+type = "string"
+enum = ["png", "jpeg"]
+description = { tr = "Ölçülen ekran görüntüsünün biçimi (png ya da jpeg). Varsayılan png.", en = "Format of the measured screenshot (png or jpeg). Default png." }
+[command.params.properties.quality]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "JPEG kalitesi (1-100). Varsayılan 80.", en = "JPEG quality (1-100). Default 80." }
+[command.params.properties.long_edge]
+type = "integer"
+minimum = 0
+description = { tr = "Ölçülen görüntünün uzun kenarı (piksel). Varsayılan hands.image_long_edge.", en = "Long edge of the measured picture (pixels). Default hands.image_long_edge." }
+[command.params.properties.include_input]
+type = "boolean"
+description = { tr = "Doğruysa tek eylem, imleci olduğu yere gönderme olur (gerçek giriş).", en = "When true the action is sending the cursor to where it is (real input)." }
+[[command.examples]]
+params = { rounds = 3 }
+note = { tr = "Üç tur ölç.", en = "Measure three rounds." }

@@ -1,0 +1,509 @@
+# Komut defteri: PDF (adım 6, MIMARI §16.2). Özellik `media`; kapalıyken her komut feature_off döner ve defterde görünmez.
+# İş ayrı kısa ömürlü programda (crates/orkestra-media) koşar: okuma ve görüntüye çevirme `pdfium-render`, yazma `lopdf`.
+# `mupdf` alınmaz (AGPL). Özgün dosya DEĞİŞMEZ; sonuç yanına yeni adla yazılır (`media.output_name`). 14 komut.
+
+[[command]]
+id = "pdf.info"
+title = { tr = "PDF bilgisi", en = "PDF info" }
+summary = { tr = "PDF dosyasının sayfa sayısını, sayfa boyutlarını, başlık ve yazar bilgisini, şifreli olup olmadığını, form alanı ve metin katmanı olup olmadığını verir. Dosya değişmez.", en = "Gives the page count, page sizes, title and author, whether it is encrypted, and whether it has form fields and a text layer. The file does not change." }
+when_to_use = { tr = "Bir PDF üzerinde iş yapmadan önce dosyayı tanımak için.", en = "To get to know a PDF before working on it." }
+keywords = { tr = "pdf bilgi sayfa sayısı boyut başlık yazar şifre form", en = "pdf info page count size title author encrypted form" }
+returns = { tr = "pages, page_sizes (width, height pt), title, author, encrypted, has_form, has_text, bytes.", en = "pages, page_sizes (width, height pt), title, author, encrypted, has_form, has_text, bytes." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu.", en = "Full path of the PDF file." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Belgeler/rapor.pdf" }
+note = { tr = "Rapor hakkında bilgi.", en = "Info about the report." }
+
+[[command]]
+id = "pdf.text"
+title = { tr = "PDF metnini oku", en = "Read the PDF text" }
+summary = { tr = "PDF sayfalarının metnini sırasıyla verir. Taranmış sayfada metin katmanı yoksa sayfa boş dönmez: `no_text_layer` ile işaretlenir ve pdf.ocr önerilir. Dosya değişmez.", en = "Gives the text of the PDF pages in order. A scanned page without a text layer does not come back silently empty: it is marked `no_text_layer` and pdf.ocr is suggested. The file does not change." }
+when_to_use = { tr = "Bir PDF'in içeriğini okumak için.", en = "To read the content of a PDF." }
+keywords = { tr = "pdf metin oku yazı çıkar içerik sayfa", en = "pdf text read extract content page" }
+returns = { tr = "pages (page, text, no_text_layer, ocr), chars, suggest.", en = "pages (page, text, no_text_layer, ocr), chars, suggest." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu.", en = "Full path of the PDF file." }
+[command.params.properties.pages]
+type = "string"
+description = { tr = "Sayfa aralığı, 1'den başlar: \"1-3,5\" (isteğe bağlı; boşsa hepsi).", en = "Page range, starting at 1: \"1-3,5\" (optional; empty means all)." }
+[command.params.properties.ocr]
+type = "string"
+enum = ["off", "auto"]
+description = { tr = "\"auto\": metin katmanı olmayan sayfa yerel OCR ile okunur, dosya değişmez (varsayılan \"off\").", en = "\"auto\": a page without a text layer is read with the local OCR, the file does not change (default \"off\")." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Belgeler/rapor.pdf", pages = "1-2" }
+note = { tr = "İlk iki sayfanın metni.", en = "Text of the first two pages." }
+
+[[command]]
+id = "pdf.tables"
+title = { tr = "PDF tablolarını oku", en = "Read the PDF tables" }
+summary = { tr = "PDF sayfalarındaki tabloları satır ve hücre olarak verir. Dosya değişmez.", en = "Gives the tables on the PDF pages as rows and cells. The file does not change." }
+when_to_use = { tr = "Bir PDF'teki tabloyu veri olarak almak için.", en = "To take a table in a PDF as data." }
+keywords = { tr = "pdf tablo satır sütun hücre veri çıkar", en = "pdf table row column cell data extract" }
+returns = { tr = "tables (page, rows [[hücre]]), count.", en = "tables (page, rows [[cell]]), count." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu.", en = "Full path of the PDF file." }
+[command.params.properties.pages]
+type = "string"
+description = { tr = "Sayfa aralığı \"1-3,5\" (isteğe bağlı).", en = "Page range \"1-3,5\" (optional)." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Belgeler/fatura.pdf" }
+note = { tr = "Faturadaki tablolar.", en = "The tables of the invoice." }
+
+[[command]]
+id = "pdf.render"
+title = { tr = "PDF sayfasını görüntüye çevir", en = "Render a PDF page to an image" }
+summary = { tr = "Bir PDF sayfasını görüntü dosyasına çevirir (veri klasöründe media-images altında). Cevaptaki image alanı ajana görüntü olarak gider. PDF değişmez.", en = "Renders a PDF page to an image file (under media-images in the data folder). The image field of the answer goes to the agent as an image. The PDF does not change." }
+when_to_use = { tr = "Bir sayfanın nasıl göründüğüne bakmak için.", en = "To look at how a page looks." }
+keywords = { tr = "pdf sayfa görüntü resim çevir png jpeg önizleme", en = "pdf page image render png jpeg preview" }
+returns = { tr = "image (path, width, height, bytes, mime), page, page_size, sha256, dpi; inline true ise data_url (küçültülmüş PNG) ya da inline_skipped (\"too_big\"); pages verilirse pages [{page, image, page_size, sha256, data_url | inline_skipped}] ve dpi.", en = "image (path, width, height, bytes, mime), page, page_size, sha256, dpi; with inline true data_url (shrunk PNG) or inline_skipped (\"too_big\"); with pages, pages [{page, image, page_size, sha256, data_url | inline_skipped}] and dpi." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu.", en = "Full path of the PDF file." }
+[command.params.properties.page]
+type = "integer"
+minimum = 1
+description = { tr = "Sayfa numarası (1'den başlar; varsayılan 1).", en = "Page number (starting at 1; default 1)." }
+[command.params.properties.dpi]
+type = "integer"
+minimum = 36
+maximum = 600
+description = { tr = "Çözünürlük (varsayılan 150).", en = "Resolution (default 150)." }
+[command.params.properties.format]
+type = "string"
+enum = ["png", "jpeg"]
+description = { tr = "Görüntü biçimi (varsayılan png).", en = "Image format (default png)." }
+[command.params.properties.pages]
+type = "string"
+description = { tr = "Birden çok sayfa: aralık \"1-3,5\" (isteğe bağlı; page ile birlikte verilmez). Her sayfa için bir öğe döner.", en = "Several pages: range \"1-3,5\" (optional; not together with page). One item comes back per page." }
+[command.params.properties.inline]
+type = "boolean"
+description = { tr = "true ise cevaba sayfanın küçültülmüş PNG önizlemesi data_url olarak eklenir (arayüzün küçük resmi; varsayılan false). Dosya yine yazılır.", en = "When true the answer carries a shrunk PNG preview of the page as data_url (the screen's thumbnail; default false). The file is still written." }
+[command.params.properties.inline_max_edge]
+type = "integer"
+minimum = 16
+maximum = 1600
+description = { tr = "Önizlemenin uzun kenarı en çok kaç piksel (varsayılan 512). data_url 2 MB'ı aşarsa gönderilmez, inline_skipped \"too_big\" döner.", en = "Longest side of the preview in pixels at most (default 512). A data_url over 2 MB is not sent; inline_skipped \"too_big\" comes back." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Belgeler/rapor.pdf", page = 1 }
+note = { tr = "İlk sayfanın görüntüsü.", en = "Image of the first page." }
+[[command.examples]]
+params = { input = "C:/Users/ben/Belgeler/rapor.pdf", pages = "1-4", dpi = 36, inline = true, inline_max_edge = 160 }
+note = { tr = "İlk dört sayfanın küçük resimleri.", en = "Thumbnails of the first four pages." }
+
+[[command]]
+id = "pdf.merge"
+title = { tr = "PDF'leri birleştir", en = "Merge PDFs" }
+summary = { tr = "Verilen PDF dosyalarını sırasıyla tek dosyada birleştirir. Girdi dosyaları değişmez; sonuç ilk dosyanın yanına yeni adla yazılır.", en = "Merges the given PDF files in order into one file. The input files do not change; the result is written beside the first file under a new name." }
+when_to_use = { tr = "Birden çok PDF'i tek belge yapmak için.", en = "To make one document of several PDFs." }
+keywords = { tr = "pdf birleştir ekle tek dosya merge", en = "pdf merge join combine one file" }
+returns = { tr = "output, pages, sha256.", en = "output, pages, sha256." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["inputs"]
+[command.params.properties.inputs]
+type = "array"
+items = { type = "string", format = "path" }
+description = { tr = "Birleştirilecek PDF dosyalarının yolları, sırasıyla (en az 2).", en = "Paths of the PDF files to merge, in order (at least 2)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı; boşsa ilk dosyanın yanına). Girdi dosyalarından biri olamaz.", en = "Path of the result (optional; empty means beside the first file). It cannot be one of the input files." }
+[[command.examples]]
+params = { inputs = ["C:/Users/ben/a.pdf", "C:/Users/ben/b.pdf"] }
+note = { tr = "İki dosyayı birleştir.", en = "Merge two files." }
+
+[[command]]
+id = "pdf.split"
+title = { tr = "PDF'i böl", en = "Split a PDF" }
+summary = { tr = "PDF'i verilen sayfa aralıklarına göre ayrı dosyalara böler (aralık yoksa her sayfa ayrı dosya). Dosyalar girdinin yanında yeni bir klasöre yazılır. Girdi değişmez.", en = "Splits a PDF into separate files by the given page ranges (without ranges each page is a file). The files go into a new folder beside the input. The input does not change." }
+when_to_use = { tr = "Bir PDF'ten bölüm ayırmak için.", en = "To take parts out of a PDF." }
+keywords = { tr = "pdf böl ayır parçala sayfa aralık split", en = "pdf split separate pages range" }
+returns = { tr = "output (klasör), files (path, pages).", en = "output (folder), files (path, pages)." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.ranges]
+type = "array"
+items = { type = "string" }
+description = { tr = "Her öğe bir dosya: \"1-3\", \"4\", \"5-9\" (isteğe bağlı).", en = "Each item one file: \"1-3\", \"4\", \"5-9\" (optional)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonuç klasörü (isteğe bağlı; boşsa girdinin yanına media.output_name kalıbıyla). Var olan klasör olamaz.", en = "Result folder (optional; empty means beside the input with the media.output_name pattern). It cannot be an existing folder." }
+[[command.examples]]
+params = { input = "C:/Users/ben/kitap.pdf", ranges = ["1-10", "11-20"] }
+note = { tr = "İki parçaya böl.", en = "Split into two parts." }
+
+[[command]]
+id = "pdf.pages.delete"
+title = { tr = "PDF sayfalarını sil", en = "Delete PDF pages" }
+summary = { tr = "Verilen sayfaları çıkarılmış yeni bir PDF yazar. Girdi değişmez.", en = "Writes a new PDF without the given pages. The input does not change." }
+when_to_use = { tr = "Gereksiz sayfaları atmak için.", en = "To drop pages that are not needed." }
+keywords = { tr = "pdf sayfa sil çıkar at kaldır", en = "pdf page delete remove drop" }
+returns = { tr = "output, pages, sha256.", en = "output, pages, sha256." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "pages"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.pages]
+type = "string"
+description = { tr = "Silinecek sayfalar \"2,4-5\".", en = "Pages to delete \"2,4-5\"." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/rapor.pdf", pages = "2" }
+note = { tr = "İkinci sayfayı çıkar.", en = "Drop the second page." }
+
+[[command]]
+id = "pdf.pages.rotate"
+title = { tr = "PDF sayfalarını döndür", en = "Rotate PDF pages" }
+summary = { tr = "Verilen sayfaları 90, 180 ya da 270 derece döndürülmüş yeni bir PDF yazar. Girdi değişmez.", en = "Writes a new PDF with the given pages rotated by 90, 180 or 270 degrees. The input does not change." }
+when_to_use = { tr = "Yan ya da ters taranmış sayfaları düzeltmek için.", en = "To fix pages scanned sideways or upside down." }
+keywords = { tr = "pdf sayfa döndür çevir yatay dikey", en = "pdf page rotate turn landscape portrait" }
+returns = { tr = "output, pages, sha256.", en = "output, pages, sha256." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "degrees"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.pages]
+type = "string"
+description = { tr = "Döndürülecek sayfalar \"1,3-4\" (isteğe bağlı; boşsa hepsi).", en = "Pages to rotate \"1,3-4\" (optional; empty means all)." }
+[command.params.properties.degrees]
+type = "integer"
+enum = [90, 180, 270]
+description = { tr = "Saat yönünde derece: 90, 180 ya da 270.", en = "Clockwise degrees: 90, 180 or 270." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/tarama.pdf", degrees = 90 }
+note = { tr = "Bütün sayfaları döndür.", en = "Rotate every page." }
+
+[[command]]
+id = "pdf.pages.reorder"
+title = { tr = "PDF sayfalarını sırala", en = "Reorder PDF pages" }
+summary = { tr = "Sayfaları verilen sırayla dizilmiş yeni bir PDF yazar. Girdi değişmez.", en = "Writes a new PDF with the pages in the given order. The input does not change." }
+when_to_use = { tr = "Sayfa sırasını değiştirmek için.", en = "To change the page order." }
+keywords = { tr = "pdf sayfa sırala sıra değiştir dizi", en = "pdf page reorder order arrange" }
+returns = { tr = "output, pages, sha256.", en = "output, pages, sha256." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "order"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.order]
+type = "array"
+items = { type = "integer", minimum = 1 }
+description = { tr = "Yeni sıradaki sayfa numaraları (1'den başlar), her sayfa bir kez: [3, 1, 2].", en = "Page numbers in the new order (starting at 1), each page once: [3, 1, 2]." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/rapor.pdf", order = [3, 1, 2] }
+note = { tr = "Üçüncü sayfayı başa al.", en = "Move the third page to the front." }
+
+[[command]]
+id = "pdf.add_text"
+title = { tr = "PDF'e metin ekle", en = "Add text to a PDF" }
+summary = { tr = "Bir sayfaya verilen yerde metin yazar; yazı tipi gömülür, Türkçe harfler doğru çıkar. Yeni PDF yazılır, girdi değişmez.", en = "Writes text on a page at the given place; the font is embedded so Turkish letters come out right. A new PDF is written, the input does not change." }
+when_to_use = { tr = "PDF'e not, tarih ya da imza adı yazmak için.", en = "To write a note, a date or a signature name on a PDF." }
+keywords = { tr = "pdf metin ekle yaz not filigran yazı tipi türkçe", en = "pdf add text write note watermark font turkish" }
+returns = { tr = "output, sha256.", en = "output, sha256." }
+settings = ["media.output_name", "media.font"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "text"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.text]
+type = "string"
+description = { tr = "Yazılacak metin.", en = "The text to write." }
+[command.params.properties.page]
+type = "integer"
+minimum = 1
+description = { tr = "Sayfa (varsayılan 1).", en = "Page (default 1)." }
+[command.params.properties.x]
+type = "number"
+description = { tr = "Soldan uzaklık (pt, varsayılan 72).", en = "Distance from the left (pt, default 72)." }
+[command.params.properties.y]
+type = "number"
+description = { tr = "Alttan uzaklık (pt, varsayılan 72).", en = "Distance from the bottom (pt, default 72)." }
+[command.params.properties.size]
+type = "number"
+minimum = 1
+description = { tr = "Yazı boyutu (pt, varsayılan 12).", en = "Font size (pt, default 12)." }
+[command.params.properties.font]
+type = "string"
+description = { tr = "Yazı tipi dosyasının yolu (isteğe bağlı; boşsa media.font).", en = "Path of the font file (optional; empty means media.font)." }
+[command.params.properties.color]
+type = "string"
+description = { tr = "Renk #rrggbb (varsayılan #000000).", en = "Color #rrggbb (default #000000)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/sozlesme.pdf", text = "Onaylandı: 20.12.2026", page = 1 }
+note = { tr = "İlk sayfaya tarih yaz.", en = "Write a date on the first page." }
+
+[[command]]
+id = "pdf.add_image"
+title = { tr = "PDF'e görsel ekle", en = "Add an image to a PDF" }
+summary = { tr = "Bir sayfaya verilen yerde ve boyutta görsel (png, jpeg) yerleştirir. Yeni PDF yazılır, girdi değişmez.", en = "Places an image (png, jpeg) on a page at the given place and size. A new PDF is written, the input does not change." }
+when_to_use = { tr = "Logo, imza ya da kaşe görseli eklemek için.", en = "To add a logo, signature or stamp image." }
+keywords = { tr = "pdf görsel resim ekle logo imza kaşe yerleştir", en = "pdf image picture add logo signature stamp place" }
+returns = { tr = "output, sha256.", en = "output, sha256." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "image"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.image]
+type = "string"
+format = "path"
+description = { tr = "Eklenecek görselin yolu.", en = "Path of the image to add." }
+[command.params.properties.page]
+type = "integer"
+minimum = 1
+description = { tr = "Sayfa (varsayılan 1).", en = "Page (default 1)." }
+[command.params.properties.x]
+type = "number"
+description = { tr = "Soldan uzaklık (pt, varsayılan 72).", en = "Distance from the left (pt, default 72)." }
+[command.params.properties.y]
+type = "number"
+description = { tr = "Alttan uzaklık (pt, varsayılan 72).", en = "Distance from the bottom (pt, default 72)." }
+[command.params.properties.width]
+type = "number"
+minimum = 1
+description = { tr = "Genişlik (pt; boşsa görselin oranıyla).", en = "Width (pt; empty keeps the image ratio)." }
+[command.params.properties.height]
+type = "number"
+minimum = 1
+description = { tr = "Yükseklik (pt; boşsa görselin oranıyla).", en = "Height (pt; empty keeps the image ratio)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/teklif.pdf", image = "C:/Users/ben/logo.png", width = 120 }
+note = { tr = "Logo ekle.", en = "Add a logo." }
+
+[[command]]
+id = "pdf.form.fields"
+title = { tr = "PDF form alanlarını listele", en = "List the PDF form fields" }
+summary = { tr = "PDF'teki form alanlarını verir: ad, tür (metin, onay kutusu, seçim), sayfa, şu anki değer, seçenekler. Dosya değişmez.", en = "Gives the form fields of the PDF: name, kind (text, check box, choice), page, current value, options. The file does not change." }
+when_to_use = { tr = "Bir formu doldurmadan önce alan adlarını öğrenmek için.", en = "To learn the field names before filling a form." }
+keywords = { tr = "pdf form alan liste doldur başvuru", en = "pdf form field list fill application" }
+returns = { tr = "fields (name, kind, page, value, options), count.", en = "fields (name, kind, page, value, options), count." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.10.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu.", en = "Full path of the PDF file." }
+[[command.examples]]
+params = { input = "C:/Users/ben/basvuru.pdf" }
+note = { tr = "Form alanları.", en = "The form fields." }
+
+[[command]]
+id = "pdf.form.fill"
+title = { tr = "PDF formunu doldur", en = "Fill a PDF form" }
+summary = { tr = "Form alanlarını verilen değerlerle dolduran yeni bir PDF yazar. Bilinmeyen alan adı reddedilir. Girdi değişmez.", en = "Writes a new PDF with the form fields filled with the given values. An unknown field name is refused. The input does not change." }
+when_to_use = { tr = "Kullanıcı bir PDF formunu doldurmak istediğinde (önce pdf.form.fields).", en = "When the user wants a PDF form filled (pdf.form.fields first)." }
+keywords = { tr = "pdf form doldur alan değer başvuru", en = "pdf form fill field value application" }
+returns = { tr = "output, filled (alan adları), sha256.", en = "output, filled (field names), sha256." }
+settings = ["media.output_name"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input", "values"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.values]
+type = "object"
+description = { tr = "Alan adı → değer (metin; onay kutusu için true ya da false).", en = "Field name → value (text; true or false for a check box)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/basvuru.pdf", values = { ad = "Ayşe Yılmaz", onay = true } }
+note = { tr = "Formu doldur.", en = "Fill the form." }
+
+[[command]]
+id = "pdf.ocr"
+title = { tr = "Taranmış PDF'i aranabilir yap", en = "Make a scanned PDF searchable" }
+summary = { tr = "Taranmış PDF'in sayfalarını görüntüye çevirir, yerel OCR modeliyle okur ve sayfalara görünmez, aranabilir metin katmanı ekleyen yeni bir PDF yazar. Okunan metin cevapta da döner. Girdi değişmez.", en = "Renders the pages of a scanned PDF to images, reads them with the local OCR model and writes a new PDF with an invisible, searchable text layer on the pages. The read text also comes back in the answer. The input does not change." }
+when_to_use = { tr = "pdf.text bir sayfa için no_text_layer verdiğinde ya da taranmış belgede arama yapmak için.", en = "When pdf.text gives no_text_layer for a page, or to search a scanned document." }
+keywords = { tr = "pdf ocr tarama taranmış okuma metin katmanı aranabilir", en = "pdf ocr scan scanned read text layer searchable" }
+returns = { tr = "output, pages (page, text, boxes), sha256.", en = "output, pages (page, text, boxes), sha256." }
+settings = ["media.output_name", "media.models_dir", "media.onnxruntime_path"]
+permission = "write"
+undo = "irreversible"
+since = "0.10.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["input"]
+[command.params.properties.input]
+type = "string"
+format = "path"
+description = { tr = "PDF dosyasının tam yolu. Bu dosya değişmez.", en = "Full path of the PDF file. This file does not change." }
+[command.params.properties.pages]
+type = "string"
+description = { tr = "Sayfa aralığı \"1-3\" (isteğe bağlı; boşsa hepsi).", en = "Page range \"1-3\" (optional; empty means all)." }
+[command.params.properties.output]
+type = "string"
+format = "path"
+description = { tr = "Sonucun yolu (isteğe bağlı). Girdi dosyasının kendisi olamaz.", en = "Path of the result (optional). It cannot be the input file itself." }
+[[command.examples]]
+params = { input = "C:/Users/ben/tarama.pdf" }
+note = { tr = "Taranmış belgeyi aranabilir yap.", en = "Make the scanned document searchable." }

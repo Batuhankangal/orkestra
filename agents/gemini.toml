@@ -1,0 +1,16 @@
+# gemini bu bilgisayarda kurulu değil (19.12.2026, `which gemini` boş); bayraklar `gemini --help` ile doğrulanmadı.
+# Gemini komut satırı ajan tanımı (veri dosyası). Bayraklar bu bilgisayarda denenmedi; ilk kullanımda `gemini --help` ile doğrulanır.
+install_url = "https://github.com/google-gemini/gemini-cli"
+# Resmî paket yöneticisi komutu (github.com/google-gemini/gemini-cli README; Node.js ister, okundu 22.12.2026). İlk açılış kartı bunu gösterir ve tek tıkla çalıştırır.
+install_command = "npm install -g @google/gemini-cli"
+version_args = ["--version"]
+name = "gemini"
+title = "Gemini CLI"
+program = "gemini"
+args = []
+model_arg = "--model"
+
+# INT-007 (MIMARI §5a, karar 9): izin bayrağı tanımsız. `program-ozellik-not.md` Gemini için hiçbir izin bayrağı vermiyor; hafızadan
+# bayrak adı yazılmadı. `[launch.permission_args]` boştur; kontrol seviyesi bu programda yalnız Orkestra'nın araç denetimi ve komutları için geçerlidir.
+[launch]
+# doğrulanmadı: programın kendi soru ve görev aracı (own_ask_tool, own_task_tool; INT-008 agent_tools) bu bilgisayarda denenmedi; alan yazılmadı.

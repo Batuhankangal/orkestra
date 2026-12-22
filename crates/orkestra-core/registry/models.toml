@@ -1,0 +1,77 @@
+# Yerel model kataloğu (adım 5b, MIMARI §15.2). VERİDİR: kod değişmeden güncellenir. Orkestra veri
+# klasöründe `local/models.toml` varsa bu dosyanın yerine o okunur.
+# Değerlerin kaynağı: iç araştırma notu bölüm 6 (Hugging Face
+# API, 19.12.2026) ve ayrı bir iç doğrulama. Kaynakta "bakılamadı" ya da "doğrulanmadı" yazan
+# alan değer uydurulmadan `unverified` listesine yazılır. Notta yalnız eki geçen dosya adı (ör. `-UD-Q3_K_XL`)
+# model adı önüne konarak kuruldu ve `file` olarak işaretlidir. Katalog "en iyi model" işareti taşımaz;
+# sıra yalnız dosya boyutuna göredir.
+#
+# Alanlar: id, title, repo, file, bytes, license, context (GGUF context_length), tool_template
+# (true: şablonda araç bölümü görüldü; yoksa bilinmiyor), edit_format (boşsa ayar ya da varsayılan),
+# uncensored, source, unverified, sha256 (boşsa indirmede Hugging Face ağaç cevabındaki LFS özeti
+# kullanılır).
+
+hf_base = "https://huggingface.co"
+
+# Model olmayan eşlik dosyaları (görüntü eki): adında bu desenlerden biri geçen `.gguf` (büyük/küçük harf
+# fark etmez) yüklenebilir model sayılmaz; ait olduğu modelin yanında "görüntü eki" diye listelenir ve
+# `local.use` ile seçilemez. Desen eklemek için bu listeye yazılır; kod değişmez.
+companion_patterns = ["mmproj"]
+
+[[model]]
+id = "gpt-oss-20b-q4_k_m"
+title = "gpt-oss-20b (Q4_K_M)"
+repo = "unsloth/gpt-oss-20b-GGUF"
+file = "gpt-oss-20b-Q4_K_M.gguf"
+bytes = 11624759488
+license = "apache-2.0"
+context = 131072
+tool_template = true
+source = "https://huggingface.co/api/models/unsloth/gpt-oss-20b-GGUF/tree/main (19.12.2026); araç: llama.cpp belgesi GPT-OSS (Harmony) yerel işleyici"
+unverified = []
+
+[[model]]
+id = "qwen3-coder-30b-a3b-ud-q3_k_xl"
+title = "Qwen3-Coder-30B-A3B-Instruct (UD-Q3_K_XL)"
+repo = "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF"
+file = "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf"
+bytes = 13806312608
+license = "apache-2.0"
+context = 262144
+source = "https://huggingface.co/api/models/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main (19.12.2026)"
+unverified = ["file", "tool_template"]
+
+[[model]]
+id = "devstral-small-2-24b-q4_k_m"
+title = "Devstral-Small-2-24B-Instruct-2512 (Q4_K_M)"
+repo = "unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF"
+file = "Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf"
+bytes = 14334446752
+license = "other"
+context = 393216
+source = "https://huggingface.co/api/models/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF/tree/main (19.12.2026)"
+unverified = ["file", "license", "tool_template"]
+
+[[model]]
+id = "qwen3.8-27b-ud-iq4_xs"
+title = "Qwen3.8-27B (UD-IQ4_XS)"
+repo = "unsloth/Qwen3.8-27B-GGUF"
+file = "Qwen3.8-27B-UD-IQ4_XS.gguf"
+bytes = 14352911264
+license = "apache-2.0"
+context = 262144
+source = "https://huggingface.co/api/models/unsloth/Qwen3.8-27B-GGUF/tree/main (19.12.2026); bağlam huihui GGUF üst verisinden"
+unverified = ["file", "context", "tool_template"]
+
+[[model]]
+id = "huihui-qwen3.8-27b-abliterated"
+title = "Huihui-Qwen3.8-27B-abliterated (sansürü kaldırılmış)"
+repo = "huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF"
+file = ""
+bytes = 0
+license = "apache-2.0"
+context = 262144
+tool_template = true
+uncensored = true
+source = "https://huggingface.co/api/models/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF (19.12.2026); şablonda araç bölümü var, araç çağrısı denenmedi"
+unverified = ["file", "bytes", "tool_calls"]

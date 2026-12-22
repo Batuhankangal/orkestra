@@ -1,0 +1,27 @@
+{
+  "##": "TASLAK: gönderilmedi (dagitim/README.md). Kurucu kullanıcı başına kurar; Scoop onu sessiz çalıştırır.",
+  "version": "0.1.0",
+  "description": "Birden çok kodlama ajanını tek pencerede yöneten masaüstü uygulaması.",
+  "homepage": "https://github.com/Batuhankangal/orkestra",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/Batuhankangal/orkestra/releases/download/v0.1.0/Orkestra_0.1.0_x64-setup.exe#/orkestra-setup.exe",
+      "hash": "<SHA256>"
+    }
+  },
+  "installer": {
+    "script": "Start-Process -Wait \"$dir\\orkestra-setup.exe\" -ArgumentList '/S'"
+  },
+  "uninstaller": {
+    "script": "if (Test-Path \"$env:LOCALAPPDATA\\Orkestra\\uninstall.exe\") { Start-Process -Wait \"$env:LOCALAPPDATA\\Orkestra\\uninstall.exe\" -ArgumentList '/S' }"
+  },
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/Batuhankangal/orkestra/releases/download/v$version/Orkestra_$version_x64-setup.exe#/orkestra-setup.exe"
+      }
+    }
+  }
+}

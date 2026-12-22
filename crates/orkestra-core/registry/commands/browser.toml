@@ -1,0 +1,1507 @@
+# Komut defteri: tarayıcı (INT-008, tarayıcı kolu). Özellik `browser`; kapalıyken her komut feature_off döner ve defterde görünmez.
+# Program crates/orkestra-browser; çekirdek tarafı crates/orkestra-daemon/src/browser.rs. 42 komut ve iç komut browser._page_url.
+
+[[command]]
+id = "browser.status"
+title = { tr = "Tarayıcı durumu", en = "Browser state" }
+summary = { tr = "Tarayıcı programının ve tarayıcının durumunu verir: program çalışıyor mu, tarayıcı açık mı, profil kipi, sekme sayısı, seçili sekmenin adresi. Programı BAŞLATMAZ; program yoksa `running` false döner.", en = "Returns the state of the browser program and the browser: whether the program runs, whether the browser is open, the profile mode, the tab count, the address of the selected tab. It does NOT start the program; when there is no program `running` is false." }
+when_to_use = { tr = "Tarayıcının açık olup olmadığını ya da hangi kipte çalıştığını öğrenmek için; bir hata sonrası durumu denetlemek için.", en = "To learn whether the browser is open or in which mode it runs; to check the state after an error." }
+keywords = { tr = "tarayıcı durum açık kapalı profil sekme brave chrome edge web", en = "browser state open closed profile tab brave chrome edge web" }
+returns = { tr = "running, browser_open, browser (ad), profile (orkestra, kullanici), headless, tabs (sayı), url (seçili sekme), pid, uptime_s, actions, last_cmd, last_error, text.", en = "running, browser_open, browser (name), profile (orkestra, kullanici), headless, tabs (count), url (selected tab), pid, uptime_s, actions, last_cmd, last_error, text." }
+settings = ["browser.profile", "browser.program", "browser.headless"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "Durumu oku.", en = "Read the state." }
+
+[[command]]
+id = "browser.open"
+title = { tr = "Tarayıcıyı aç", en = "Open the browser" }
+summary = { tr = "Tarayıcıyı açar (açıksa bağlanır). `orkestra` kipinde Orkestra'nın kendi kalıcı profiliyle yeni pencere açar; `kullanici` kipinde kullanıcının çalışan tarayıcısına bağlanır ve onu kapatmaz. `url` verilirse o adres açılır. Tarayıcı bulunamazsa ya da `kullanici` kipinde uzaktan hata ayıklama kapalıysa açık bir hata ve kullanıcının yapacağı tek adım döner; sessizce başka kipe geçilmez.", en = "Opens the browser (connects when it is open). In `orkestra` mode it opens a new window with Orkestra's own persistent profile; in `kullanici` mode it connects to the user's running browser and does not close it. When `url` is given that address is opened. When no browser is found, or remote debugging is off in `kullanici` mode, a clear error and the one step the user takes return; the mode is never switched silently." }
+when_to_use = { tr = "Web işine başlarken. Başka `browser.*` komutları tarayıcıyı kendiliğinden açar; açık bir adresle başlamak ya da açılış hatasını görmek için bu komut.", en = "When starting web work. Other `browser.*` commands open the browser by themselves; use this command to start with a given address or to see an opening error." }
+keywords = { tr = "tarayıcı aç başlat bağlan web sayfa adres brave chrome edge", en = "browser open start connect web page address brave chrome edge" }
+returns = { tr = "browser, profile, headless, tab (id, url, title), pid, text.", en = "browser, profile, headless, tab (id, url, title), pid, text." }
+settings = ["browser.program", "browser.profile", "browser.headless"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.url]
+type = "string"
+description = { tr = "Açılacak adres (isteğe bağlı).", en = "Address to open (optional)." }
+[command.params.properties.headless]
+type = "boolean"
+description = { tr = "true ise tarayıcı penceresiz açılır (browser.headless ayarını bu çağrı için geçersiz kılar).", en = "When true the browser opens without a window (overrides browser.headless for this call)." }
+[[command.examples]]
+params = {  }
+note = { tr = "Tarayıcıyı aç.", en = "Open the browser." }
+[[command.examples]]
+params = { url = "https://example.com" }
+note = { tr = "Adresi aç.", en = "Open an address." }
+
+[[command]]
+id = "browser.close"
+title = { tr = "Tarayıcıyı kapat", en = "Close the browser" }
+summary = { tr = "`orkestra` kipinde açılan tarayıcıyı ve Orkestra'nın tarayıcı programını kapatır; artık süreç kalmaz. `kullanici` kipinde yalnız bağlantıyı keser, kullanıcının tarayıcısını KAPATMAZ. Program çalışmıyorsa bir şey yapmaz.", en = "In `orkestra` mode it closes the browser it opened and Orkestra's browser program; no process is left. In `kullanici` mode it only drops the connection and does NOT close the user's browser. When the program is not running it does nothing." }
+when_to_use = { tr = "Web işi bitince; kalıcı profili serbest bırakmak için.", en = "When the web work is done; to free the persistent profile." }
+keywords = { tr = "tarayıcı kapat bitir bağlantı kes süreç", en = "browser close finish disconnect process" }
+returns = { tr = "closed (true/false), mode (orkestra, kullanici), text.", en = "closed (true/false), mode (orkestra, kullanici), text." }
+settings = ["browser.profile"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "Tarayıcıyı kapat.", en = "Close the browser." }
+
+[[command]]
+id = "browser.tabs"
+title = { tr = "Sekmeleri listele", en = "List the tabs" }
+summary = { tr = "Açık sekmeleri listeler: kimlik, adres, başlık, seçili olup olmadığı. Fare, klavye ve sayfa değişmez.", en = "Lists the open tabs: id, address, title, whether selected. The mouse, keyboard and page do not change." }
+when_to_use = { tr = "Hangi sekmelerin açık olduğunu görmek için; başka sekmeye geçmeden önce kimliği bulmak için.", en = "To see which tabs are open; to find the id before switching to another tab." }
+keywords = { tr = "sekme liste açık sekmeler adres başlık", en = "tabs list open tabs address title" }
+returns = { tr = "tabs (id, url, title, selected), count, text.", en = "tabs (id, url, title, selected), count, text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "Sekme listesi.", en = "The tab list." }
+
+[[command]]
+id = "browser.tab.new"
+title = { tr = "Yeni sekme aç", en = "Open a new tab" }
+summary = { tr = "Yeni sekme açar ve seçer. `url` verilirse o adres yüklenir.", en = "Opens a new tab and selects it. When `url` is given that address is loaded." }
+when_to_use = { tr = "Mevcut sayfayı bozmadan başka bir adresi açmak için.", en = "To open another address without disturbing the current page." }
+keywords = { tr = "yeni sekme aç adres", en = "new tab open address" }
+returns = { tr = "tab (id, url, title), text.", en = "tab (id, url, title), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.url]
+type = "string"
+description = { tr = "Açılacak adres (isteğe bağlı; boşsa boş sekme).", en = "Address to open (optional; blank tab when empty)." }
+[command.params.properties.wait]
+type = "string"
+enum = ["none", "load", "domcontentloaded", "networkidle"]
+description = { tr = "Eylemden sonra beklenen durum: `none` (varsayılan), `load`, `domcontentloaded`, `networkidle`.", en = "State awaited after the action: `none` (default), `load`, `domcontentloaded`, `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = { url = "https://example.com" }
+note = { tr = "Adresi yeni sekmede aç.", en = "Open the address in a new tab." }
+
+[[command]]
+id = "browser.tab.select"
+title = { tr = "Sekme seç", en = "Select a tab" }
+summary = { tr = "Verilen sekmeyi öne getirir ve sonraki komutların varsayılan hedefi yapar.", en = "Brings the given tab to the front and makes it the default target of later commands." }
+when_to_use = { tr = "Başka sekmede çalışmak için.", en = "To work in another tab." }
+keywords = { tr = "sekme seç geç öne getir", en = "tab select switch front" }
+returns = { tr = "tab (id, url, title), text.", en = "tab (id, url, title), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["tab"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[[command.examples]]
+params = { tab = "t1" }
+note = { tr = "Birinci sekmeyi seç.", en = "Select the first tab." }
+
+[[command]]
+id = "browser.tab.close"
+title = { tr = "Sekmeyi kapat", en = "Close a tab" }
+summary = { tr = "Verilen sekmeyi kapatır (`tab` boşsa seçili sekmeyi). Son sekme kapatılırsa tarayıcı açık kalır.", en = "Closes the given tab (the selected tab when `tab` is empty). When the last tab is closed the browser stays open." }
+when_to_use = { tr = "İşi biten sekmeyi kapatmak için.", en = "To close a tab that is finished." }
+keywords = { tr = "sekme kapat", en = "tab close" }
+returns = { tr = "closed (sekme kimliği), tabs (kalan sayı), text.", en = "closed (tab id), tabs (remaining count), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[[command.examples]]
+params = { tab = "t2" }
+note = { tr = "İkinci sekmeyi kapat.", en = "Close the second tab." }
+
+[[command]]
+id = "browser.navigate"
+title = { tr = "Adrese git", en = "Go to an address" }
+summary = { tr = "Seçili sekmeyi (ya da `tab`) verilen adrese götürür ve `wait` durumunu bekler (varsayılan `load`). Sonuçta son adres, başlık ve HTTP durumu döner.", en = "Takes the selected tab (or `tab`) to the given address and waits for the `wait` state (default `load`). The answer holds the final address, the title and the HTTP status." }
+when_to_use = { tr = "Bir web adresini açmak için.", en = "To open a web address." }
+keywords = { tr = "adrese git url aç gezin sayfa yükle", en = "navigate go url open load page" }
+returns = { tr = "url, title, status, text.", en = "url, title, status, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["url"]
+[command.params.properties.url]
+type = "string"
+description = { tr = "Gidilecek adres.", en = "Address to go to." }
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.wait]
+type = "string"
+enum = ["none", "load", "domcontentloaded", "networkidle"]
+description = { tr = "Eylemden sonra beklenen durum: `none` (varsayılan), `load`, `domcontentloaded`, `networkidle`.", en = "State awaited after the action: `none` (default), `load`, `domcontentloaded`, `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = { url = "https://example.com" }
+note = { tr = "Adrese git.", en = "Go to the address." }
+
+[[command]]
+id = "browser.back"
+title = { tr = "Geri git", en = "Go back" }
+summary = { tr = "Geçmişte bir sayfa geri gider.", en = "Goes back one page in the history." }
+when_to_use = { tr = "Sayfa geçmişinde gezinmek ya da sayfayı tazelemek için.", en = "To move in the page history or to refresh the page." }
+keywords = { tr = "geri git geçmiş sayfa sekme", en = "go back history page tab" }
+returns = { tr = "url, title, text.", en = "url, title, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.wait]
+type = "string"
+enum = ["none", "load", "domcontentloaded", "networkidle"]
+description = { tr = "Eylemden sonra beklenen durum: `none` (varsayılan), `load`, `domcontentloaded`, `networkidle`.", en = "State awaited after the action: `none` (default), `load`, `domcontentloaded`, `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = {  }
+note = { tr = "Geri git.", en = "Go back." }
+
+[[command]]
+id = "browser.forward"
+title = { tr = "İleri git", en = "Go forward" }
+summary = { tr = "Geçmişte bir sayfa ileri gider.", en = "Goes forward one page in the history." }
+when_to_use = { tr = "Sayfa geçmişinde gezinmek ya da sayfayı tazelemek için.", en = "To move in the page history or to refresh the page." }
+keywords = { tr = "i̇leri git geçmiş sayfa sekme", en = "go forward history page tab" }
+returns = { tr = "url, title, text.", en = "url, title, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.wait]
+type = "string"
+enum = ["none", "load", "domcontentloaded", "networkidle"]
+description = { tr = "Eylemden sonra beklenen durum: `none` (varsayılan), `load`, `domcontentloaded`, `networkidle`.", en = "State awaited after the action: `none` (default), `load`, `domcontentloaded`, `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = {  }
+note = { tr = "İleri git.", en = "Go forward." }
+
+[[command]]
+id = "browser.reload"
+title = { tr = "Sayfayı yenile", en = "Reload the page" }
+summary = { tr = "Sayfayı yeniden yükler. `hard` true ise önbellek atlanır.", en = "Loads the page again. When `hard` is true the cache is skipped." }
+when_to_use = { tr = "Sayfa geçmişinde gezinmek ya da sayfayı tazelemek için.", en = "To move in the page history or to refresh the page." }
+keywords = { tr = "sayfayı yenile geçmiş sayfa sekme", en = "reload the page history page tab" }
+returns = { tr = "url, title, text.", en = "url, title, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.hard]
+type = "boolean"
+description = { tr = "true ise önbellek atlanır.", en = "When true the cache is skipped." }
+[command.params.properties.wait]
+type = "string"
+enum = ["none", "load", "domcontentloaded", "networkidle"]
+description = { tr = "Eylemden sonra beklenen durum: `none` (varsayılan), `load`, `domcontentloaded`, `networkidle`.", en = "State awaited after the action: `none` (default), `load`, `domcontentloaded`, `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = {  }
+note = { tr = "Sayfayı yenile.", en = "Reload the page." }
+
+[[command]]
+id = "browser.snapshot"
+title = { tr = "Sayfa görüntüsü (öğe listesi)", en = "Page snapshot (element list)" }
+summary = { tr = "Sayfanın erişilebilirlik ağacından numaralı öğe listesi çıkarır. Her satırda `ref` numarası, rol, ad ve değer vardır; eylem komutları bu `ref` ile çalışır. iframe ve gölge kök içindeki öğeler de gelir. `interactive_only` true ise yalnız tıklanır ve yazılır öğeler gelir. `diff` true ise önceki görüntüye göre yalnız değişen satırlar gelir. Sayfa değişince eski `ref` değerleri geçersiz olur (`stale_ref`).", en = "Builds a numbered element list from the accessibility tree of the page. Each line has a `ref` number, a role, a name and a value; action commands work with this `ref`. Elements inside frames and shadow roots are included. When `interactive_only` is true only clickable and typable elements come. When `diff` is true only the lines that changed since the previous snapshot come. When the page changes the old `ref` values become invalid (`stale_ref`)." }
+when_to_use = { tr = "Sayfayı okumak ve tıklanacak öğenin `ref` numarasını bulmak için; ekran görüntüsünden çok ucuzdur.", en = "To read the page and find the `ref` of the element to click; much cheaper than a screenshot." }
+keywords = { tr = "sayfa görüntü snapshot erişilebilirlik ağaç öğe ref liste oku web", en = "page snapshot accessibility tree element ref list read web" }
+returns = { tr = "snapshot (metin; satır başına `[ref] rol \"ad\" değer`), refs (sayı), url, title, frames, diff (true ise değişenler), truncated.", en = "snapshot (text; per line `[ref] role \"name\" value`), refs (count), url, title, frames, diff (true when only changes), truncated." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.interactive_only]
+type = "boolean"
+description = { tr = "true ise yalnız etkileşimli öğeler (düğme, bağlantı, alan).", en = "When true only interactive elements (button, link, field)." }
+[command.params.properties.diff]
+type = "boolean"
+description = { tr = "true ise önceki görüntüye göre fark.", en = "When true the difference from the previous snapshot." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.frame]
+type = "string"
+description = { tr = "iframe seçimi: snapshot cevabındaki `frame` kimliği. Boşsa ana çerçeve.", en = "Frame choice: the `frame` id from the snapshot answer. Default is the main frame." }
+[command.params.properties.max_nodes]
+type = "integer"
+minimum = 1
+maximum = 20000
+description = { tr = "En çok öğe sayısı (varsayılan 2000).", en = "Most elements (default 2000)." }
+[[command.examples]]
+params = {  }
+note = { tr = "Bütün sayfa.", en = "The whole page." }
+[[command.examples]]
+params = { interactive_only = true, diff = true }
+note = { tr = "Yalnız etkileşimli öğelerin farkı.", en = "Only the difference of interactive elements." }
+
+[[command]]
+id = "browser.screenshot"
+title = { tr = "Sayfa ekran görüntüsü", en = "Page screenshot" }
+summary = { tr = "Sayfanın PNG görüntüsünü alır, dosyaya yazar ve yolunu verir. Hedef görünen alan (varsayılan), tam sayfa (`full_page`) ya da tek öğedir (`ref` ya da `selector`). Uzun kenar `long_edge` pikseline (varsayılan browser.image_long_edge) küçültülür. Sonuç `pc.screenshot` ile aynı `image` biçimindedir.", en = "Takes a PNG picture of the page, writes it to a file and gives its path. The target is the visible area (default), the full page (`full_page`) or one element (`ref` or `selector`). The long edge is reduced to `long_edge` pixels (default browser.image_long_edge). The result has the same `image` shape as `pc.screenshot`." }
+when_to_use = { tr = "Sayfanın nasıl göründüğünü görmek için; öğe listesi yetmediğinde (resim, grafik, düzen).", en = "To see how the page looks; when the element list is not enough (pictures, charts, layout)." }
+keywords = { tr = "ekran görüntüsü screenshot sayfa görüntü png tam sayfa öğe web", en = "screenshot page picture png full page element web" }
+returns = { tr = "image (id, path, mime, width, height, bytes, target), text (tek satır özet).", en = "image (id, path, mime, width, height, bytes, target), text (one-line summary)." }
+settings = ["browser.image_long_edge", "browser.image_keep_s"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.full_page]
+type = "boolean"
+description = { tr = "true ise sayfanın tamamı.", en = "When true the whole page." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.long_edge]
+type = "integer"
+minimum = 0
+description = { tr = "Uzun kenar (piksel). 0 küçültme yapmaz.", en = "Long edge (pixels). 0 does not reduce." }
+[[command.examples]]
+params = {  }
+note = { tr = "Görünen alan.", en = "The visible area." }
+[[command.examples]]
+params = { full_page = true }
+note = { tr = "Tam sayfa.", en = "The full page." }
+
+[[command]]
+id = "browser.pdf"
+title = { tr = "Sayfayı PDF yap", en = "Save the page as PDF" }
+summary = { tr = "Sayfayı PDF dosyası olarak yazar ve yolunu verir. `path` verilmezse indirme klasörüne yazılır.", en = "Writes the page as a PDF file and gives its path. When `path` is not given it is written to the download folder." }
+when_to_use = { tr = "Sayfayı belge olarak saklamak için.", en = "To keep the page as a document." }
+keywords = { tr = "pdf sayfa kaydet yazdır belge", en = "pdf page save print document" }
+returns = { tr = "path, bytes, pages, text.", en = "path, bytes, pages, text." }
+settings = ["browser.download_dir"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Yazılacak dosya yolu (isteğe bağlı).", en = "File path to write (optional)." }
+[command.params.properties.landscape]
+type = "boolean"
+description = { tr = "true ise yatay.", en = "When true landscape." }
+[command.params.properties.print_background]
+type = "boolean"
+description = { tr = "true ise arka plan renkleri de basılır.", en = "When true background colours are printed too." }
+[[command.examples]]
+params = {  }
+note = { tr = "İndirme klasörüne PDF.", en = "PDF into the download folder." }
+
+[[command]]
+id = "browser.click"
+title = { tr = "Tıkla", en = "Click" }
+summary = { tr = "Hedefe tıklar. Hedef `ref`, `selector` ya da `x`,`y` koordinatıdır. `ref` eskiyse `stale_ref` hatası döner ve yanlış öğeye TIKLANMAZ; yeniden `browser.snapshot` alınır.", en = "Clicks the target. The target is `ref`, `selector` or the `x`,`y` coordinate. When `ref` is old the `stale_ref` error returns and a wrong element is NOT clicked; take `browser.snapshot` again." }
+when_to_use = { tr = "Düğme, bağlantı ya da onay kutusuna basmak için.", en = "To press a button, link or checkbox." }
+keywords = { tr = "tıkla düğme bağlantı fare web", en = "click button link mouse web" }
+returns = { tr = "ok, url (eylem sonrası), title, text.", en = "ok, url (after the action), title, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Sayfa koordinatı x (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate x (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Sayfa koordinatı y (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate y (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "`left` (varsayılan), `right`, `middle`.", en = "`left` (default), `right`, `middle`." }
+[command.params.properties.double]
+type = "boolean"
+description = { tr = "true ise çift tıklama.", en = "When true a double click." }
+[command.params.properties.modifiers]
+type = "array"
+items = { type = "string" }
+description = { tr = "Basılı tutulacak tuşlar: `ctrl`, `shift`, `alt`, `meta`.", en = "Keys held down: `ctrl`, `shift`, `alt`, `meta`." }
+[command.params.properties.wait]
+type = "string"
+enum = ["none", "load", "domcontentloaded", "networkidle"]
+description = { tr = "Eylemden sonra beklenen durum: `none` (varsayılan), `load`, `domcontentloaded`, `networkidle`.", en = "State awaited after the action: `none` (default), `load`, `domcontentloaded`, `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = { ref = "e12" }
+note = { tr = "Numarası 12 olan öğeye tıkla.", en = "Click the element numbered 12." }
+[[command.examples]]
+params = { selector = "#giris", double = true }
+note = { tr = "Seçiciyle çift tıkla.", en = "Double click by selector." }
+[[command.examples]]
+params = { x = 200, y = 340 }
+note = { tr = "Koordinata tıkla.", en = "Click a coordinate." }
+
+[[command]]
+id = "browser.hover"
+title = { tr = "Üzerine gel", en = "Hover" }
+summary = { tr = "Fareyi hedefin üzerine getirir (menü ve ipucu açmak için).", en = "Moves the mouse over the target (to open menus and tooltips)." }
+when_to_use = { tr = "Üzerine gelince açılan menü ya da ipucunu görmek için.", en = "To see a menu or tooltip that opens on hover." }
+keywords = { tr = "üzerine gel hover fare menü ipucu", en = "hover mouse menu tooltip" }
+returns = { tr = "ok, url (eylem sonrası), title, text.", en = "ok, url (after the action), title, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Sayfa koordinatı x (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate x (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Sayfa koordinatı y (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate y (viewport pixels; when there is no ref or selector)." }
+[[command.examples]]
+params = { ref = "e5" }
+note = { tr = "Öğenin üzerine gel.", en = "Hover over the element." }
+
+[[command]]
+id = "browser.type"
+title = { tr = "Yaz", en = "Type" }
+summary = { tr = "Hedef alana tuş tuş yazar (hedef verilmezse odaklı öğeye). Mevcut metni silmez. `submit` true ise sonunda Enter basılır. Parola alanı doldurulmaz: parola kullanıcıdan istenir.", en = "Types key by key into the target field (into the focused element when no target is given). It does not delete the existing text. When `submit` is true Enter is pressed at the end. A password field is not filled: the password is asked from the user." }
+when_to_use = { tr = "Arama kutusu ya da metin alanına yazmak için; tek alan için `browser.fill` daha hızlıdır.", en = "To type into a search box or text field; `browser.fill` is faster for a single field." }
+keywords = { tr = "yaz metin klavye alan gir", en = "type text keyboard field enter" }
+returns = { tr = "ok, typed (karakter sayısı), text.", en = "ok, typed (character count), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["text"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Sayfa koordinatı x (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate x (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Sayfa koordinatı y (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate y (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.text]
+type = "string"
+description = { tr = "Yazılacak metin.", en = "Text to type." }
+[command.params.properties.submit]
+type = "boolean"
+description = { tr = "true ise sonunda Enter.", en = "When true Enter at the end." }
+[command.params.properties.delay_ms]
+type = "integer"
+minimum = 0
+maximum = 1000
+description = { tr = "Tuşlar arası bekleme (milisaniye).", en = "Wait between keys (milliseconds)." }
+[[command.examples]]
+params = { ref = "e3", text = "orkestra", submit = true }
+note = { tr = "Arama kutusuna yaz ve Enter bas.", en = "Type into the search box and press Enter." }
+
+[[command]]
+id = "browser.fill"
+title = { tr = "Alanları doldur", en = "Fill fields" }
+summary = { tr = "Tek çağrıda bir ya da çok alanı doldurur. `fields` her alan için `{ref, value}` taşır (ya da `selector`); tek alan için `ref` ve `value` verilebilir. Alanın eski değeri silinir. Parola alanı doldurulmaz.", en = "Fills one or many fields in one call. `fields` holds `{ref, value}` for each field (or `selector`); for one field `ref` and `value` can be given. The old value of the field is cleared. A password field is not filled." }
+when_to_use = { tr = "Bir formu tek adımda doldurmak için.", en = "To fill a form in one step." }
+keywords = { tr = "doldur form alan değer yaz çoklu", en = "fill form field value multiple" }
+returns = { tr = "filled (sayı), failed (liste), text.", en = "filled (count), failed (list), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Sayfa koordinatı x (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate x (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Sayfa koordinatı y (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate y (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.value]
+type = "string"
+description = { tr = "Tek alan için değer.", en = "Value for a single field." }
+[command.params.properties.fields]
+type = "array"
+items = { type = "object", properties = { ref = { type = "string" }, selector = { type = "string" }, value = { type = "string" } } }
+description = { tr = "Alan listesi: her eleman `ref` (ya da `selector`) ve `value` taşır.", en = "Field list: each item holds `ref` (or `selector`) and `value`." }
+[[command.examples]]
+params = { fields = [{ ref = "e4", value = "ada@example.com" }, { ref = "e5", value = "Ada" }] }
+note = { tr = "İki alanı doldur.", en = "Fill two fields." }
+
+[[command]]
+id = "browser.select"
+title = { tr = "Listeden seç", en = "Select from a list" }
+summary = { tr = "Açılır listede (select) bir ya da çok seçeneği değerine ya da görünen adına göre seçer.", en = "Selects one or many options in a drop-down list (select) by value or visible label." }
+when_to_use = { tr = "Açılır liste doldurmak için.", en = "To fill a drop-down list." }
+keywords = { tr = "seç liste açılır select seçenek", en = "select list drop-down option" }
+returns = { tr = "selected (seçilen değerler), text.", en = "selected (chosen values), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["values"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Sayfa koordinatı x (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate x (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Sayfa koordinatı y (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate y (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.values]
+type = "array"
+items = { type = "string" }
+description = { tr = "Seçilecek değerler ya da görünen adlar.", en = "Values or visible labels to choose." }
+[[command.examples]]
+params = { ref = "e7", values = ["TR"] }
+note = { tr = "Ülke listesinden TR seç.", en = "Choose TR from the country list." }
+
+[[command]]
+id = "browser.key"
+title = { tr = "Tuşa bas", en = "Press a key" }
+summary = { tr = "Bir tuşa ya da tuş bileşimine basar (örnek `Enter`, `Tab`, `Control+A`). `ref` ya da `selector` verilirse önce o öğeye odaklanılır.", en = "Presses a key or key combination (for example `Enter`, `Tab`, `Control+A`). When `ref` or `selector` is given that element is focused first." }
+when_to_use = { tr = "Enter, Tab, Escape ya da kısayol göndermek için.", en = "To send Enter, Tab, Escape or a shortcut." }
+keywords = { tr = "tuş bas klavye enter tab kısayol", en = "key press keyboard enter tab shortcut" }
+returns = { tr = "ok, key, text.", en = "ok, key, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["key"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.key]
+type = "string"
+description = { tr = "Tuş ya da bileşim, artı işaretiyle (örnek `Control+Shift+T`).", en = "Key or combination joined by plus signs (for example `Control+Shift+T`)." }
+[[command.examples]]
+params = { key = "Enter" }
+note = { tr = "Enter bas.", en = "Press Enter." }
+
+[[command]]
+id = "browser.scroll"
+title = { tr = "Kaydır", en = "Scroll" }
+summary = { tr = "Sayfayı ya da hedef öğeyi kaydırır. `dy` aşağı (pozitif) ya da yukarı (negatif) pikseldir. `to` verilirse `top` ya da `bottom`. `ref` verilirse öğe görünür alana getirilir.", en = "Scrolls the page or the target element. `dy` is pixels down (positive) or up (negative). When `to` is given, `top` or `bottom`. When `ref` is given the element is brought into view." }
+when_to_use = { tr = "Görünmeyen içeriğe ulaşmak için.", en = "To reach content that is not visible." }
+keywords = { tr = "kaydır scroll aşağı yukarı sayfa", en = "scroll down up page" }
+returns = { tr = "scroll_x, scroll_y, at_bottom, text.", en = "scroll_x, scroll_y, at_bottom, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Sayfa koordinatı x (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate x (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Sayfa koordinatı y (görüntü penceresi pikseli; ref ve seçici yoksa).", en = "Page coordinate y (viewport pixels; when there is no ref or selector)." }
+[command.params.properties.dx]
+type = "integer"
+description = { tr = "Yatay kaydırma (piksel).", en = "Horizontal scroll (pixels)." }
+[command.params.properties.dy]
+type = "integer"
+description = { tr = "Dikey kaydırma (piksel).", en = "Vertical scroll (pixels)." }
+[command.params.properties.to]
+type = "string"
+enum = ["top", "bottom"]
+description = { tr = "`top` ya da `bottom`.", en = "`top` or `bottom`." }
+[[command.examples]]
+params = { dy = 600 }
+note = { tr = "600 piksel aşağı.", en = "600 pixels down." }
+[[command.examples]]
+params = { to = "bottom" }
+note = { tr = "Sayfa sonuna.", en = "To the end of the page." }
+
+[[command]]
+id = "browser.drag"
+title = { tr = "Sürükle", en = "Drag" }
+summary = { tr = "Bir hedeften başka bir hedefe sürükler ve bırakır. Her uç `ref`, `selector` ya da `x`,`y` olabilir.", en = "Drags from one target to another and drops. Each end can be `ref`, `selector` or `x`,`y`." }
+when_to_use = { tr = "Sürükle bırak arayüzlerinde (sıralama, kaydırıcı, dosya alanı).", en = "In drag and drop interfaces (sorting, sliders, drop areas)." }
+keywords = { tr = "sürükle bırak drag drop", en = "drag drop" }
+returns = { tr = "ok, text.", en = "ok, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["from", "to"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.from]
+type = "object"
+properties = { ref = { type = "string" }, selector = { type = "string" }, x = { type = "integer" }, y = { type = "integer" } }
+description = { tr = "Sürüklemenin başlangıcı: `ref`, `selector` ya da `x` ve `y`.", en = "Start of the drag: `ref`, `selector` or `x` and `y`." }
+[command.params.properties.to]
+type = "object"
+properties = { ref = { type = "string" }, selector = { type = "string" }, x = { type = "integer" }, y = { type = "integer" } }
+description = { tr = "Sürüklemenin bitişi: `ref`, `selector` ya da `x` ve `y`.", en = "End of the drag: `ref`, `selector` or `x` and `y`." }
+[[command.examples]]
+params = { from = { ref = "e2" }, to = { ref = "e9" } }
+note = { tr = "Öğeyi başka öğenin üstüne bırak.", en = "Drop one element onto another." }
+
+[[command]]
+id = "browser.upload"
+title = { tr = "Dosya yükle", en = "Upload files" }
+summary = { tr = "Dosya seçme alanına bir ya da çok dosya verir. Dosya yolları kısıtlı klasör denetiminden geçer. Dosya dışarı gönderilir: kritik seviyede onay kartı düşer.", en = "Gives one or many files to a file input. The file paths go through the restricted folder check. The file is sent out: at the critical level an approval card appears." }
+when_to_use = { tr = "Bir forma dosya eklemek için.", en = "To attach a file to a form." }
+keywords = { tr = "dosya yükle upload ekle form gönder", en = "file upload attach form send" }
+returns = { tr = "uploaded (dosya sayısı), text.", en = "uploaded (file count), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["paths"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.paths]
+type = "array"
+items = { type = "string", format = "path" }
+description = { tr = "Yüklenecek dosya yolları.", en = "Paths of the files to upload." }
+[[command.examples]]
+params = { ref = "e8", paths = ["C:/Users/ben/rapor.pdf"] }
+note = { tr = "Raporu yükle.", en = "Upload the report." }
+
+[[command]]
+id = "browser.dialog"
+title = { tr = "Sayfa penceresini yanıtla", en = "Answer a page dialog" }
+summary = { tr = "Sayfanın açtığı uyarı, onay, soru ya da çıkış penceresini kabul eder ya da reddeder. `action` verilmezse bekleyen pencerenin durumunu verir.", en = "Accepts or dismisses an alert, confirm, prompt or leave dialog opened by the page. When `action` is not given it returns the state of the waiting dialog." }
+when_to_use = { tr = "Sayfa bir pencere açıp işi durdurduğunda.", en = "When the page opened a dialog and the work stopped." }
+keywords = { tr = "pencere uyarı alert confirm prompt kabul et reddet", en = "dialog alert confirm prompt accept dismiss" }
+returns = { tr = "pending (bekleyen pencere: type, message), handled, text.", en = "pending (waiting dialog: type, message), handled, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.action]
+type = "string"
+enum = ["accept", "dismiss"]
+description = { tr = "`accept` ya da `dismiss`.", en = "`accept` or `dismiss`." }
+[command.params.properties.text]
+type = "string"
+description = { tr = "Soru penceresine yazılacak metin.", en = "Text to write into a prompt dialog." }
+[[command.examples]]
+params = { action = "accept" }
+note = { tr = "Pencereyi kabul et.", en = "Accept the dialog." }
+
+[[command]]
+id = "browser.wait_for"
+title = { tr = "Görünene dek bekle", en = "Wait until" }
+summary = { tr = "Bir koşul gerçekleşene dek bekler: `text` görünür, `text_gone` kaybolur, `selector` bulunur, `url` adresi eşleşir ya da `load_state` olur. CDP olayını bekler, yoklama yapmaz. Süre dolarsa hata dönmez: `found` false ve `timed_out` true olur.", en = "Waits until a condition holds: `text` is visible, `text_gone` disappears, `selector` is found, the address matches `url` or `load_state` is reached. It waits for the CDP event and does not poll. When time runs out no error returns: `found` is false and `timed_out` is true." }
+when_to_use = { tr = "Bir tıklamadan ya da gezinmeden sonra sonucun gelmesini beklemek için.", en = "To wait for the result after a click or navigation." }
+keywords = { tr = "bekle görünene dek yazı seçici adres yükleme", en = "wait until text selector address load" }
+returns = { tr = "found, waited_ms, timed_out, text.", en = "found, waited_ms, timed_out, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.text]
+type = "string"
+description = { tr = "Görünmesi beklenen yazı.", en = "Text expected to be visible." }
+[command.params.properties.text_gone]
+type = "string"
+description = { tr = "Kaybolması beklenen yazı.", en = "Text expected to disappear." }
+[command.params.properties.selector]
+type = "string"
+description = { tr = "CSS seçici (ref yoksa). İlk eşleşen görünür öğe kullanılır.", en = "CSS selector (when there is no ref). The first matching visible element is used." }
+[command.params.properties.url]
+type = "string"
+description = { tr = "Adres parçası ya da `*` içeren desen.", en = "Address part or a pattern with `*`." }
+[command.params.properties.load_state]
+type = "string"
+enum = ["load", "domcontentloaded", "networkidle"]
+description = { tr = "`load`, `domcontentloaded` ya da `networkidle`.", en = "`load`, `domcontentloaded` or `networkidle`." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = { text = "Giriş yapıldı", timeout_ms = 5000 }
+note = { tr = "Yazıyı 5 saniyeye dek bekle.", en = "Wait up to 5 seconds for the text." }
+
+[[command]]
+id = "browser.eval"
+title = { tr = "Sayfada kod çalıştır", en = "Run code in the page" }
+summary = { tr = "Sayfa içinde bir JavaScript ifadesi çalıştırır ve sonucunu verir. `ref` verilirse ifade o öğe için `el` adıyla çalışır. Sayfanın verisini değiştirebilir.", en = "Runs a JavaScript expression inside the page and returns its result. When `ref` is given the expression runs for that element as `el`. It can change the data of the page." }
+when_to_use = { tr = "Öğe listesinde ve ekran görüntüsünde bulunmayan bir değeri okumak ya da sayfada özel işlem yapmak için.", en = "To read a value that is not in the element list or screenshot, or to do a special action in the page." }
+keywords = { tr = "javascript kod çalıştır eval ifade sayfa", en = "javascript code run eval expression page" }
+returns = { tr = "value (JSON), type, text; kesildiyse truncated ve full_length.", en = "value (JSON), type, text; truncated and full_length when cut." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["expression"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.ref]
+type = "string"
+description = { tr = "Öğe numarası: browser.snapshot cevabındaki `ref` değeri. Sayfa değiştiyse `stale_ref` hatası döner.", en = "Element number: the `ref` value from the browser.snapshot answer. When the page changed the `stale_ref` error returns." }
+[command.params.properties.expression]
+type = "string"
+description = { tr = "JavaScript ifadesi.", en = "JavaScript expression." }
+[command.params.properties.await_promise]
+type = "boolean"
+description = { tr = "true ise sonuç söz (promise) ise beklenir.", en = "When true a promise result is awaited." }
+[command.params.properties.max_length]
+type = "integer"
+minimum = 1
+maximum = 50000000
+description = { tr = "Sonucun en çok bayt uzunluğu (varsayılan 100000). Uzun sonuç kesilir; cevapta `truncated: true` ve `full_length` olur. Metin sonucu metnin kendisinden kesilir.", en = "The longest result in bytes (default 100000). A longer result is cut; the answer has `truncated: true` and `full_length`. A text result is cut from the text itself." }
+[[command.examples]]
+params = { expression = "document.title" }
+note = { tr = "Sayfa başlığını oku.", en = "Read the page title." }
+
+[[command]]
+id = "browser.cookies.get"
+title = { tr = "Çerezleri oku", en = "Read cookies" }
+summary = { tr = "Çerezleri listeler. Cevapta yalnız ad, alan adı, yol, süre ve bayraklar vardır; DEĞERLER gelmez (günlüğe ve olay kaydına da yazılmaz). `value` true ise değerler cevapta gelir.", en = "Lists cookies. The answer holds only the name, domain, path, expiry and flags; VALUES do not come (they are also not written to the log or event record). When `value` is true the values come in the answer." }
+when_to_use = { tr = "Bir sitenin hangi çerezleri kurduğunu görmek için.", en = "To see which cookies a site set." }
+keywords = { tr = "çerez cookie oku liste site oturum", en = "cookie read list site session" }
+returns = { tr = "cookies (name, domain, path, expires, secure, http_only, same_site, value yalnız istenirse), count, text.", en = "cookies (name, domain, path, expires, secure, http_only, same_site, value only when asked), count, text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.urls]
+type = "array"
+items = { type = "string" }
+description = { tr = "Yalnız bu adreslerin çerezleri (boşsa seçili sekme).", en = "Only the cookies of these addresses (selected tab when empty)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Yalnız bu adlı çerez.", en = "Only the cookie of this name." }
+[command.params.properties.value]
+type = "boolean"
+description = { tr = "true ise değerler de gelir.", en = "When true values come too." }
+[[command.examples]]
+params = {  }
+note = { tr = "Seçili sayfanın çerezleri.", en = "Cookies of the selected page." }
+
+[[command]]
+id = "browser.cookies.set"
+title = { tr = "Çerez yaz", en = "Set a cookie" }
+summary = { tr = "Bir çerez yazar. Değer günlüğe ve olay kaydına yazılmaz (yalnız ad).", en = "Sets a cookie. The value is not written to the log or event record (only the name)." }
+when_to_use = { tr = "Bir sitenin ayarını çerezle kurmak için.", en = "To set a site preference with a cookie." }
+keywords = { tr = "çerez cookie yaz kur ayarla", en = "cookie set write" }
+returns = { tr = "set (true), name, text.", en = "set (true), name, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name", "value"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Çerez adı.", en = "Cookie name." }
+[command.params.properties.value]
+type = "string"
+description = { tr = "Çerez değeri.", en = "Cookie value." }
+[command.params.properties.url]
+type = "string"
+description = { tr = "Çerezin adresi (domain verilmediyse).", en = "Address of the cookie (when no domain is given)." }
+[command.params.properties.domain]
+type = "string"
+description = { tr = "Alan adı.", en = "Domain." }
+[command.params.properties.path]
+type = "string"
+description = { tr = "Yol (varsayılan /).", en = "Path (default /)." }
+[command.params.properties.secure]
+type = "boolean"
+description = { tr = "Yalnız güvenli bağlantıda.", en = "Secure connections only." }
+[command.params.properties.http_only]
+type = "boolean"
+description = { tr = "Sayfa kodundan gizli.", en = "Hidden from page code." }
+[command.params.properties.same_site]
+type = "string"
+enum = ["Strict", "Lax", "None"]
+description = { tr = "`Strict`, `Lax` ya da `None`.", en = "`Strict`, `Lax` or `None`." }
+[command.params.properties.expires]
+type = "integer"
+description = { tr = "Bitiş zamanı (Unix saniyesi); boşsa oturum çerezi.", en = "Expiry time (Unix seconds); a session cookie when empty." }
+[[command.examples]]
+params = { name = "tema", value = "koyu", url = "https://example.com" }
+note = { tr = "Tema çerezini yaz.", en = "Set the theme cookie." }
+
+[[command]]
+id = "browser.cookies.delete"
+title = { tr = "Çerez sil", en = "Delete cookies" }
+summary = { tr = "Adı verilen çerezi siler. `all` true ise bütün çerezler silinir; bu, kritik seviyede onay kartı düşürür.", en = "Deletes the cookie of the given name. When `all` is true all cookies are deleted; this puts an approval card at the critical level." }
+when_to_use = { tr = "Bir oturumu sıfırlamak ya da çerez temizlemek için.", en = "To reset a session or clean cookies." }
+keywords = { tr = "çerez cookie sil temizle", en = "cookie delete clear" }
+returns = { tr = "deleted (sayı), text.", en = "deleted (count), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Silinecek çerez adı.", en = "Name of the cookie to delete." }
+[command.params.properties.url]
+type = "string"
+description = { tr = "Çerezin adresi.", en = "Address of the cookie." }
+[command.params.properties.domain]
+type = "string"
+description = { tr = "Alan adı.", en = "Domain." }
+[command.params.properties.all]
+type = "boolean"
+description = { tr = "true ise bütün çerezler.", en = "When true all cookies." }
+[[command.examples]]
+params = { name = "tema", url = "https://example.com" }
+note = { tr = "Tema çerezini sil.", en = "Delete the theme cookie." }
+
+[[command]]
+id = "browser.storage.get"
+title = { tr = "Depolamayı oku", en = "Read storage" }
+summary = { tr = "Sayfanın yerel ya da oturum depolamasını okur. Cevapta yalnız anahtar adları ve sayı gelir; `values` true ise değerler de gelir (günlüğe yazılmaz).", en = "Reads the local or session storage of the page. The answer holds only key names and a count; when `values` is true the values come too (not written to the log)." }
+when_to_use = { tr = "Sayfanın hangi verileri sakladığını görmek için.", en = "To see which data the page keeps." }
+keywords = { tr = "depolama storage localstorage sessionstorage anahtar oku", en = "storage localstorage sessionstorage key read" }
+returns = { tr = "keys (adlar), count, items (yalnız values true ise), text.", en = "keys (names), count, items (only when values is true), text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.kind]
+type = "string"
+enum = ["local", "session"]
+description = { tr = "`local` (varsayılan) ya da `session`.", en = "`local` (default) or `session`." }
+[command.params.properties.keys]
+type = "array"
+items = { type = "string" }
+description = { tr = "Yalnız bu anahtarlar.", en = "Only these keys." }
+[command.params.properties.values]
+type = "boolean"
+description = { tr = "true ise değerler de gelir.", en = "When true values come too." }
+[[command.examples]]
+params = {  }
+note = { tr = "Yerel depolama anahtarları.", en = "Local storage keys." }
+
+[[command]]
+id = "browser.storage.set"
+title = { tr = "Depolamaya yaz", en = "Write storage" }
+summary = { tr = "Sayfanın yerel ya da oturum depolamasına yazar, anahtar siler ya da hepsini temizler. Değerler günlüğe yazılmaz. `clear` true ise depolamanın tamamı silinir; bu, kritik seviyede onay kartı düşürür.", en = "Writes to, removes keys from or clears the local or session storage of the page. Values are not written to the log. When `clear` is true the whole storage is deleted; this puts an approval card at the critical level." }
+when_to_use = { tr = "Bir sitenin yerel ayarını kurmak ya da temizlemek için.", en = "To set or clean a site's local setting." }
+keywords = { tr = "depolama storage yaz sil temizle localstorage", en = "storage write remove clear localstorage" }
+returns = { tr = "set (sayı), removed (sayı), cleared, text.", en = "set (count), removed (count), cleared, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.kind]
+type = "string"
+enum = ["local", "session"]
+description = { tr = "`local` (varsayılan) ya da `session`.", en = "`local` (default) or `session`." }
+[command.params.properties.items]
+type = "object"
+description = { tr = "Yazılacak anahtar ve değer çiftleri.", en = "Key and value pairs to write." }
+[command.params.properties.remove]
+type = "array"
+items = { type = "string" }
+description = { tr = "Silinecek anahtarlar.", en = "Keys to remove." }
+[command.params.properties.clear]
+type = "boolean"
+description = { tr = "true ise depolamanın tamamı silinir.", en = "When true the whole storage is deleted." }
+[[command.examples]]
+params = { items = { tema = "koyu" } }
+note = { tr = "Bir anahtar yaz.", en = "Write one key." }
+
+[[command]]
+id = "browser.downloads"
+title = { tr = "İndirmeleri listele", en = "List downloads" }
+summary = { tr = "Bu oturumda başlayan indirmeleri listeler: kimlik, dosya adı, durum, bayt ve yol. İndirme klasörü browser.download_dir ayarıdır.", en = "Lists the downloads started in this session: id, file name, state, bytes and path. The download folder is the browser.download_dir setting." }
+when_to_use = { tr = "Bir tıklamadan sonra dosya inip inmediğini görmek için.", en = "To see whether a file was downloaded after a click." }
+keywords = { tr = "indirme download dosya liste klasör", en = "download file list folder" }
+returns = { tr = "downloads (id, name, state, bytes, path), dir, count, text.", en = "downloads (id, name, state, bytes, path), dir, count, text." }
+settings = ["browser.download_dir"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "İndirme listesi.", en = "The download list." }
+
+[[command]]
+id = "browser.download.wait"
+title = { tr = "İndirmeyi bekle", en = "Wait for a download" }
+summary = { tr = "Bir indirmenin bitmesini bekler ve dosya yolunu verir. `id` verilmezse en son başlayan indirme beklenir. Süre dolarsa `timed_out` true olur.", en = "Waits for a download to finish and gives the file path. When `id` is not given the most recently started download is awaited. When time runs out `timed_out` is true." }
+when_to_use = { tr = "İndirme başlatan bir tıklamadan sonra dosyayı kullanmadan önce.", en = "After a click that starts a download, before using the file." }
+keywords = { tr = "indirme bekle bitir dosya yol", en = "download wait finish file path" }
+returns = { tr = "id, name, state, path, bytes, timed_out, text.", en = "id, name, state, path, bytes, timed_out, text." }
+settings = ["browser.download_dir"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.id]
+type = "string"
+description = { tr = "İndirme kimliği (browser.downloads listesinden).", en = "Download id (from the browser.downloads list)." }
+[command.params.properties.timeout_ms]
+type = "integer"
+minimum = 0
+maximum = 300000
+description = { tr = "En çok bekleme süresi (milisaniye; varsayılan 10000, en çok 300000).", en = "Longest wait (milliseconds; default 10000, at most 300000)." }
+[[command.examples]]
+params = { timeout_ms = 30000 }
+note = { tr = "En son indirmeyi 30 saniyeye dek bekle.", en = "Wait up to 30 seconds for the latest download." }
+
+[[command]]
+id = "browser.console"
+title = { tr = "Konsol iletileri", en = "Console messages" }
+summary = { tr = "Sayfanın konsol iletilerini ve yakalanmamış hatalarını verir. `clear` true ise okuduktan sonra tamponu boşaltır.", en = "Returns the console messages and uncaught errors of the page. When `clear` is true the buffer is emptied after reading." }
+when_to_use = { tr = "Bir sayfanın neden çalışmadığını anlamak için.", en = "To find out why a page does not work." }
+keywords = { tr = "konsol console hata log ileti", en = "console error log message" }
+returns = { tr = "messages (level, text, url, line, at), count, text.", en = "messages (level, text, url, line, at), count, text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.level]
+type = "string"
+enum = ["log", "warning", "error"]
+description = { tr = "Alt sınır: `log`, `warning`, `error`.", en = "Lower bound: `log`, `warning`, `error`." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 1000
+description = { tr = "En çok ileti (varsayılan 100).", en = "Most messages (default 100)." }
+[command.params.properties.clear]
+type = "boolean"
+description = { tr = "true ise okuyunca tamponu boşalt.", en = "When true empty the buffer after reading." }
+[[command.examples]]
+params = { level = "error" }
+note = { tr = "Yalnız hatalar.", en = "Errors only." }
+
+[[command]]
+id = "browser.network"
+title = { tr = "Ağ istekleri", en = "Network requests" }
+summary = { tr = "Sayfanın yaptığı ağ isteklerini listeler: kimlik, yöntem, adres, durum, tür, boyut. Yanıt gövdesi için `browser.network.body` kullanılır. `clear` true ise okuduktan sonra tamponu boşaltır.", en = "Lists the network requests the page made: id, method, address, status, type, size. Use `browser.network.body` for a response body. When `clear` is true the buffer is emptied after reading." }
+when_to_use = { tr = "Bir sayfanın hangi adreslere istek yaptığını görmek için.", en = "To see which addresses a page requests." }
+keywords = { tr = "ağ network istek http api fetch xhr", en = "network request http api fetch xhr" }
+returns = { tr = "requests (id, method, url, status, type, bytes, failed), count, text.", en = "requests (id, method, url, status, type, bytes, failed), count, text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.url_contains]
+type = "string"
+description = { tr = "Adresi bu parçayı içeren istekler.", en = "Requests whose address contains this part." }
+[command.params.properties.method]
+type = "string"
+description = { tr = "Yöntem (GET, POST...).", en = "Method (GET, POST...)." }
+[command.params.properties.status]
+type = "integer"
+description = { tr = "Yalnız bu HTTP durumu.", en = "Only this HTTP status." }
+[command.params.properties.resource_type]
+type = "string"
+description = { tr = "Kaynak türü (document, xhr, fetch, image, script...).", en = "Resource type (document, xhr, fetch, image, script...)." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 1000
+description = { tr = "En çok kayıt (varsayılan 100).", en = "Most records (default 100)." }
+[command.params.properties.clear]
+type = "boolean"
+description = { tr = "true ise okuyunca tamponu boşalt.", en = "When true empty the buffer after reading." }
+[[command.examples]]
+params = { resource_type = "xhr" }
+note = { tr = "XHR istekleri.", en = "XHR requests." }
+
+[[command]]
+id = "browser.network.body"
+title = { tr = "İstek yanıt gövdesi", en = "Response body of a request" }
+summary = { tr = "Bir isteğin yanıt gövdesini verir (metinse metin, değilse dosya yolu). Çok uzun gövde kesilir.", en = "Returns the response body of a request (text when text, a file path otherwise). A very long body is cut." }
+when_to_use = { tr = "Bir API yanıtını okumak için.", en = "To read an API response." }
+keywords = { tr = "yanıt gövde body response api json", en = "response body api json" }
+returns = { tr = "body, mime, bytes, truncated, path (metin değilse), text.", en = "body, mime, bytes, truncated, path (when not text), text." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["request_id"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.request_id]
+type = "string"
+description = { tr = "browser.network cevabındaki istek kimliği.", en = "Request id from the browser.network answer." }
+[[command.examples]]
+params = { request_id = "r17" }
+note = { tr = "Yanıt gövdesini oku.", en = "Read the response body." }
+
+[[command]]
+id = "browser.network.block"
+title = { tr = "Ağ isteklerini engelle", en = "Block network requests" }
+summary = { tr = "Adresi desenle eşleşen istekleri engeller (örnek reklam ve izleyici adresleri). `clear` true ise engel listesi boşalır. Engel tarayıcı kapanınca biter.", en = "Blocks requests whose address matches a pattern (for example ad and tracker addresses). When `clear` is true the block list is emptied. The block ends when the browser closes." }
+when_to_use = { tr = "Sayfayı hızlandırmak ya da bir adrese istek gitmesini önlemek için.", en = "To speed up a page or to stop requests to an address." }
+keywords = { tr = "engelle block ağ istek reklam desen", en = "block network request ad pattern" }
+returns = { tr = "patterns (geçerli liste), text.", en = "patterns (current list), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.patterns]
+type = "array"
+items = { type = "string" }
+description = { tr = "Engellenecek adres desenleri (`*` kullanılır).", en = "Address patterns to block (`*` is used)." }
+[command.params.properties.clear]
+type = "boolean"
+description = { tr = "true ise engel listesi boşalır.", en = "When true the block list is emptied." }
+[[command.examples]]
+params = { patterns = ["*://*.ads.example/*"] }
+note = { tr = "Reklam adresini engelle.", en = "Block an ad address." }
+
+[[command]]
+id = "browser.network.route"
+title = { tr = "İsteğe sahte yanıt ver", en = "Answer a request with a fake response" }
+summary = { tr = "Adresi desenle eşleşen isteklere sahte bir yanıt verir (durum, gövde, başlıklar). `remove` true ise o desenin kuralı kalkar. Kural tarayıcı kapanınca biter.", en = "Answers requests whose address matches a pattern with a fake response (status, body, headers). When `remove` is true the rule of that pattern is removed. The rule ends when the browser closes." }
+when_to_use = { tr = "Bir sayfayı sahte veriyle denemek için.", en = "To try a page with fake data." }
+keywords = { tr = "sahte yanıt route mock istek yönlendir", en = "fake response route mock request" }
+returns = { tr = "routes (geçerli desenler), text.", en = "routes (current patterns), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["pattern"]
+[command.params.properties.pattern]
+type = "string"
+description = { tr = "Adres deseni (`*` kullanılır).", en = "Address pattern (`*` is used)." }
+[command.params.properties.status]
+type = "integer"
+minimum = 100
+maximum = 599
+description = { tr = "HTTP durumu (varsayılan 200).", en = "HTTP status (default 200)." }
+[command.params.properties.body]
+type = "string"
+description = { tr = "Yanıt gövdesi.", en = "Response body." }
+[command.params.properties.content_type]
+type = "string"
+description = { tr = "İçerik türü (varsayılan text/plain).", en = "Content type (default text/plain)." }
+[command.params.properties.headers]
+type = "object"
+description = { tr = "Ek başlıklar.", en = "Extra headers." }
+[command.params.properties.remove]
+type = "boolean"
+description = { tr = "true ise kural kalkar.", en = "When true the rule is removed." }
+[[command.examples]]
+params = { pattern = "*/api/hava", body = "{\"derece\":20}", content_type = "application/json" }
+note = { tr = "Hava isteğine sahte yanıt ver.", en = "Answer the weather request with a fake response." }
+
+[[command]]
+id = "browser.record.start"
+title = { tr = "Kareleri kaydetmeye başla", en = "Start recording frames" }
+summary = { tr = "Sayfanın CDP ekran yayınından kare dizisi kaydetmeye başlar. Video kodlayıcı yoktur: kareler bir klasörde PNG dosyaları olur. `max_frames` sınırı dolunca kayıt durur.", en = "Starts recording a frame sequence from the CDP screencast of the page. There is no video encoder: the frames become PNG files in a folder. The recording stops when the `max_frames` limit is reached." }
+when_to_use = { tr = "Bir akışın adımlarını sonradan incelemek için.", en = "To review the steps of a flow afterwards." }
+keywords = { tr = "kayıt kare ekran yayın video başlat", en = "record frames screencast video start" }
+returns = { tr = "recording (true), dir, text.", en = "recording (true), dir, text." }
+settings = ["browser.image_keep_s"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.max_frames]
+type = "integer"
+minimum = 1
+maximum = 5000
+description = { tr = "En çok kare (varsayılan 300).", en = "Most frames (default 300)." }
+[command.params.properties.every_nth]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "Her n. kare saklanır (varsayılan 1).", en = "Every nth frame is kept (default 1)." }
+[[command.examples]]
+params = { max_frames = 100 }
+note = { tr = "100 kareye dek kaydet.", en = "Record up to 100 frames." }
+
+[[command]]
+id = "browser.record.stop"
+title = { tr = "Kaydı durdur", en = "Stop recording" }
+summary = { tr = "Kareleri kaydetmeyi durdurur ve klasör yolunu ve kare sayısını verir.", en = "Stops recording frames and gives the folder path and the frame count." }
+when_to_use = { tr = "Kayıt bitince.", en = "When the recording is done." }
+keywords = { tr = "kayıt durdur kare bitir", en = "record stop frames finish" }
+returns = { tr = "dir, frames (sayı), first, last, text.", en = "dir, frames (count), first, last, text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "Kaydı durdur.", en = "Stop recording." }
+
+[[command]]
+id = "browser.cdp"
+title = { tr = "Ham CDP komutu", en = "Raw CDP command" }
+summary = { tr = "Chrome DevTools Protocol yöntemini doğrudan çağırır. Diğer komutların karşılamadığı durumlar içindir. Parametre değerleri günlüğe yazılmaz (yalnız yöntem adı). Sayfayı ve tarayıcıyı değiştirebilir.", en = "Calls a Chrome DevTools Protocol method directly. It is for cases the other commands do not cover. Parameter values are not written to the log (only the method name). It can change the page and the browser." }
+when_to_use = { tr = "Başka bir `browser.*` komutunun yapamadığı bir tarayıcı işi için, son çare olarak.", en = "For a browser job no other `browser.*` command can do, as a last resort." }
+keywords = { tr = "cdp devtools protokol ham komut yöntem", en = "cdp devtools protocol raw command method" }
+returns = { tr = "result (CDP cevabı), text.", en = "result (CDP answer), text." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["method"]
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.method]
+type = "string"
+description = { tr = "CDP yöntemi (örnek `Page.getLayoutMetrics`).", en = "CDP method (for example `Page.getLayoutMetrics`)." }
+[command.params.properties.params]
+type = "object"
+description = { tr = "Yöntemin parametreleri.", en = "Parameters of the method." }
+[[command.examples]]
+params = { method = "Page.getLayoutMetrics" }
+note = { tr = "Sayfa ölçülerini oku.", en = "Read the page metrics." }
+
+[[command]]
+id = "browser.batch"
+title = { tr = "Toplu eylem", en = "Batch of actions" }
+summary = { tr = "Sıralı bir eylem dizisini tek çağrıda yürütür. Her eylem bir `browser.*` komutudur. `stop_on_error` doğruysa (varsayılan) ilk hatada dizi durur. `snapshot_after` verilirse eylemlerden sonra tek öğe listesi alınır; `screenshot_after` verilirse tek ekran görüntüsü. Seviye `sorar` iken bütün dizi tek onay kartıdır.", en = "Runs a sequence of actions in one call. Each action is a `browser.*` command. When `stop_on_error` is true (default) the sequence stops at the first error. When `snapshot_after` is given one element list is taken after the actions; when `screenshot_after` is given one screenshot. At level `sorar` the whole sequence is one approval card." }
+when_to_use = { tr = "Birden çok eylem art arda yapılacaksa (tıkla, yaz, tuşa bas) ve her adım arasında sayfayı görmek gerekmiyorsa.", en = "When several actions are done in a row (click, type, press a key) and the page need not be seen between the steps." }
+keywords = { tr = "toplu eylem dizi art arda tıkla yaz hız tarayıcı", en = "batch sequence actions click type speed browser" }
+returns = { tr = "results (her eylem için cmd, ok, result ya da error), completed, total, stopped_at, snapshot, screenshot (istenirse).", en = "results (per action: cmd, ok, result or error), completed, total, stopped_at, snapshot, screenshot (when asked)." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["actions"]
+[command.params.properties.actions]
+type = "array"
+items = { type = "object" }
+description = { tr = "Eylem dizisi (en çok 100). Her eleman `cmd` (browser. öneki isteğe bağlı) ve `params` taşır; ya da düz biçimde `action` ve parametreler.", en = "Action list (at most 100). Each item has `cmd` (the browser. prefix is optional) and `params`; or the flat form `action` plus parameters." }
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[command.params.properties.stop_on_error]
+type = "boolean"
+description = { tr = "İlk hatada dizi dursun mu (varsayılan true).", en = "Whether the sequence stops at the first error (default true)." }
+[command.params.properties.snapshot_after]
+type = "object"
+description = { tr = "Verilirse eylemlerden sonra browser.snapshot çalışır; nesne onun parametreleridir.", en = "When given, browser.snapshot runs after the actions; the object holds its params." }
+[command.params.properties.screenshot_after]
+type = "object"
+description = { tr = "Verilirse eylemlerden sonra browser.screenshot çalışır; nesne onun parametreleridir.", en = "When given, browser.screenshot runs after the actions; the object holds its params." }
+[[command.examples]]
+params = { actions = [{ cmd = "browser.click", params = { ref = "e3" } }, { cmd = "browser.type", params = { text = "merhaba" } }] }
+note = { tr = "Tıkla ve yaz.", en = "Click and type." }
+
+[[command]]
+id = "browser._page_url"
+title = { tr = "Seçili sayfa adresi (iç komut)", en = "Selected page address (internal)" }
+summary = { tr = "İç komut: seçili sekmenin adresini verir. Çekirdek, ödeme sayfası denetimi için yazan eylemden önce çağırır. Programı BAŞLATMAZ; program yoksa `url` boş döner.", en = "Internal command: returns the address of the selected tab. The core calls it before a writing action for the payment page check. It does NOT start the program; when there is no program `url` is empty." }
+when_to_use = { tr = "Yalnız çekirdek çağırır; ajan ve kullanıcı için `browser.status` ya da `browser.tabs` vardır.", en = "Only the core calls it; for an agent and the user there are `browser.status` and `browser.tabs`." }
+keywords = { tr = "iç komut sayfa adres url ödeme denetim", en = "internal command page address url payment check" }
+returns = { tr = "url (boş olabilir), tab.", en = "url (may be empty), tab." }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.tab]
+type = "string"
+description = { tr = "Hedef sekme kimliği (browser.tabs listesinden). Boşsa seçili sekme.", en = "Target tab id (from the browser.tabs list). Default is the selected tab." }
+[[command.examples]]
+params = {  }
+note = { tr = "Seçili sayfanın adresi.", en = "The address of the selected page." }

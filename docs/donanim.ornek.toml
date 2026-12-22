@@ -1,0 +1,98 @@
+# Orkestra ortak donanım dosyası — örnek (adım 3, karar 9 ve 10).
+#
+# Kullanım: bu dosyayı ORKESTRA_HOME klasörüne (Windows'ta %APPDATA%/Orkestra/) "donanim.toml"
+# adıyla kopyala ve yolları kendi bilgisayarına göre düzelt. Orkestra bu dosyayı yalnız okur.
+# Komutlar: kit.status (her program için her kalemin durumu: aynı, farklı, eksik, kaynak yok),
+# kit.sync (önce yedek, sonra eşitleme; onay ister), kit.restore (yedeği geri koyar; onay ister).
+#
+# Yer tutucular: {home} kullanıcı klasörü, {orkestra_home} Orkestra veri klasörü, [vars] altındaki
+# her ad. Program adları agents/*.toml dosyalarındaki "name" değeridir.
+#
+# Kalem türü (kind): rule (kural), skill (beceri), hook (kanca), tool_link (araç bağlantısı),
+# memory (hafıza), lesson (ders), recipe (reçete).
+# Karşılaştırma (compare): file (dosya özeti), tree (klasör ağacı özeti), link (hedef kaynağa
+# bağlantı mı), line (ince bağlantı dosyasında aranan satır; "line" alanı gerekir), json_keys
+# (JSON dosyasında listelenen anahtar yollarının değerleri eşit mi; "keys" alanı gerekir).
+#
+# İsteğe bağlı "expand" (adım 4): kaynakta duran bir yer tutucunun hedefte hangi biçimlerde açıldığı,
+# ör. expand = [{ placeholder = "{{USERPROFILE}}", values = ["{home}", "{home_win}"] }]. Karşılaştırma
+# her açılmış biçimi dener; eşitleme ilk biçimi yazar. {home_win} kullanıcı klasörünün ters bölü biçimidir.
+# İsteğe bağlı "status_only = true" (adım 4): kalemin durumu gösterilir ama kit.sync onu yazmaz
+# (ör. her gün büyüyen ders ve reçete defterleri).
+#
+# tree kalemi "include" desen listesi taşımak ZORUNDADIR. Desen göreli yola ya da dosya adına
+# uyar; "*" yol ayıracı dahil her şeye uyar (ör. "*.md", "hooks/*.mjs"). Desene uymayan dosyanın
+# özeti hesaplanmaz; dosya kopyalanmaz, yedeklenmez ve silinmez. Deseni olmayan tree kalemi durum
+# komutunda "incomplete" (tanım eksik) döner. "skip" listesi ayrıca dışlar (ör. "*.bak-*").
+#
+# json_keys kalemi yalnız "keys" listesindeki JSON Pointer yollarını (ör. "/hooks") karşılaştırır
+# ve eşitlemede yalnız bu yolları yazar; dosyanın kalan anahtarlarının değerleri korunur. Dosya
+# yeniden yazılırken girintili JSON olur. Durum çıktısı yalnız yolları yazar, değerleri yazmaz.
+#
+# Kimlik dosyaları (auth.json, .credentials*, *token*, oauth*) hiçbir zaman okunmaz, listelenmez
+# ve kopyalanmaz; böyle bir yol yazılırsa kalem "refused" durumunu alır.
+
+[vars]
+paket = "{home}/ortak-paket"
+
+# İsteğe bağlı [install] tablosu: tek bir kurucu komut, bütün programlar için. Tanımlıysa kit.sync
+# önce bütün programların hedeflerini yedekler, sonra bu komutu bir kez çalıştırır (kalemleri
+# kopyalamaz); cevap kurucunun bütün programları eşitlediğini yazar. Alanlar: program (çalışacak
+# dosya), args (liste), timeout_s (saniye). {program} yer tutucusu kullanılamaz. Komut koda
+# gömülü değildir; yalnız bu dosyada durur.
+
+[[item]]
+id = "ortak-kural"
+kind = "rule"
+title = "Ortak kural dosyası"
+source = "{paket}/ortak/AGENTS.md"
+compare = "file"
+[item.targets]
+claude = "{home}/.agents/AGENTS.md"
+
+[[item]]
+id = "claude-ince-bag"
+kind = "rule"
+title = "Claude kural dosyası ortak kurala bağlı"
+source = "{paket}/ortak/AGENTS.md"
+compare = "line"
+line = "@~/.agents/AGENTS.md"
+[item.targets]
+claude = "{home}/.claude/CLAUDE.md"
+
+[[item]]
+id = "beceriler"
+kind = "skill"
+source = "{paket}/claude/skills"
+compare = "tree"
+include = ["*.md", "*.mjs", "*.py", "*.json"]
+skip = ["synced", "*.bak-*"]
+[item.targets]
+claude = "{home}/.claude/skills"
+
+[[item]]
+id = "kancalar"
+kind = "hook"
+source = "{paket}/claude/hooks"
+compare = "tree"
+include = ["*.mjs", "*.js", "*.ps1", "*.sh"]
+[item.targets]
+claude = "{home}/.claude/hooks"
+
+[[item]]
+id = "receteler"
+kind = "recipe"
+source = "{paket}/claude/learning/RECIPES.md"
+compare = "file"
+[item.targets]
+claude = "{home}/.claude/learning/RECIPES.md"
+
+[[item]]
+id = "kanca-ayarlari"
+kind = "hook"
+title = "Ayar dosyasındaki kanca ve durum satırı anahtarları"
+source = "{paket}/claude/settings.json"
+compare = "json_keys"
+keys = ["/hooks", "/statusLine"]
+[item.targets]
+claude = "{home}/.claude/settings.json"

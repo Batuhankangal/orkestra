@@ -1,0 +1,1495 @@
+# Ayar şeması. Her ayar burada kayıtlıdır; şemada olmayan anahtar yazılamaz.
+# Alanlar: key, title, description, keywords (arama eşanlamlıları), type (bool|int|string|enum),
+# allowed (enum için), min/max (int için), default, scope (global|project|session), since.
+
+[[setting]]
+key = "ui.language"
+title = { tr = "Arayüz dili", en = "Interface language" }
+description = { tr = "Ekrandaki metinlerin ve rehberin dili.", en = "Language of the on-screen texts and of the guide." }
+keywords = { tr = "dil türkçe ingilizce lisan", en = "language locale turkish english" }
+type = "enum"
+allowed = [
+  { value = "tr", label = { tr = "Türkçe", en = "Turkish" } },
+  { value = "en", label = { tr = "İngilizce", en = "English" } },
+]
+default = "tr"
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "ui.theme"
+title = { tr = "Renk teması", en = "Color theme" }
+description = { tr = "Arayüzün koyu ya da açık renkte görünmesi.", en = "Whether the interface uses dark or light colors." }
+keywords = { tr = "tema renk koyu açık karanlık aydınlık görünüm", en = "theme color dark light mode appearance" }
+type = "enum"
+allowed = [
+  { value = "dark", label = { tr = "Koyu", en = "Dark" } },
+  { value = "light", label = { tr = "Açık", en = "Light" } },
+]
+default = "dark"
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.font_size"
+title = { tr = "Terminal yazı boyutu", en = "Terminal font size" }
+description = { tr = "Terminaldeki yazının piksel cinsinden boyutu. Değişiklik açık terminallere hemen uygulanır.", en = "Size of the terminal text in pixels. Applies to open terminals immediately." }
+keywords = { tr = "yazı boyutu büyüt küçült punto font harf büyüklüğü yakınlaştır uzaklaştır okunaklı", en = "font size text bigger smaller zoom in out larger readable" }
+type = "int"
+min = 8
+max = 32
+default = 14
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.font_family"
+title = { tr = "Terminal yazı tipi", en = "Terminal font family" }
+description = { tr = "Terminalde kullanılan yazı tipi; virgülle ayrılmış yedek listesi verilebilir.", en = "Font used in terminals; a comma-separated fallback list is allowed." }
+keywords = { tr = "yazı tipi font aile karakter harf biçimi", en = "font family typeface monospace" }
+type = "string"
+default = "Cascadia Mono, Consolas, monospace"
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.scrollback"
+title = { tr = "Kaydırma tamponu", en = "Scrollback lines" }
+description = { tr = "Terminal ekranında yukarı kaydırarak görülebilen en çok satır sayısı.", en = "Maximum number of lines you can scroll back in a terminal view." }
+keywords = { tr = "kaydırma geçmiş satır sayısı tampon yukarı geri", en = "scrollback history lines buffer scroll up" }
+type = "int"
+min = 0
+max = 100000
+default = 5000
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.cursor_blink"
+title = { tr = "İmleç yanıp sönsün", en = "Blinking cursor" }
+description = { tr = "Terminal imlecinin yanıp sönmesi.", en = "Whether the terminal cursor blinks." }
+keywords = { tr = "imleç yanıp sönme kürsör", en = "cursor blink caret" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.default_shell"
+title = { tr = "Varsayılan kabuk", en = "Default shell" }
+description = { tr = "Yeni terminalde açılan kabuk programı. Proje başına ayrı seçilebilir.", en = "Shell program opened in a new terminal. Can be chosen per project." }
+keywords = { tr = "kabuk komut istemi powershell cmd bash terminal programı", en = "shell powershell cmd bash command prompt" }
+type = "enum"
+allowed = [
+  { value = "powershell", label = { tr = "Windows PowerShell", en = "Windows PowerShell" } },
+  { value = "pwsh", label = { tr = "PowerShell 7 (pwsh)", en = "PowerShell 7 (pwsh)" } },
+  { value = "cmd", label = { tr = "Komut İstemi (cmd)", en = "Command Prompt (cmd)" } },
+  { value = "git-bash", label = { tr = "Git Bash", en = "Git Bash" } },
+]
+default = "powershell"
+scope = "project"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.buffer_kb"
+title = { tr = "Çekirdek terminal belleği", en = "Core terminal buffer" }
+description = { tr = "Çekirdeğin her terminal için tuttuğu son çıktının KB cinsinden boyutu. Ekran yeniden açılınca bu çıktı yeniden çizilir. Yeni terminallere uygulanır.", en = "Size in KB of the recent output the core keeps per terminal; it is redrawn when a view reattaches. Applies to new terminals." }
+keywords = { tr = "bellek tampon çıktı ram hafıza terminal geçmişi", en = "buffer memory ram output history" }
+type = "int"
+min = 64
+max = 16384
+default = 1024
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "permissions.mode"
+title = { tr = "Kontrol seviyesi", en = "Control level" }
+description = { tr = "Ajanların ne kadar sorarak çalışacağı; tek ayar dört yerde aynı anlama gelir: ajan programının kendi onay ekranları, yardımcı oturumlar, Orkestra'nın kendi ajanı ve Orkestra komutları. Program: Orkestra programın izin düzenine karışmaz (izin bayrağı eklemez); Orkestra komutlarında yalnız geri alınamaz komut onay ister. Sorar: program kendi soran kipinde açılır, sorular programın ekranında çıkar; Orkestra komutlarında her yazma işi onay ister. Kritik: program sormayan kipte açılır; yalnız kritik iş (kalıcı silme, canlıya çıkış, dışa gönderim, para ve hesap, sistem ayarı) Orkestra'nın onay listesine düşer. Tam: hiçbir şey sorulmaz. Ayar genel, proje ve tek oturum için ayrı seçilir (oturum ayarı proje ayarını, proje ayarı genel ayarı geçer). Kritik ile Tam arası geçiş çalışan oturumda anında etkilidir; Sorar'a geçiş ve Sorar'dan çıkış programın yeniden açılmasını ister (agent.relaunch). Bir ajan bu ayarı daha serbest bir seviyeye çekmek isterse her seviyede kullanıcı onayı gerekir.", en = "How much agents ask; one setting means the same in four places: the agent program's own approval screens, helper sessions, Orkestra's own agent and Orkestra commands. Program: Orkestra does not touch the program's permission setup (no permission flag); in Orkestra commands only a destructive command asks. Asks: the program opens in its own asking mode and its questions appear on its screen; every write in Orkestra commands asks. Critical: the program opens in a non-asking mode; only a critical action (permanent delete, deploy, sending out, money and accounts, system settings) goes to Orkestra's approval list. Full: nothing asks. The setting is chosen for everything, per project and per single session (a session value beats the project value, a project value beats the global one). Switching between Critical and Full is live in a running session; switching to or from Asks needs the program to be reopened (agent.relaunch). An agent that moves this setting to a freer level always needs the user's approval." }
+keywords = { tr = "izin onay yetki güvenlik ajan sor denetim kontrol seviyesi kritik tam sorar program onay ekranı bilgisayar kontrolü", en = "permission approval security agent ask supervise control level critical full asks program approval screen computer control" }
+type = "enum"
+allowed = [
+  { value = "program", label = { tr = "Program", en = "Program" } },
+  { value = "sorar", label = { tr = "Sorar", en = "Asks" } },
+  { value = "kritik", label = { tr = "Kritik", en = "Critical" } },
+  { value = "tam", label = { tr = "Tam", en = "Full" } },
+]
+default = "program"
+scope = "session"
+since = "0.1.0"
+
+[[setting]]
+key = "permissions.approval_timeout_s"
+title = { tr = "Onay bekleme süresi", en = "Approval timeout" }
+description = { tr = "Ajanın onay isteyen her çağrısında (izin kademesinin istediği yazma işi, geri alınamaz iş, izin kademesini gevşetme) kullanıcı onayının saniye cinsinden en çok bekleneceği süre. Bekleyen onay bu süre boyunca onay listesinde (approval.list) görünür; süre dolunca iş yapılmaz ve ajan denied alır.", en = "Seconds to wait for the user's approval of any agent call that needs it (a write the permission mode asks for, a destructive command, loosening the permission mode). The pending approval is listed (approval.list) during the wait; when the time runs out the command is not run and the agent gets denied." }
+keywords = { tr = "onay süre bekleme zaman aşımı", en = "approval timeout wait seconds" }
+type = "int"
+min = 10
+max = 3600
+default = 300
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "agent.default_program"
+title = { tr = "Varsayılan ajan programı", en = "Default agent program" }
+description = { tr = "Yeni ajan açılırken kullanılan program (agents klasöründeki tanımın adı). Boşsa bu bilgisayarda kurulu ilk program kullanılır (agent.programs).", en = "Program used when a new agent is opened (name of a definition in the agents folder). Empty means the first program installed on this computer (agent.programs)." }
+keywords = { tr = "ajan model program claude codex gemini şef", en = "agent model program claude codex gemini" }
+type = "string"
+default = ""
+scope = "project"
+since = "0.1.0"
+
+[[setting]]
+key = "agent.default_model"
+title = { tr = "Varsayılan ajan modeli", en = "Default agent model" }
+description = { tr = "Ajan açılırken programa verilen model adı; boşsa programın kendi varsayılanı kullanılır.", en = "Model name passed to the agent program at launch; empty means the program's own default." }
+keywords = { tr = "model opus sonnet haiku fable seçimi", en = "model opus sonnet haiku fable choice" }
+type = "string"
+default = ""
+scope = "project"
+since = "0.1.0"
+
+[[setting]]
+key = "agent.default_effort"
+title = { tr = "Varsayılan ajan çabası", en = "Default agent effort" }
+description = { tr = "Ajan açılırken programa verilen çaba düzeyi; boşsa programın kendi varsayılanı kullanılır.", en = "Effort level passed to the agent program at launch; empty means the program's own default." }
+keywords = { tr = "çaba düşünme effort derinlik", en = "effort reasoning thinking depth" }
+type = "enum"
+allowed = [
+  { value = "", label = { tr = "Programın varsayılanı", en = "Program default" } },
+  { value = "low", label = { tr = "Düşük", en = "Low" } },
+  { value = "medium", label = { tr = "Orta", en = "Medium" } },
+  { value = "high", label = { tr = "Yüksek", en = "High" } },
+  { value = "xhigh", label = { tr = "Çok yüksek", en = "Extra high" } },
+  { value = "max", label = { tr = "En yüksek", en = "Max" } },
+]
+default = ""
+scope = "project"
+since = "0.1.0"
+
+[[setting]]
+key = "terminal.restore_on_start"
+title = { tr = "Açılışta terminalleri geri getir", en = "Restore terminals on start" }
+description = { tr = "Çekirdek yeniden açılınca önceki terminaller aynı klasörde yeniden açılır; ajanlar kendi sürdürme argümanıyla devam eder.", en = "When the core restarts, previous terminals reopen in the same folder; agents continue with their resume argument." }
+keywords = { tr = "geri getir sürdür yeniden aç oturum devam", en = "restore resume reopen session continue" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "agents.claude.connect_orkestra"
+title = { tr = "claude'a Orkestra kapısını bağla", en = "Connect the Orkestra door to claude" }
+description = { tr = "Açıkken agent.launch claude'u Orkestra'nın ajan kapısıyla (--mcp-config ile Orkestra veri klasöründeki ayar dosyası) açar; ajan Orkestra'nın bütün komutlarını bulup kullanabilir. Bildirim kancaları dosyası ayrı ayardır (agents.claude.child_hooks). Kullanıcının kendi claude ayar dosyasına yazılmaz. Yeni açılan ajanlara uygulanır.", en = "When on, agent.launch opens claude with Orkestra's agent door (--mcp-config with a file in Orkestra's data folder); the agent can find and use every Orkestra command. The hook settings file is a separate setting (agents.claude.child_hooks). The user's own claude settings file is not written. Applies to newly opened agents." }
+keywords = { tr = "mcp ajan kapısı bağla bağlantı claude araç orkestra komutları ajan erişimi", en = "mcp agent door connect connection claude tools orkestra commands agent access" }
+type = "bool"
+default = true
+scope = "project"
+since = "0.2.0"
+
+[[setting]]
+key = "agents.claude.tiers"
+title = { tr = "claude kademe tablosu (iş türü → model)", en = "claude tier table (work type → model)" }
+description = { tr = "Ajan ya da yardımcı açılırken `tier` girdisiyle seçilen iş türünün claude'a verilen modeli ve çabası. Biçim: `iş türü=model/çaba` satırları, `;` ile ayrılır (ör. `agir=opus/high`). Çaba: low, medium, high, xhigh, max. Açık `model` girdisi tablonun önüne geçer. Değişiklik yalnız yeni açılışlara uygulanır; çalışan ajanın modeli değişmez. Varsayılan değerler model-sec.mjs claude --tablo çıktısından alındı (19.12.2026).", en = "Model and effort that claude gets for the work type chosen with the `tier` param when an agent or helper opens. Format: `work type=model/effort` rows separated by `;` (e.g. `agir=opus/high`). Effort: low, medium, high, xhigh, max. An explicit `model` param wins over the table. A change applies only to new launches; a running agent keeps its model. Defaults come from model-sec.mjs claude --tablo (19.12.2026)." }
+keywords = { tr = "hangi model kademe tablo iş türü model seçimi çaba arama basit yazım orta ağır inceleme muhakeme opus sonnet haiku fable yardımcı modeli", en = "which model tier table work type model choice effort search simple medium heavy review reasoning opus sonnet haiku fable helper model" }
+type = "string"
+format = "tiers"
+default = "arama=haiku/low; basit-yazim=haiku/medium; orta=sonnet/medium; agir=opus/high; inceleme=opus/high; muhakeme=fable/high"
+scope = "project"
+since = "0.3.0"
+
+[[setting]]
+key = "agents.max_running"
+title = { tr = "Aynı anda en çok ajan sayısı", en = "Maximum running agents" }
+description = { tr = "Aynı anda çalışan ajan ve yardımcı oturumlarının en çok sayısı. Sınır doluyken yeni ajan ya da yardımcı açılışı çekirdekte açık bir hatayla reddedilir (arayüz, komut satırı ve ajan kapısı için aynı). Biten yardımcı kartı listede kalır ama sayılmaz. Değişiklik yeni açılışlara uygulanır.", en = "Maximum number of agent and helper sessions running at the same time. While the limit is full the core refuses a new agent or helper with a clear error (the same for the interface, the command line and the agent door). A finished helper card stays listed but does not count. A change applies to new launches." }
+keywords = { tr = "kaç ajan açabilirim ajan sayısı sınır en çok aynı anda yardımcı sayısı limit eşzamanlı", en = "how many agents can I open agent count limit maximum concurrent helpers parallel" }
+type = "int"
+min = 1
+max = 32
+default = 4
+scope = "global"
+since = "0.3.0"
+
+[[setting]]
+key = "agents.quiet_programs"
+title = { tr = "Sessiz kip programları", en = "Quiet mode programs" }
+description = { tr = "Virgülle ayrılmış program adları (ör. oyunlar). Bu programlardan biri çalışırken açılan her yeni ajan ve yardımcı süreci tek işlemci çekirdeğine ve en düşük önceliğe alınır. Liste yalnız açılış anında bir kez okunur; çekirdek yoklama yapmaz. Boş liste sessiz kipi kapatır. Liste yalnız quiet özelliği açıkken (quiet.enabled) okunur; varsayılan boştur.", en = "Comma-separated program names (e.g. games). While one of them runs, every newly opened agent and helper process runs on one processor core at the lowest priority. The list is checked once at launch; the core does not poll. An empty list turns quiet mode off. The list is read only while the quiet feature is on (quiet.enabled); empty by default." }
+keywords = { tr = "sessiz kip oyun öncelik işlemci çekirdek düşük öncelik performans league", en = "quiet mode game priority processor core low priority performance league" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.3.0"
+
+[[setting]]
+key = "usage.stop_remaining_percent"
+title = { tr = "Kalan kullanım eşiği (yüzde)", en = "Remaining usage threshold (percent)" }
+description = { tr = "Bir programın kalan kullanım payı (100 eksi kullanılan yüzde) bu değere ya da altına inince çekirdek o programın çalışan yardımcılarını yedek hedefe devreder ya da durdurur, o programda yeni ajan ve yardımcı açılışını reddeder (ya da yedeğe yönlendirir) ve haber kaydı yazar. Kullanıcının kendi ajan terminali kapatılmaz; kartı uyarı gösterir. Değer yalnız programın kendi durum satırı bildiriminden (usage.report) ve sıfırlanma saati gelecekte olan pencereden okunur; bildirim yoksa ya da süresi geçmişse hiçbir şey durmaz. Çekirdek yoklama yapmaz.", en = "When a program's remaining usage (100 minus the percent used) falls to this value or below, the core hands the program's running helpers over to a backup target or stops them, refuses (or redirects to the backup) new agents and helpers of that program and writes a news record. The user's own agent terminal is not closed; its card shows a warning. The value comes only from the program's own status line report (usage.report) and from a window whose reset time is in the future; without a report, or after the reset time, nothing stops. The core does not poll." }
+keywords = { tr = "limit bitti kota bitti eşik yüzde 8 kalan kullanım durdur dur haber ver kullanım sınırı yedek model geçiş", en = "limit reached quota exhausted threshold 8 percent remaining usage stop notify usage limit backup model switch" }
+type = "int"
+min = 1
+max = 50
+default = 8
+scope = "global"
+since = "0.4.0"
+
+[[setting]]
+key = "handover.enabled"
+title = { tr = "Yedek hedefe devir", en = "Handover to a backup target" }
+description = { tr = "Açıkken bir programın kalan kullanım payı eşiğe (usage.stop_remaining_percent) inince o programdaki çalışan yardımcılar handover.chain listesindeki ilk uygun yedek hedefe devredilir ve yeni açılışlar oraya yönlendirilir. Kapalıyken devir olmaz: yardımcılar durur ve yeni açılış reddedilir. Varsayılan kapalıdır; açmak için ikinci bir program ya da hesap gerekir (feature.enable handover).", en = "When on and a program's remaining usage falls to the threshold (usage.stop_remaining_percent), the program's running helpers are handed over to the first eligible backup target in handover.chain and new launches go there. When off there is no handover: helpers stop and new launches are refused. Off by default; turning it on needs a second program or account (feature.enable handover)." }
+keywords = { tr = "devir aç kapa yedek modele otomatik geç limit bitince otomatik geçiş anahtar handover", en = "handover on off switch to backup model automatically when the limit runs out failover" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.4.0"
+
+[[setting]]
+key = "handover.chain"
+title = { tr = "Yedek hedef sırası", en = "Backup target order" }
+description = { tr = "Devirde denenecek yedek hedefler, sırayla, virgülle ayrılır. Öğe biçimi: `program` (ör. codex), `program/model` (ör. claude/sonnet) ya da `program@hesap` (account.add adı; yalnız programın kendi ayar klasörü seçilir). Uygun hedef: programı bu bilgisayarda bulunan, kendisi eşiğin altında olmayan ve aynı görevin daha önce gitmediği hedef. Boş liste = devir yok; yardımcılar durur.", en = "Backup targets tried in a handover, in order, separated by commas. Item form: `program` (e.g. codex), `program/model` (e.g. claude/sonnet) or `program@account` (an account.add name; only the program's own settings folder is chosen). Eligible target: its program is found on this computer, it is not below the threshold itself and the same task has not gone there before. Empty list = no handover; helpers stop." }
+keywords = { tr = "yedek model sırası devir hedefi limit bitince hangi modele geçsin yedek hesap codex gemini sıra", en = "backup model order handover target which model when the limit runs out backup account codex gemini order chain" }
+type = "string"
+format = "handover_chain"
+default = ""
+scope = "global"
+since = "0.4.0"
+
+[[setting]]
+key = "remote.enabled"
+title = { tr = "Uzak erişim", en = "Remote access" }
+description = { tr = "Açıksa çekirdek bu bilgisayarın dışından gelen bağlantıları remote.address adresinde dinler; her çağrı eşleşmiş cihaz anahtarı ister. Kapalıyken çekirdek yalnız 127.0.0.1 dinler (varsayılan). İlk cihaz eşlemesi adresle başlatılınca kendiliğinden açılır.", en = "When on, the core listens for connections from outside this computer on remote.address; every call needs a paired device key. When off the core listens only on 127.0.0.1 (default). Pairing the first device with an address turns it on by itself." }
+keywords = { tr = "uzak erişim telefon ağ dinleme dışarıdan bağlan aç kapat wifi", en = "remote access phone network listen connect from outside on off wifi" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "remote.address"
+title = { tr = "Uzak erişim adresi", en = "Remote access address" }
+description = { tr = "Uzak erişimin dinlediği tek adres: bu bilgisayarın ev ağı adresi (ör. 192.168.1.20) ya da kurulu özel ağ uygulamasının adresi (ör. Tailscale). Bütün arayüzler (0.0.0.0, ::) kabul edilmez. remote.status seçilebilecek adresleri listeler.", en = "The single address remote access listens on: this computer's home network address (e.g. 192.168.1.20) or the address of an installed private network app (e.g. Tailscale). All interfaces (0.0.0.0, ::) are refused. remote.status lists the addresses to choose from." }
+keywords = { tr = "uzak adres ip ağ adresi dinleme adresi tailscale ev ağı", en = "remote address ip network address listen address tailscale home network" }
+type = "string"
+format = "listen_address"
+default = ""
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "remote.port"
+title = { tr = "Uzak erişim kapısı", en = "Remote access port" }
+description = { tr = "Uzak erişimin dinlediği kapı (port) numarası.", en = "The port number remote access listens on." }
+keywords = { tr = "kapı port numara uzak erişim", en = "port number remote access" }
+type = "int"
+min = 1024
+max = 65535
+default = 47318
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "han.name"
+title = { tr = "Han'ın adı", en = "Han's name" }
+description = { tr = "Ağacın en üstündeki ana ajan oturumunun adı.", en = "Name of the main agent session at the top of the tree." }
+keywords = { tr = "han adı ana ajan adı şef adı ağaç kök", en = "han name main agent name chief name tree root" }
+type = "string"
+default = "Han"
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "han.program"
+title = { tr = "Han'ın programı", en = "Han's program" }
+description = { tr = "Han oturumunun ajan programı (agents klasöründeki tanımın adı). Boşsa bu bilgisayarda kurulu ilk program kullanılır.", en = "Agent program of the Han session (name of a definition in the agents folder). Empty means the first program installed on this computer." }
+keywords = { tr = "han programı ana ajan programı claude codex", en = "han program main agent program claude codex" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "han.model"
+title = { tr = "Han'ın modeli", en = "Han's model" }
+description = { tr = "Han oturumuna verilen model; boşsa programın kendi varsayılanı.", en = "Model given to the Han session; empty means the program's own default." }
+keywords = { tr = "han modeli ana ajan modeli opus fable", en = "han model main agent model opus fable" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "han.effort"
+title = { tr = "Han'ın çabası", en = "Han's effort" }
+description = { tr = "Han oturumuna verilen çaba düzeyi; boşsa programın kendi varsayılanı.", en = "Effort level given to the Han session; empty means the program's own default." }
+keywords = { tr = "han çabası ana ajan çaba effort", en = "han effort main agent effort" }
+type = "enum"
+allowed = [
+  { value = "", label = { tr = "Programın varsayılanı", en = "Program default" } },
+  { value = "low", label = { tr = "Düşük", en = "Low" } },
+  { value = "medium", label = { tr = "Orta", en = "Medium" } },
+  { value = "high", label = { tr = "Yüksek", en = "High" } },
+  { value = "xhigh", label = { tr = "Çok yüksek", en = "Extra high" } },
+  { value = "max", label = { tr = "En yüksek", en = "Max" } },
+]
+default = ""
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "han.cwd"
+title = { tr = "Han'ın klasörü", en = "Han's folder" }
+description = { tr = "Han oturumunun çalışma klasörü (ana klasör). Boşsa kullanıcının kendi klasörü.", en = "Working folder of the Han session (the main folder). Empty means the user's own folder." }
+keywords = { tr = "han klasörü ana klasör çalışma klasörü", en = "han folder main folder working folder" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "telegram.enabled"
+title = { tr = "Telegram bağlayıcısı", en = "Telegram connector" }
+description = { tr = "Açıksa çekirdek Telegram bağlayıcısını ayrı bir süreç olarak başlatır: yeni haber ve onay isteği kayıtlı sohbete gider, onay sohbetten verilir. Kurulum: `orkestra telegram setup --chat-id <kimlik>` (bot anahtarı standart girdiden okunur ve Windows kimlik deposuna yazılır). Varsayılan kapalı.", en = "When on, the core starts the Telegram connector as a separate process: new news and approval requests go to the registered chat and approvals are given from it. Setup: `orkestra telegram setup --chat-id <id>` (the bot key is read from standard input and written into the Windows credential store). Off by default." }
+keywords = { tr = "telegram bot mesaj bildirim telefona haber onay sohbet bağlayıcı aç", en = "telegram bot message notification news to phone approval chat connector on" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "telegram.chat_id"
+title = { tr = "Telegram kayıtlı sohbet", en = "Telegram registered chat" }
+description = { tr = "Bağlayıcının mesaj alıp verdiği tek sohbetin kimliği (sayı). Başka sohbetten gelen mesaj ve düğme cevabı sessizce düşer ve sayılır.", en = "Id (a number) of the single chat the connector talks with. Messages and button answers from any other chat are dropped silently and counted." }
+keywords = { tr = "telegram sohbet kimliği chat id kayıtlı sohbet", en = "telegram chat id registered chat" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "telegram.forward_to_chef"
+title = { tr = "Telegram'dan şefe mesaj", en = "Telegram messages to the chief" }
+description = { tr = "Açıksa kayıtlı sohbete yazılan düz mesaj seçili şef terminaline (telegram.chef_terminal; 0 = Han) yazılır. Bağlayıcı kurulunca açıktır.", en = "When on, a plain message written in the registered chat is typed into the chosen chief terminal (telegram.chef_terminal; 0 = Han). On once the connector is set up." }
+keywords = { tr = "telegram şefe mesaj han'a yaz mesaj ilet terminale yaz", en = "telegram message to chief write to han forward message type into terminal" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.5.0"
+
+[[setting]]
+key = "telegram.chef_terminal"
+title = { tr = "Telegram şef terminali", en = "Telegram chief terminal" }
+description = { tr = "Telegram'dan gelen düz mesajın yazılacağı terminal; 0 = Han oturumu.", en = "Terminal a plain Telegram message is typed into; 0 = the Han session." }
+keywords = { tr = "şef terminali hangi terminale yazılsın telegram hedef", en = "chief terminal which terminal telegram target" }
+type = "int"
+min = 0
+max = 1000000
+default = 0
+scope = "global"
+since = "0.5.0"
+
+# --- Adım 5a: ortak karar ve denetim (MIMARI §13) ---
+
+[[setting]]
+key = "room.inline_limit"
+title = { tr = "Oda mesajı satır sınırı (karakter)", en = "Room message inline limit (characters)" }
+description = { tr = "Bir oda mesajı bu sayıdan uzunsa çekirdek mesajı oda klasöründeki bir dosyaya yazar; üyenin terminaline yalnız dosya yolu ve ilk satır gider. Kısa mesaj terminale tek satır olarak yazılır.", en = "When a room message is longer than this, the core writes it to a file in the room folder; the member's terminal gets only the file path and the first line. A short message is written to the terminal as one line." }
+keywords = { tr = "oda mesaj uzunluğu uzun mesaj dosyaya yaz sınır karakter", en = "room message length long message write to file limit characters" }
+type = "int"
+min = 200
+max = 20000
+default = 2000
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "debate.rounds"
+title = { tr = "Tartışma itiraz turu sayısı", en = "Debate rebuttal rounds" }
+description = { tr = "Bağımsız ilk görüşlerden sonra kaç itiraz turu yapılır. Turlar bitince tartışma kendiliğinden karar aşamasına geçer. debate.start bu değeri tek tartışma için ezebilir.", en = "How many rebuttal rounds follow the independent first opinions. When the rounds end the debate moves to the decision phase by itself. debate.start may override it for one debate." }
+keywords = { tr = "tartışma tur sayısı itiraz turu kaç tur model tartışması", en = "debate rounds rebuttal rounds how many rounds model debate" }
+type = "int"
+min = 1
+max = 3
+default = 1
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "debate.timeout_minutes"
+title = { tr = "Tartışma süre tavanı (dakika)", en = "Debate time limit (minutes)" }
+description = { tr = "Bir tartışmanın en uzun süresi. Süre aşamalara eşit bölünür (ilk görüş ve her itiraz turu); aşama süresi dolunca gelmeyen üye 'görüş vermedi' diye kayda geçer ve sonraki aşama açılır. Tavan dolunca tartışma karar aşamasına geçer. Sınırsız tartışma yoktur.", en = "The longest time a debate may take. The time is split equally among the phases (first opinion and each rebuttal round); when a phase's time is up, a member who did not answer is recorded as 'gave no opinion' and the next phase opens. At the limit the debate moves to the decision phase. There is no endless debate." }
+keywords = { tr = "tartışma süresi zaman aşımı dakika süre sınırı", en = "debate time timeout minutes time limit" }
+type = "int"
+min = 2
+max = 240
+default = 20
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "debate.keep_members"
+title = { tr = "Tartışma üyelerini açık tut", en = "Keep debate members open" }
+description = { tr = "Kapalıyken (varsayılan) tartışma üyelerinin oturumları karar aşamasına geçilince kapanır; açık kalan üye ajan sayısı sınırını (agents.max_running) tüketir. Açıkken üyeler karar sonrasında da açık kalır.", en = "When off (default), the debate members' sessions close when the decision phase begins; a member left open uses up the agent limit (agents.max_running). When on, members stay open after the decision." }
+keywords = { tr = "tartışma üyeleri açık kalsın üyeleri kapatma", en = "keep debate members open do not close members" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "review.max_parts"
+title = { tr = "İnceleme parça sayısı sınırı", en = "Review part limit" }
+description = { tr = "İncelenen değişiklik en çok bu kadar dosya kümesine bölünür. Her parça en az iki inceleyiciye gider (inceleyici sayısı yetiyorsa).", en = "The reviewed change is split into at most this many file groups. Each part goes to at least two reviewers (when there are enough reviewers)." }
+keywords = { tr = "inceleme parça sayısı kod incelemesi bölme dosya kümesi", en = "review parts code review split file groups" }
+type = "int"
+min = 1
+max = 16
+default = 4
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "advisor.quiet_seconds"
+title = { tr = "Danışman: sessizlik süresi (saniye)", en = "Advisor: quiet time (seconds)" }
+description = { tr = "Programın tur sonu sinyali yoksa (kanca ya da durum bildirimi), izlenen terminalde çıktı geldikten sonra bu kadar saniye sessizlik olunca tur bitmiş sayılır. Zamanlayıcı yalnız çıktı geldikten sonra kurulur; boşta çalışmaz.", en = "When the program has no turn end signal (hook or status report), the turn counts as ended after this many seconds of quiet following output on the watched terminal. The timer starts only after output; it never runs while idle." }
+keywords = { tr = "danışman sessizlik süresi tur sonu bekleme saniye", en = "advisor quiet time turn end wait seconds" }
+type = "int"
+min = 5
+max = 600
+default = 20
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "advisor.every_turns"
+title = { tr = "Danışman: bakış aralığı (tur)", en = "Advisor: look interval (turns)" }
+description = { tr = "Danışman izlenen oturuma her bu kadar turda bir bakar. Arada biten turların yeni bölümü birikir ve sonraki bakışta tek parça verilir.", en = "The advisor looks at the watched session every this many turns. The new parts of the turns in between are held and given together at the next look." }
+keywords = { tr = "danışman kaç turda bir baksın bakış sıklığı aralık", en = "advisor how often look frequency interval turns" }
+type = "int"
+min = 1
+max = 20
+default = 1
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "advisor.max_notes"
+title = { tr = "Danışman: bakış başına not sınırı", en = "Advisor: notes per look" }
+description = { tr = "Danışmanın bir bakışta yazabileceği en çok not sayısı. Engel (blocker) notu sayılmaz. Sınırı aşan not çekirdekte reddedilir.", en = "Most notes an advisor may write in one look. A blocker note does not count. A note over the limit is refused in the core." }
+keywords = { tr = "danışman not sınırı kaç not sel önleme bütçe", en = "advisor note limit how many notes flood budget" }
+type = "int"
+min = 1
+max = 32
+default = 4
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "advisor.immune_turns"
+title = { tr = "Danışman: araya girme sonrası bağışıklık (tur)", en = "Advisor: quiet turns after an interruption" }
+description = { tr = "Danışman notu izlenen oturumun önüne bir kez düştükten sonra bu kadar tur boyunca yalnız engel (blocker) notu oturumun önüne düşer; kaygı notu kartta kalır.", en = "After an advisor note interrupted the watched session once, for this many turns only a blocker note interrupts it; a concern note stays on the card." }
+keywords = { tr = "danışman bağışıklık araya girme kesinti tur", en = "advisor immunity interruption turns" }
+type = "int"
+min = 0
+max = 20
+default = 3
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "advisor.watchdog_file"
+title = { tr = "Danışman: bekçi dosyasının adı", en = "Advisor: watchdog file name" }
+description = { tr = "İzlenen oturumun proje kökünde bu adla bir dosya varsa danışmanın görev metnine 'özellikle dikkat et' bölümü olarak eklenir.", en = "When a file with this name is in the watched session's project root, it is added to the advisor's task text as a 'pay special attention to' section." }
+keywords = { tr = "bekçi dosyası watchdog danışman dikkat listesi", en = "watchdog file advisor attention list" }
+type = "string"
+default = "WATCHDOG.md"
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "tree.park_minutes"
+title = { tr = "Ağaç: park süresi (dakika)", en = "Tree: park time (minutes)" }
+description = { tr = "Programı kapanmış ve bu kadar dakikadır boşta duran oturum ağaçta 'park' görünür; konuşması diskte durur ve yeniden açılabilir. Çalışan süreç kendiliğinden kapatılmaz.", en = "A session whose program closed and that stayed idle this many minutes shows 'park' in the tree; its conversation stays on disk and it can be reopened. A running process is never closed by itself." }
+keywords = { tr = "park boşta oturum bekleyen ağaç dakika uyku", en = "park idle session waiting tree minutes sleep" }
+type = "int"
+min = 1
+max = 1440
+default = 7
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "handover.trigger"
+title = { tr = "Devir tetiği", en = "Handover trigger" }
+description = { tr = "Yardımcının yedek hedefe ne zaman devredileceği. 'Yalnız kota eşiği': kalan pay eşiğe inince (varsayılan). 'Program hatası da': yardımcının programı hata koduyla kapanınca da devredilir. Eşikte durdurma davranışı iki seçenekte de aynıdır.", en = "When a helper is handed over to a backup target. 'Quota threshold only': when the remaining share falls to the threshold (default). 'Program error too': also when the helper's program ends with an error code. The stop at the threshold is the same in both." }
+keywords = { tr = "devir tetiği program hatası çökünce yedeğe geç hata olunca devret", en = "handover trigger program error crash switch to backup on error" }
+type = "enum"
+allowed = [
+  { value = "limit", label = { tr = "Yalnız kota eşiği", en = "Quota threshold only" } },
+  { value = "any", label = { tr = "Program hatası da", en = "Program error too" } },
+]
+default = "limit"
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "handover.revert"
+title = { tr = "Ana programa dönüş", en = "Return to the main program" }
+description = { tr = "'Sıfırlanınca dön' (varsayılan): kota sıfırlanma saati geçince yeni işler yeniden ana programda açılır ve bir haber düşer. 'Dönme': yeni işler yedek hedefte kalır.", en = "'Return on reset' (default): when the quota reset time passes, new work opens on the main program again and a news record appears. 'Never': new work stays on the backup target." }
+keywords = { tr = "ana modele dön kota sıfırlanınca geri dön yedekte kal dönüş", en = "return to main model go back after quota reset stay on backup revert" }
+type = "enum"
+allowed = [
+  { value = "on_reset", label = { tr = "Sıfırlanınca dön", en = "Return on reset" } },
+  { value = "never", label = { tr = "Dönme", en = "Never" } },
+]
+default = "on_reset"
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "permission.restricted_folders"
+title = { tr = "Kısıtlı klasörler", en = "Restricted folders" }
+description = { tr = "Noktalı virgülle ayrılmış tam klasör yolları. Bu klasörlere ya da altına dokunan ajan işlemi hangi izin kademesinde olursa olsun kullanıcının onayına düşer ve cevap hatırlanmaz (her işlemde yeniden sorulur). Kullanıcının kendi çağrısı etkilenmez. Karşılaştırmada sembolik bağ çözülür, harf farkı sayılmaz; C:/a/foo kuralı C:/a/foobar klasörünü kapsamaz. Varsayılan boştur.", en = "Full folder paths separated by semicolons. An agent action that touches these folders or anything below them waits for the user's approval in every permission mode, and the answer is not remembered (every action asks again). The user's own calls are not affected. Symbolic links are resolved and letter case is ignored; a rule for C:/a/foo does not cover C:/a/foobar. Empty by default." }
+keywords = { tr = "kısıtlı klasör gizli klasör ajan dokunmasın sor korumalı klasör yasak klasör", en = "restricted folder secret folder agent must ask protected folder forbidden folder" }
+type = "string"
+format = "folder_list"
+default = ""
+scope = "global"
+since = "0.6.0"
+
+[[setting]]
+key = "debate.enabled"
+title = { tr = "Oda ve tartışma özelliği", en = "Room and debate feature" }
+description = { tr = "Açıkken oda ve tartışma komutları çalışır ve arayüzde oda ile tartışma panelleri görünür. Kapalıyken komutlar feature_off döner, panel görünmez; kayıtlar silinmez. Tek komutla açılır: feature.enable debate.", en = "When on, the room and debate commands work and the interface shows the room and debate panels. When off the commands return feature_off and no panel shows; records are kept. Turned on with one command: feature.enable debate." }
+keywords = { tr = "tartışma özelliği aç kapa oda model tartışması", en = "debate feature on off room model debate" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "review.enabled"
+title = { tr = "Çok oturumlu inceleme özelliği", en = "Multi-session review feature" }
+description = { tr = "Açıkken inceleme komutları çalışır ve arayüzde inceleme paneli görünür. Kapalıyken komutlar feature_off döner; kayıtlar silinmez. Tek komutla açılır: feature.enable review.", en = "When on, the review commands work and the interface shows the review panel. When off the commands return feature_off; records are kept. Turned on with one command: feature.enable review." }
+keywords = { tr = "inceleme özelliği aç kapa kod incelemesi", en = "review feature on off code review" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "advisor.enabled"
+title = { tr = "Danışman özelliği", en = "Advisor feature" }
+description = { tr = "Açıkken danışman komutları çalışır ve tur sonu bildirimi danışmana iletilir. Kapalıyken komutlar feature_off döner, tur sonu bildirimi iş yapmaz; kayıtlar silinmez. Tek komutla açılır: feature.enable advisor.", en = "When on, the advisor commands work and turn ends reach the advisor. When off the commands return feature_off and a turn end report does nothing; records are kept. Turned on with one command: feature.enable advisor." }
+keywords = { tr = "danışman özelliği aç kapa izleyici", en = "advisor feature on off watcher" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "restricted_folders.enabled"
+title = { tr = "Kısıtlı klasörler özelliği", en = "Restricted folders feature" }
+description = { tr = "Açıkken permission.restricted_folders listesindeki klasörlere dokunan ajan işlemi onaya düşer. Kapalıyken liste okunmaz; liste silinmez. Tek komutla açılır: feature.enable {\"name\": \"restricted_folders\"}.", en = "When on, an agent action that touches a folder in permission.restricted_folders waits for approval. When off the list is not read; the list is kept. Turned on with one command: feature.enable {\"name\": \"restricted_folders\"}." }
+keywords = { tr = "kısıtlı klasör özelliği aç kapa", en = "restricted folder feature on off" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "kit.enabled"
+title = { tr = "Ortak donanım özelliği", en = "Shared kit feature" }
+description = { tr = "Açıkken ortak donanım komutları çalışır, ajan açılışında donanım farkı denetlenir ve haber yazılır. Kapalıyken komutlar feature_off döner, açılışta donanım dosyası okunmaz. Tek komutla açılır: feature.enable kit.", en = "When on, the shared kit commands work and an agent launch checks the kit and writes news. When off the commands return feature_off and a launch does not read the kit file. Turned on with one command: feature.enable kit." }
+keywords = { tr = "ortak donanım özelliği aç kapa eşitleme", en = "shared kit feature on off sync" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "quiet.enabled"
+title = { tr = "Sessiz kip özelliği", en = "Quiet mode feature" }
+description = { tr = "Açıkken agents.quiet_programs listesindeki bir program çalışırken açılan ajanlar en düşük öncelikte çalışır. Kapalıyken süreç listesi taranmaz. Tek komutla açılır: feature.enable quiet.", en = "When on, agents opened while a program of agents.quiet_programs runs get the lowest priority. When off the process list is not scanned. Turned on with one command: feature.enable quiet." }
+keywords = { tr = "sessiz kip özelliği aç kapa oyun", en = "quiet mode feature on off game" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "autostart.enabled"
+title = { tr = "Oturum açılışında başlama özelliği", en = "Start at sign-in feature" }
+description = { tr = "Açmak oturum açılışı kaydını yazar (çekirdek Windows oturumu açılınca başlar); kapatmak kaydı siler. Kapalıyken app.autostart komutları feature_off döner. Tek komutla açılır: feature.enable autostart.", en = "Turning it on writes the sign-in record (the core starts when you sign in to Windows); turning it off removes the record. When off the app.autostart commands return feature_off. Turned on with one command: feature.enable autostart." }
+keywords = { tr = "oturum açılışında başla otomatik başlat özellik", en = "start at sign-in autostart feature" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "usage.enabled"
+title = { tr = "Kota ve bağlam göstergesi özelliği", en = "Quota and context indicator feature" }
+description = { tr = "Açıkken programın durum satırı betiğinin kota ve bağlam bildirimi kabul edilir ve kartta görünür. Kapalıyken usage komutları feature_off döner, bildirim saklanmaz. Tek komutla açılır: feature.enable usage.", en = "When on, the quota and context reports of a program's status line script are accepted and shown on the card. When off the usage commands return feature_off and no report is kept. Turned on with one command: feature.enable usage." }
+keywords = { tr = "kota bağlam göstergesi özellik aç kapa limit", en = "quota context indicator feature on off limit" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "agents.claude.child_hooks"
+title = { tr = "claude'a bildirim kancaları dosyasını ver", en = "Give claude the hook settings file" }
+description = { tr = "Açıkken agent.launch claude'a Orkestra veri klasöründeki kanca dosyasını --settings ile verir: alt ajan bildirimi (ağaç), tur sonu (danışman) ve araç denetimi (kısıtlı klasör). Kancalar kullanıcının kendi kancalarıyla birleşir; kullanıcının ayar dosyasına yazılmaz. Orkestra bağlantısından (agents.claude.connect_orkestra) ayrı kapanır. Tartışma üyesi, inceleyici ve danışman oturumları bu dosyayı her zaman alır (disk yolu denetimi). Yeni açılan ajanlara uygulanır.", en = "When on, agent.launch gives claude the hook file in Orkestra's data folder with --settings: sub agent reports (tree), turn end (advisor) and tool check (restricted folders). The hooks merge with the user's own hooks; the user's settings file is not written. It turns off separately from the Orkestra connection (agents.claude.connect_orkestra). Debate member, reviewer and advisor sessions always get the file (disk path check). Applies to newly opened agents." }
+keywords = { tr = "kanca bildirim kancası settings alt ajan bildirimi claude ek dosya", en = "hooks hook settings sub agent report claude extra file" }
+type = "bool"
+default = true
+scope = "project"
+since = "0.7.0"
+
+[[setting]]
+key = "ui.shortcut_exceptions"
+title = { tr = "Terminalde geçerli Orkestra kısayolları", en = "Orkestra shortcuts that work in a terminal" }
+description = { tr = "Terminal odaktayken Orkestra'nın kısayolları tuşu programa bırakır. Bu listedeki kısayollar (virgülle ayrılmış, ör. Ctrl+K) terminal odaktayken de Orkestra'da çalışır. Varsayılan boştur: program kazanır.", en = "While a terminal has the focus, Orkestra's shortcuts leave the key to the program. The shortcuts in this list (comma separated, e.g. Ctrl+K) work in Orkestra even while a terminal has the focus. Empty by default: the program wins." }
+keywords = { tr = "kısayol tuş terminal ctrl k komut paleti program kazanır istisna", en = "shortcut key terminal ctrl k command palette program wins exception" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.7.0"
+
+[[setting]]
+key = "terminal.notifications"
+title = { tr = "Terminal bildirimleri", en = "Terminal notifications" }
+description = { tr = "Açıkken programın zil ve bildirim dizileri (BEL, OSC 9, OSC 777) Orkestra'nın bildirimine bağlanır (terminal.notify olayı).", en = "When on, a program's bell and notification sequences (BEL, OSC 9, OSC 777) become Orkestra notifications (terminal.notify event)." }
+keywords = { tr = "bildirim zil uyarı ses terminal bitti haber ver", en = "notification bell alert sound terminal done notify" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.7.0"
+
+# --- Adım 5b: yerel modeller ve Orkestra'nın kendi ajanı (MIMARI §15) ---
+
+[[setting]]
+key = "local_models.enabled"
+title = { tr = "Yerel modeller özelliği", en = "Local models feature" }
+description = { tr = "Açıkken Orkestra çalıştırma motorunu ve model dosyasını indirir, modeli bu bilgisayarda çalıştırır ve kendi ajanını açar. Kapalıyken hiçbir süreç, komut, zamanlayıcı ve ekran görünmez; indirilen dosyalar silinmez. Tek komutla açılır: feature.enable {\"name\": \"local_models\"}.", en = "When on, Orkestra downloads the engine and the model file, runs the model on this computer and opens its own agent. When off no process, command, timer or screen shows; downloaded files are kept. Turned on with one command: feature.enable {\"name\": \"local_models\"}." }
+keywords = { tr = "yerel model özelliği aç kapa llama gguf kendi ajan", en = "local model feature on off llama gguf own agent" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.model"
+title = { tr = "Seçili yerel model", en = "Chosen local model" }
+description = { tr = "Orkestra ajanının kullandığı model: katalog kimliği, kurulu dosyanın kimliği, GGUF dosyasının yolu ya da 'endpoint:<ad>'. Boşsa model seçilmemiştir. local.use ile yazılır.", en = "The model Orkestra's agent uses: a catalog id, an installed file id, the path of a GGUF file or 'endpoint:<name>'. Empty means no model is chosen. Written by local.use." }
+keywords = { tr = "seçili yerel model etkin yerel model gguf", en = "chosen local model active local model gguf" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.context"
+title = { tr = "Yerel model penceresi (token)", en = "Local model window (tokens)" }
+description = { tr = "Motor bu pencereyle başlatılır (-c). Büyük pencere kart belleğinde yer kaplar; sığmayan yükleme reddedilir ve küçük pencere önerilir.", en = "The engine starts with this window (-c). A large window takes graphics memory; a load that does not fit is refused and a smaller window is suggested." }
+keywords = { tr = "bağlam penceresi pencere boyu token context ctx", en = "context window window size tokens context ctx" }
+type = "int"
+min = 512
+max = 1048576
+default = 32768
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.idle_minutes"
+title = { tr = "Boşta kapanma süresi (dakika)", en = "Idle stop time (minutes)" }
+description = { tr = "Motor bu kadar dakika istek almazsa süreç kapatılır ve kart belleği boşalır; sonraki istekte yeniden başlar.", en = "When the engine gets no request for this many minutes its process is closed and graphics memory is freed; it starts again on the next request." }
+keywords = { tr = "boşta kapanma süre motor kapat bellek boşalt uyku", en = "idle stop time close engine free memory sleep" }
+type = "int"
+min = 1
+max = 1440
+default = 10
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.load_timeout_s"
+title = { tr = "Model yükleme süre sınırı (saniye)", en = "Model load time limit (seconds)" }
+description = { tr = "Motor bu süre içinde hazır olmazsa başlatma hata verir ve süreç kapatılır.", en = "When the engine is not ready within this time the start fails and the process is closed." }
+keywords = { tr = "yükleme süresi zaman aşımı model yükleme", en = "load time timeout model load" }
+type = "int"
+min = 10
+max = 7200
+default = 600
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.models_dir"
+title = { tr = "Model klasörü", en = "Model folder" }
+description = { tr = "Orkestra'nın indirdiği model dosyalarının klasörü. Boşsa veri klasöründeki models klasörüdür.", en = "Folder of the model files Orkestra downloads. Empty means the models folder in the data folder." }
+keywords = { tr = "model klasörü indirme yeri disk yolu", en = "model folder download place disk path" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.lmstudio_dir"
+title = { tr = "LM Studio model klasörü", en = "LM Studio model folder" }
+description = { tr = "Salt okur taranan LM Studio model klasörü (yayıncı/model/dosya.gguf düzeni). Boşsa kullanıcı klasöründeki .lmstudio/models klasörüdür; '-' taramayı kapatır. Orkestra bu klasöre yazmaz ve oradan dosya silmez.", en = "The LM Studio model folder scanned read-only (publisher/model/file.gguf layout). Empty means .lmstudio/models in the user folder; '-' turns the scan off. Orkestra never writes to this folder or deletes a file there." }
+keywords = { tr = "lm studio klasörü modeller tara salt okur", en = "lm studio folder models scan read only" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.engine.version"
+title = { tr = "Etkin motor sürümü", en = "Active engine version" }
+description = { tr = "Kullanılan llama.cpp sürüm etiketi. Boşsa katalogdaki sürüm. local.engine.update yazar; eski sürümler geri dönüş için kalır.", en = "The llama.cpp version tag in use. Empty means the catalog version. Written by local.engine.update; old versions stay for going back." }
+keywords = { tr = "motor sürümü llama.cpp sürüm etiketi", en = "engine version llama.cpp version tag" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.engine.package"
+title = { tr = "Etkin motor paketi", en = "Active engine package" }
+description = { tr = "Kullanılan motor paketi (ör. cuda-13.5, vulkan, cpu). Boşsa bu bilgisayar için önerilen paket.", en = "The engine package in use (e.g. cuda-13.5, vulkan, cpu). Empty means the package recommended for this computer." }
+keywords = { tr = "motor paketi cuda vulkan işlemci", en = "engine package cuda vulkan cpu" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.engine.extra_args"
+title = { tr = "Motorun ek bayrakları", en = "Engine extra flags" }
+description = { tr = "Motora aynen geçirilen kullanıcı bayrakları (boşlukla ayrılır). --host ve --port verilemez: motor yalnız 127.0.0.1 dinler.", en = "The user's flags passed to the engine as they are (space separated). --host and --port cannot be given: the engine listens only on 127.0.0.1." }
+keywords = { tr = "motor bayrakları ek argüman llama-server seçenek", en = "engine flags extra arguments llama-server options" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.edit_format"
+title = { tr = "Düzenleme biçimi (model başına)", en = "Edit format (per model)" }
+description = { tr = "Orkestra ajanının düzenleme aracının biçimi: 'hashline' (dosya etiketli) ya da 'replace' (eski metin–yeni metin). Tek değer bütün modellere uyar; 'model=biçim; model2=biçim' model başına verir. Boşsa katalogdaki değer, katalog dışı modelde 'replace'.", en = "The edit tool format of Orkestra's agent: 'hashline' (file tagged) or 'replace' (old text–new text). A single value applies to every model; 'model=format; model2=format' sets it per model. Empty means the catalog value, 'replace' outside the catalog." }
+keywords = { tr = "düzenleme biçimi hashline replace eski metin yeni metin", en = "edit format hashline replace old text new text" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.spill_kb"
+title = { tr = "Araç çıktısı dosyaya yazma eşiği (KB)", en = "Tool output spill threshold (KB)" }
+description = { tr = "Bir araç sonucu bundan büyükse tamamı dosyaya yazılır; modele baştan ve sondan birer parça ile dosyanın yolu verilir.", en = "When a tool result is larger than this the whole result is written to a file; the model gets a part from the start and the end with the file's path." }
+keywords = { tr = "çıktı sınırı araç çıktısı dosyaya yaz kısalt", en = "output limit tool output spill to file truncate" }
+type = "int"
+min = 1
+max = 102400
+default = 50
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.head_kb"
+title = { tr = "Kısaltılmış çıktının baş parçası (KB)", en = "Head part of a cut output (KB)" }
+description = { tr = "Dosyaya yazılan araç sonucunun modele giden baş parçası.", en = "The start part of a spilled tool result that goes to the model." }
+keywords = { tr = "çıktı baş parça ilk kısım", en = "output head first part" }
+type = "int"
+min = 1
+max = 102400
+default = 20
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.tail_kb"
+title = { tr = "Kısaltılmış çıktının son parçası (KB)", en = "Tail part of a cut output (KB)" }
+description = { tr = "Dosyaya yazılan araç sonucunun modele giden son parçası.", en = "The end part of a spilled tool result that goes to the model." }
+keywords = { tr = "çıktı son parça son kısım", en = "output tail last part" }
+type = "int"
+min = 0
+max = 102400
+default = 20
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.reserve_percent"
+title = { tr = "Sıkıştırma yedeği (pencerenin yüzdesi)", en = "Compaction reserve (percent of the window)" }
+description = { tr = "Sıkıştırma eşiği pencere eksi yedektir; yedek pencerenin bu yüzdesi, en az local.agent.reserve_min_tokens.", en = "The compaction threshold is the window minus the reserve; the reserve is this percent of the window, at least local.agent.reserve_min_tokens." }
+keywords = { tr = "sıkıştırma yedek eşik bağlam doldu", en = "compaction reserve threshold context full" }
+type = "int"
+min = 1
+max = 90
+default = 15
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.reserve_min_tokens"
+title = { tr = "Sıkıştırma yedeğinin alt sınırı (token)", en = "Compaction reserve minimum (tokens)" }
+description = { tr = "Sıkıştırma yedeği bu sayıdan az olmaz.", en = "The compaction reserve is never smaller than this." }
+keywords = { tr = "sıkıştırma yedek en az token", en = "compaction reserve minimum tokens" }
+type = "int"
+min = 0
+max = 1048576
+default = 16384
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.keep_recent_tokens"
+title = { tr = "Sıkıştırmada korunan son bölüm (token)", en = "Recent part kept by compaction (tokens)" }
+description = { tr = "Sıkıştırma en yeni bu kadar tokeni olduğu gibi bırakır; araç çağrısı sonucundan ayrılmaz.", en = "Compaction keeps this many of the newest tokens as they are; a tool call is never split from its result." }
+keywords = { tr = "sıkıştırma korunan son mesajlar token", en = "compaction keep recent messages tokens" }
+type = "int"
+min = 0
+max = 1048576
+default = 20000
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.background_s"
+title = { tr = "Kabuk komutunun arka plana geçme süresi (saniye)", en = "Shell command background time (seconds)" }
+description = { tr = "Bu sürede bitmeyen kabuk komutu arka plana geçer; ajan iş kimliği alır ve işini sürdürür.", en = "A shell command that does not end within this time moves to the background; the agent gets a job id and goes on." }
+keywords = { tr = "kabuk arka plan uzun komut iş kimliği", en = "shell background long command job id" }
+type = "int"
+min = 1
+max = 86400
+default = 60
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.shell_timeout_s"
+title = { tr = "Kabuk komutu süre sınırı (saniye)", en = "Shell command time limit (seconds)" }
+description = { tr = "Kabuk komutu bu süre dolunca kapatılır; 0 sınırsızdır.", en = "A shell command is closed when this time runs out; 0 means no limit." }
+keywords = { tr = "kabuk zaman sınırı süre aşımı komut", en = "shell timeout time limit command" }
+type = "int"
+min = 0
+max = 86400
+default = 300
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.max_turns"
+title = { tr = "Ajan tur sınırı", en = "Agent turn limit" }
+description = { tr = "Bir görevde en çok bu kadar model turu; 0 sınırsızdır.", en = "At most this many model turns in one task; 0 means no limit." }
+keywords = { tr = "tur sınırı ajan döngü sınır", en = "turn limit agent loop limit" }
+type = "int"
+min = 0
+max = 100000
+default = 0
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.max_minutes"
+title = { tr = "Ajan süre sınırı (dakika)", en = "Agent time limit (minutes)" }
+description = { tr = "Bir görev en çok bu kadar dakika sürer; 0 sınırsızdır.", en = "One task runs at most this many minutes; 0 means no limit." }
+keywords = { tr = "süre sınırı ajan zaman", en = "time limit agent" }
+type = "int"
+min = 0
+max = 10080
+default = 0
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "local.agent.parallel_tools"
+title = { tr = "Araçlar paralel çalışsın", en = "Run tools in parallel" }
+description = { tr = "Açıkken modelin aynı turda istediği araçlar aynı anda çalışır; kapalıyken sırayla.", en = "When on, the tools the model asks for in one turn run at the same time; when off, one after another." }
+keywords = { tr = "paralel araç aynı anda sırayla", en = "parallel tools at the same time sequential" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "permissions.critical.silme"
+title = { tr = "Kritik liste: Kalıcı silme", en = "Critical list: Permanent deletion" }
+description = { tr = "Açıkken Kritik seviyede Kalıcı silme (özyineli ve zorla silme, disk ve bölüm komutları, depo geçmişini silen komutlar, veritabanı tablo silme) onay listesine düşer. Kapalıyken bu kategorideki iş sorulmadan geçer; öbür kategoriler etkilenmez. Kritik liste registry/critical.toml dosyasındaki veridir.", en = "When on, at the Critical level permanent deletion (recursive and forced delete, disk and partition commands, commands that destroy repository history, database table drop) goes to the approval list. When off, work in this category passes without asking; other categories are not affected. The critical list is the data in registry/critical.toml." }
+keywords = { tr = "kritik liste kategori kapat aç onay kalıcı silme", en = "critical list category off on approval permanent deletion" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "permissions.critical.yayin"
+title = { tr = "Kritik liste: Canlıya çıkış ve yayın", en = "Critical list: Deploy and publish" }
+description = { tr = "Açıkken Kritik seviyede Canlıya çıkış ve yayın (uzak depoya gönderim, sürüm ve paket yayını, bulut dağıtım ve altyapı uygulama komutları) onay listesine düşer. Kapalıyken bu kategorideki iş sorulmadan geçer; öbür kategoriler etkilenmez. Kritik liste registry/critical.toml dosyasındaki veridir.", en = "When on, at the Critical level deploy and publish (push to a remote repository, release and package publish, cloud deploy and infrastructure apply commands) goes to the approval list. When off, work in this category passes without asking; other categories are not affected. The critical list is the data in registry/critical.toml." }
+keywords = { tr = "kritik liste kategori kapat aç onay canlıya çıkış ve yayın", en = "critical list category off on approval deploy and publish" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "permissions.critical.gonderim"
+title = { tr = "Kritik liste: Dışa gönderim", en = "Critical list: Sending out" }
+description = { tr = "Açıkken Kritik seviyede Dışa gönderim (ad gönderme, silme ya da paylaşma bildiren bağlantı araçları, veri yollayan komutlar) onay listesine düşer. Kapalıyken bu kategorideki iş sorulmadan geçer; öbür kategoriler etkilenmez. Kritik liste registry/critical.toml dosyasındaki veridir.", en = "When on, at the Critical level sending out (connector tools that send, delete or share; commands that send data) goes to the approval list. When off, work in this category passes without asking; other categories are not affected. The critical list is the data in registry/critical.toml." }
+keywords = { tr = "kritik liste kategori kapat aç onay dışa gönderim", en = "critical list category off on approval sending out" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "permissions.critical.para-hesap"
+title = { tr = "Kritik liste: Para ve hesap", en = "Critical list: Money and accounts" }
+description = { tr = "Açıkken Kritik seviyede Para ve hesap (ödeme, satın alma, kullanıcı ve yetki değişikliği, hesap ve jeton işleri) onay listesine düşer. Kapalıyken bu kategorideki iş sorulmadan geçer; öbür kategoriler etkilenmez. Kritik liste registry/critical.toml dosyasındaki veridir.", en = "When on, at the Critical level money and accounts (payment, purchase, user and role changes, account and token work) goes to the approval list. When off, work in this category passes without asking; other categories are not affected. The critical list is the data in registry/critical.toml." }
+keywords = { tr = "kritik liste kategori kapat aç onay para ve hesap", en = "critical list category off on approval money and accounts" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "permissions.critical.sistem"
+title = { tr = "Kritik liste: Sistem ayarı", en = "Critical list: System settings" }
+description = { tr = "Açıkken Kritik seviyede Sistem ayarı (kayıt defteri, hizmet, güvenlik duvarı, kullanıcı hesabı, sistem klasörüne yazma) onay listesine düşer. Kapalıyken bu kategorideki iş sorulmadan geçer; öbür kategoriler etkilenmez. Kritik liste registry/critical.toml dosyasındaki veridir.", en = "When on, at the Critical level system settings (registry, service, firewall, user account, writes into system folders) goes to the approval list. When off, work in this category passes without asking; other categories are not affected. The critical list is the data in registry/critical.toml." }
+keywords = { tr = "kritik liste kategori kapat aç onay sistem ayarı", en = "critical list category off on approval system settings" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.8.0"
+
+[[setting]]
+key = "permissions.critical.extra"
+title = { tr = "Kritik liste: kendi kurallarım", en = "Critical list: my own rules" }
+description = { tr = "Kritik listeye eklenen kendi kuralların; her satır bir kural: `tür: desen`. Tür shell (kabuk komutunun bir parçası), file (dosya aracının yolu) ya da tool (bağlantı aracının adı) ya da screen (bilgisayar kontrolü komutunun metni) olur; türsüz satır kabuk kuralıdır. Desen düzenli ifadedir, harf farkı sayılmaz. `#` ile başlayan satır yorumdur. Geçersiz desen kaydedilmez. Örnek: `shell: ^make\\s+deploy`.", en = "Your own rules for the critical list; each line is one rule: `kind: pattern`. The kind is shell (a part of a shell command), file (a file tool's path) tool (a connector tool's name) or screen (the text of a computer control command); a line without a kind is a shell rule. The pattern is a regular expression, letter case is ignored. A line that starts with `#` is a comment. An invalid pattern is not saved. Example: `shell: ^make\\s+deploy`." }
+keywords = { tr = "kritik liste kendi kural ekle desen onay", en = "critical list own rule add pattern approval" }
+type = "string"
+format = "critical_rules"
+default = ""
+scope = "global"
+since = "0.8.0"
+
+# --- INT-008: eller (bilgisayar kontrolü, MIMARI §16.1) ---
+
+[[setting]]
+key = "hands.enabled"
+title = { tr = "Eller özelliği", en = "Hands feature" }
+description = { tr = "Açıkken ajan ekranı görür, fareyi ve klavyeyi kullanır, pencere, süreç, pano ve kayıt defteri komutlarını çağırır. Kapalıyken hiçbir süreç, komut ve ekran görünmez. Tek komutla açılır: feature.enable {\"name\": \"hands\"}.", en = "When on, the agent sees the screen, uses the mouse and keyboard, and calls window, process, clipboard and registry commands. When off no process, command or screen shows. Turned on with one command: feature.enable {\"name\": \"hands\"}." }
+keywords = { tr = "eller bilgisayar kontrolü fare klavye ekran aç kapa pc", en = "hands computer control mouse keyboard screen on off pc" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.stop_key"
+title = { tr = "Eller durdurma tuşu", en = "Hands stop key" }
+description = { tr = "Bu tuş bileşimine basılınca eller durur ve kontrol kullanıcıya geçer. Biçim: tuş adları artı işaretiyle, örnek ctrl+alt+pause.", en = "Pressing this key combination stops the hands and gives control back to the user. Format: key names joined by plus signs, for example ctrl+alt+pause." }
+keywords = { tr = "durdurma tuşu acil dur eller kısayol", en = "stop key emergency stop hands shortcut" }
+type = "string"
+default = "ctrl+alt+pause"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.indicator"
+title = { tr = "Eller göstergesi", en = "Hands indicator" }
+description = { tr = "Açıkken eller çalışırken ekranda küçük bir gösterge durur.", en = "When on, a small indicator stays on screen while the hands work." }
+keywords = { tr = "gösterge çalışıyor işaret eller ekran", en = "indicator working marker hands screen" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.takeover"
+title = { tr = "Kullanıcı devralınca", en = "When the user takes over" }
+description = { tr = "Kullanıcı fareyi belirgin oynatınca ya da durdurma tuşuna basınca ne olur: fallback (eller durur, iş kullanıcıya kalır), foreground (eller yalnız ön plandaki pencerede sürer), refuse (yeni eylem reddedilir).", en = "What happens when the user clearly moves the mouse or presses the stop key: fallback (the hands stop and the work is left to the user), foreground (the hands go on only in the foreground window), refuse (new actions are refused)." }
+keywords = { tr = "devralma kullanıcı fare oynattı eller durur", en = "takeover user moved mouse hands stop" }
+type = "enum"
+allowed = [
+  { value = "fallback", label = { tr = "Dur, kullanıcıya bırak", en = "Stop and leave to the user" } },
+  { value = "foreground", label = { tr = "Yalnız ön planda sür", en = "Go on in the foreground only" } },
+  { value = "refuse", label = { tr = "Yeni eylemi reddet", en = "Refuse new actions" } },
+]
+default = "fallback"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.image_long_edge"
+title = { tr = "Ekran görüntüsü uzun kenarı (piksel)", en = "Screenshot long edge (pixels)" }
+description = { tr = "Modele verilen görüntünün uzun kenarı bu değere küçültülür. 0 küçültme yapmaz.", en = "The long edge of the image given to the model is reduced to this value. 0 means no reduction." }
+keywords = { tr = "görüntü boyutu küçültme uzun kenar ekran görüntüsü piksel", en = "image size reduce long edge screenshot pixels" }
+type = "int"
+min = 0
+max = 8192
+default = 1568
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.idle_minutes"
+title = { tr = "Eller boşta kapanma süresi (dakika)", en = "Hands idle stop time (minutes)" }
+description = { tr = "Eller programı bu kadar dakika istek almazsa kapanır; sonraki istekte yeniden başlar.", en = "The hands program closes when it gets no request for this many minutes; it starts again on the next request." }
+keywords = { tr = "boşta kapanma süre eller program uyku", en = "idle stop time hands program sleep" }
+type = "int"
+min = 1
+max = 1440
+default = 5
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.user_move_px"
+title = { tr = "Kullanıcı hareketi eşiği (piksel)", en = "User movement threshold (pixels)" }
+description = { tr = "Kullanıcının fareyi bu kadar pikselden fazla oynatması devralma sayılır. Orkestra'nın kendi gönderdiği hareket sayılmaz.", en = "A user mouse move of more than this many pixels counts as a takeover. A move Orkestra itself sent does not count." }
+keywords = { tr = "fare hareket eşik devralma piksel", en = "mouse movement threshold takeover pixels" }
+type = "int"
+min = 5
+max = 2000
+default = 40
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.image_keep_s"
+title = { tr = "Görüntü saklama süresi (saniye)", en = "Image keep time (seconds)" }
+description = { tr = "Alınan ekran görüntüsü dosyası bu kadar saniye sonra silinir.", en = "A screenshot file is deleted after this many seconds." }
+keywords = { tr = "görüntü saklama süre sil ekran görüntüsü", en = "image keep time delete screenshot" }
+type = "int"
+min = 0
+max = 604800
+default = 3600
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.action_delay_ms"
+title = { tr = "Eylemler arası bekleme (milisaniye)", en = "Delay between actions (milliseconds)" }
+description = { tr = "Toplu işte her eylemden sonra bu kadar milisaniye beklenir. 0 bekletmez.", en = "In a batch the hands wait this many milliseconds after each action. 0 means no wait." }
+keywords = { tr = "bekleme gecikme eylem arası toplu iş", en = "delay wait between actions batch" }
+type = "int"
+min = 0
+max = 10000
+default = 0
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "hands.type_delay_ms"
+title = { tr = "Yazarken karakterler arası bekleme (milisaniye)", en = "Delay between typed characters (milliseconds)" }
+description = { tr = "pc.type her karakterden sonra bu kadar milisaniye bekler. Çok kısa bekleme gerçek uygulamada karakter düşürür ya da yineler (Not Defteri'nde 8 ms'nin altı bozuldu). 0 bekletmez. Uzun metinde pc.type'a paste ekleyerek yapıştırma kullan.", en = "pc.type waits this many milliseconds after every character. A wait that is too short drops or repeats characters in a real application (below 8 ms broke in Notepad). 0 means no wait. For long text use paste with pc.type." }
+keywords = { tr = "yazma bekleme karakter gecikme klavye metin yaz", en = "typing delay character wait keyboard text type" }
+type = "int"
+min = 0
+max = 2000
+default = 12
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "permissions.critical.ekran"
+title = { tr = "Kritik liste: Ekran ve sistem eylemi", en = "Critical list: Screen and system action" }
+description = { tr = "Açıkken Kritik seviyede Ekran ve sistem eylemi (süreç sonlandırma, kayıt defteri yazma ve silme) onay listesine düşer. Kapalıyken bu kategorideki iş sorulmadan geçer; öbür kategoriler etkilenmez. Kritik liste registry/critical.toml dosyasındaki veridir.", en = "When on, at the Critical level screen and system action (ending a process, writing and deleting registry values) goes to the approval list. When off, work in this category passes without asking; other categories are not affected. The critical list is the data in registry/critical.toml." }
+keywords = { tr = "kritik liste kategori kapat aç onay ekran sistem eylemi", en = "critical list category off on approval screen system action" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.9.0"
+
+# --- INT-008: tarayıcı kolu (browser.*) ---
+
+[[setting]]
+key = "browser.enabled"
+title = { tr = "Tarayıcı özelliği", en = "Browser feature" }
+description = { tr = "Açıkken ajan bir web tarayıcısını (Brave, Chrome ya da Edge) kullanır: sayfa açar, öğe listesini okar, tıklar, yazar, form doldurur, ekran görüntüsü ve PDF alır. Kapalıyken hiçbir süreç, komut ve arayüz parçası görünmez. Tek komutla açılır: feature.enable {\"name\": \"browser\"}.", en = "When on, the agent uses a web browser (Brave, Chrome or Edge): it opens pages, reads the element list, clicks, types, fills forms, takes screenshots and PDFs. When off no process, command or interface part shows. Turned on with one command: feature.enable {\"name\": \"browser\"}." }
+keywords = { tr = "tarayıcı web sayfa brave chrome edge aç kapa browser", en = "browser web page brave chrome edge on off" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.program"
+title = { tr = "Tarayıcı programı", en = "Browser program" }
+description = { tr = "Kullanılacak tarayıcı: auto (kurulu Brave, Chrome, Edge sırasıyla aranır), brave, chrome, edge ya da programın tam yolu.", en = "The browser to use: auto (installed Brave, Chrome, Edge are searched in this order), brave, chrome, edge or the full path of the program." }
+keywords = { tr = "tarayıcı program seç brave chrome edge yol", en = "browser program choose brave chrome edge path" }
+type = "string"
+default = "auto"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.profile"
+title = { tr = "Tarayıcı profil kipi", en = "Browser profile mode" }
+description = { tr = "orkestra: Orkestra'nın kendi kalıcı profili (kullanıcının tarayıcısına dokunmaz). kullanici: kullanıcının çalışan tarayıcısına bağlanır ve onu kapatmaz; tarayıcıda uzaktan hata ayıklama izni gerekir, yoksa açık bir hata döner ve kip kendiliğinden değişmez.", en = "orkestra: Orkestra's own persistent profile (does not touch the user's browser). kullanici: connects to the user's running browser and does not close it; remote debugging must be allowed in the browser, otherwise a clear error returns and the mode does not change by itself." }
+keywords = { tr = "profil kipi kullanıcı orkestra tarayıcı oturum çerez", en = "profile mode user orkestra browser session cookie" }
+type = "enum"
+allowed = [
+  { value = "orkestra", label = { tr = "Orkestra profili", en = "Orkestra profile" } },
+  { value = "kullanici", label = { tr = "Kullanıcının tarayıcısı", en = "The user's browser" } },
+]
+default = "orkestra"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.headless"
+title = { tr = "Tarayıcı penceresiz", en = "Browser without a window" }
+description = { tr = "Açıkken Orkestra profilinin tarayıcısı pencere göstermeden çalışır. Kapalıyken pencere görünür. Kullanıcının tarayıcısına bağlanırken etkisi yoktur.", en = "When on, the Orkestra profile's browser runs without showing a window. When off the window shows. It has no effect when connecting to the user's browser." }
+keywords = { tr = "penceresiz başsız headless tarayıcı görünmez", en = "headless windowless browser invisible" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.download_dir"
+title = { tr = "Tarayıcı indirme klasörü", en = "Browser download folder" }
+description = { tr = "Tarayıcının indirdiği ve PDF olarak yazdığı dosyaların klasörü. Boşsa veri klasöründeki downloads klasörüdür.", en = "Folder of the files the browser downloads and writes as PDF. Empty means the downloads folder in the data folder." }
+keywords = { tr = "indirme klasörü tarayıcı dosya pdf yol", en = "download folder browser file pdf path" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.payment_pattern"
+title = { tr = "Ödeme sayfası deseni", en = "Payment page pattern" }
+description = { tr = "Adresi bu düzenli ifadeyle (büyük küçük harf fark etmez) eşleşen sayfada tıklama, doldurma ve tuş eylemi kritik seviyede onaya düşer (kritik liste, Para ve hesap kategorisi). Kategori kapalıysa sorulmaz.", en = "A click, fill or key action on a page whose address matches this regular expression (case does not matter) goes to approval at the critical level (critical list, Money and accounts category). When the category is off nothing asks." }
+keywords = { tr = "ödeme sayfası desen regex checkout kritik onay para", en = "payment page pattern regex checkout critical approval money" }
+type = "string"
+default = "checkout|payment|odeme|billing|kasse|bezahlen"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.idle_minutes"
+title = { tr = "Tarayıcı boşta kapanma süresi (dakika)", en = "Browser idle stop time (minutes)" }
+description = { tr = "Tarayıcı programı bu kadar dakika istek almazsa kapanır; sonraki istekte yeniden başlar.", en = "The browser program closes when it gets no request for this many minutes; it starts again on the next request." }
+keywords = { tr = "boşta kapanma süre tarayıcı program uyku", en = "idle stop time browser program sleep" }
+type = "int"
+min = 1
+max = 1440
+default = 10
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.image_long_edge"
+title = { tr = "Tarayıcı görüntüsü uzun kenarı (piksel)", en = "Browser screenshot long edge (pixels)" }
+description = { tr = "Modele verilen sayfa görüntüsünün uzun kenarı bu değere küçültülür. 0 küçültme yapmaz.", en = "The long edge of the page image given to the model is reduced to this value. 0 means no reduction." }
+keywords = { tr = "görüntü boyutu küçültme uzun kenar sayfa piksel tarayıcı", en = "image size reduce long edge page pixels browser" }
+type = "int"
+min = 0
+max = 8192
+default = 1568
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "browser.image_keep_s"
+title = { tr = "Tarayıcı görüntüsü saklama süresi (saniye)", en = "Browser image keep time (seconds)" }
+description = { tr = "Alınan sayfa görüntüsü dosyası bu kadar saniye sonra silinir.", en = "A page image file is deleted after this many seconds." }
+keywords = { tr = "görüntü saklama süre sil sayfa tarayıcı", en = "image keep time delete page browser" }
+type = "int"
+min = 0
+max = 604800
+default = 3600
+scope = "global"
+since = "0.9.0"
+
+# ---------------------------------------------------------------- ajan araçları (INT-008, üçüncü yapım işi)
+[[setting]]
+key = "agent_tools.enabled"
+title = { tr = "Ajan araçları özelliği", en = "Agent tools feature" }
+description = { tr = "Açıkken ajan kullanıcıya soru kartı açabilir (ask.user; panelde, telefonda ve Telegram'da cevaplanır) ve oturumunun görev listesini tutabilir (task.*; ağaçta biten/toplam ve süren görev görünür). Kapalıyken komut, MCP aracı ve arayüz parçası yoktur. Programın kendi soru ve görev aracı yerinde kalır; bunlar ek araçlardır.", en = "When on, an agent can open a question card for the user (ask.user; answered in the panel, on the phone and in Telegram) and keep its session's task list (task.*; the tree shows done/total and the running task). When off there is no command, MCP tool or interface part. The program's own question and task tools stay as they are; these are extra tools." }
+keywords = { tr = "ajan araçları soru sor görev listesi todo kart telefon aç kapa", en = "agent tools ask question task list todo card phone on off" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "ask.timeout_minutes"
+title = { tr = "Soru kartı bekleme süresi (dakika)", en = "Question card wait time (minutes)" }
+description = { tr = "Ajanın sorduğu soru için cevap en çok bu kadar dakika beklenir (ask.user `timeout_minutes` vermezse). Süre dolunca ajan `timeout` hatası alır; uydurma cevap verilmez.", en = "How many minutes an agent's question waits for the answer at most (when ask.user is not given `timeout_minutes`). When the time runs out the agent gets a `timeout` error; no answer is invented." }
+keywords = { tr = "soru süre bekleme zaman aşımı cevap dakika", en = "question time wait timeout answer minutes" }
+type = "int"
+min = 1
+max = 1440
+default = 30
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "task.keep_closed"
+title = { tr = "Kapanan oturumun görev listesini sakla", en = "Keep a closed session's task list" }
+description = { tr = "Açıkken bir oturum kapanınca görev listesi geçmişe kalır (task.list kapanmış oturum için `closed: true` ile döner; en çok son 50 oturum). Kapalıyken liste oturumla birlikte silinir.", en = "When on, a session's task list stays in history when the session closes (task.list returns it with `closed: true` for a closed session; the last 50 sessions at most). When off the list is dropped with the session." }
+keywords = { tr = "görev listesi geçmiş kapanan oturum sakla", en = "task list history closed session keep" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.9.0"
+
+# --- INT-008: zamanlanmış iş (schedule.*) ---
+
+[[setting]]
+key = "schedule.enabled"
+title = { tr = "Zamanlanmış iş özelliği", en = "Scheduled jobs feature" }
+description = { tr = "Açıkken kayıtlı işler saatinde kendiliğinden koşar: bir ajan görevi (ajan oturumu açılır, istem gönderilir) ya da bir defter komutu. Zaman tek sefer, aralık ya da cron ifadesidir. Kapalıyken komut, arayüz parçası ve arka plan işi yoktur. Tek komutla açılır: feature.enable schedule.", en = "When on, saved jobs run by themselves at their time: an agent task (an agent session opens and the prompt is sent) or a registry command. The time is once, an interval or a cron expression. When off there is no command, interface part or background task. Turned on with one command: feature.enable schedule." }
+keywords = { tr = "zamanlanmış iş zamanlayıcı cron aralık tek sefer görev otomatik", en = "scheduled job scheduler cron interval once task automatic" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "schedule.missed"
+title = { tr = "Kaçan koşu", en = "Missed run" }
+description = { tr = "Çekirdek kapalıyken saati gelen koşu için: atla (koşu yapılmaz, geçmişe atlandı yazılır) ya da bir kez koş (çekirdek açılınca o iş bir kez koşar).", en = "For a run whose time came while the core was closed: skip (no run; history says skipped) or run once (the job runs once when the core opens)." }
+keywords = { tr = "kaçan koşu atla bir kez koş çekirdek kapalı zamanlanmış", en = "missed run skip run once core closed scheduled" }
+type = "enum"
+allowed = [
+  { value = "atla", label = { tr = "Atla", en = "Skip" } },
+  { value = "bir-kez-kos", label = { tr = "Bir kez koş", en = "Run once" } },
+]
+default = "atla"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "schedule.respect_quiet"
+title = { tr = "Zamanlanmış iş sessiz kipe uyar", en = "Scheduled jobs follow quiet mode" }
+description = { tr = "Açıkken sessiz kip özelliği açık ve listedeki program (ör. oyun) çalışıyorsa zamanlanmış koşu ertelenir; program kapanınca koşar. Kapalıyken koşu yine de başlar.", en = "When on, and the quiet feature is on and a listed program (e.g. a game) runs, a scheduled run is postponed and runs when the program closes. When off the run starts anyway." }
+keywords = { tr = "sessiz kip oyun ertele zamanlanmış iş", en = "quiet mode game postpone scheduled job" }
+type = "bool"
+default = true
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "schedule.approval_timeout_minutes"
+title = { tr = "Zamanlanmış iş onay bekleme süresi (dakika)", en = "Scheduled job approval wait (minutes)" }
+description = { tr = "Koşu sırasında bir eylem onay listesine düşerse bu kadar dakika cevap beklenir; cevap gelmezse koşu \"onay beklerken süre doldu\" diye kapanır.", en = "When an action of a run falls on the approval list, the run waits this many minutes for an answer; with no answer the run closes as \"approval wait ended\"." }
+keywords = { tr = "onay bekleme süre zamanlanmış iş dakika", en = "approval wait time scheduled job minutes" }
+type = "int"
+min = 1
+max = 1440
+default = 60
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "schedule.history_keep"
+title = { tr = "Zamanlanmış iş geçmişi: iş başına saklanan koşu", en = "Scheduled job history: runs kept per job" }
+description = { tr = "Her işin geçmişinde en çok bu kadar koşu saklanır; fazlası en eskiden başlayarak silinir.", en = "At most this many runs are kept in each job's history; the oldest are deleted first." }
+keywords = { tr = "geçmiş saklanan koşu sayısı zamanlanmış iş", en = "history kept runs count scheduled job" }
+type = "int"
+min = 1
+max = 10000
+default = 100
+scope = "global"
+since = "0.9.0"
+
+# --- INT-008 (üçüncü yapım işi): web (web.*) ---
+[[setting]]
+key = "web.enabled"
+title = { tr = "Web özelliği", en = "Web feature" }
+description = { tr = "Açıkken ajan web sayfası çeker (web.fetch) ve web'de arar (web.search). Kapalıyken komut, araç ve arayüz parçası görünmez. Tek komutla açılır: feature.enable {\"name\": \"web\"}.", en = "When on, the agent fetches web pages (web.fetch) and searches the web (web.search). When off no command, tool or interface part shows. Turned on with one command: feature.enable {\"name\": \"web\"}." }
+keywords = { tr = "web sayfa çek arama internet aç kapa fetch search", en = "web page fetch search internet on off" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "web.search_provider"
+title = { tr = "Arama hizmeti", en = "Search service" }
+description = { tr = "web.search hangi hizmetle arar: sablon (web.search_url şablonundaki arama sayfası; anahtar gerekmez), searxng (kendi SearXNG adresiniz, web.searxng_url) ya da tarayici (tarayıcı koluyla arama sayfası açılır; browser özelliği açık olmalı).", en = "How web.search searches: sablon (the search page in the web.search_url template; no key needed), searxng (your own SearXNG address, web.searxng_url) or tarayici (the browser feature opens a search page; the browser feature must be on)." }
+keywords = { tr = "arama hizmeti sağlayıcı şablon searxng tarayıcı duckduckgo", en = "search service provider template searxng browser duckduckgo" }
+type = "enum"
+allowed = [
+  { value = "sablon", label = { tr = "Adres şablonu (anahtarsız)", en = "Address template (no key)" } },
+  { value = "searxng", label = { tr = "SearXNG (kendi adresiniz)", en = "SearXNG (your own address)" } },
+  { value = "tarayici", label = { tr = "Tarayıcı kolu", en = "Browser feature" } },
+]
+default = "sablon"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "web.search_url"
+title = { tr = "Arama adresi şablonu", en = "Search address template" }
+description = { tr = "Arama sayfasının adresi; `{query}` aranacak sözle, `{count}` sonuç sayısıyla değişir. Varsayılan DuckDuckGo'nun anahtarsız yazı sayfasıdır. Sonuç bağlantıları sayfadan ayrıştırılır.", en = "Address of the search page; `{query}` is replaced by the search words and `{count}` by the result count. The default is DuckDuckGo's keyless text page. Result links are parsed from the page." }
+keywords = { tr = "arama adres şablon url duckduckgo sorgu", en = "search address template url duckduckgo query" }
+type = "string"
+default = "https://html.duckduckgo.com/html/?q={query}"
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "web.searxng_url"
+title = { tr = "SearXNG adresi", en = "SearXNG address" }
+description = { tr = "Kendi SearXNG sunucunuzun kök adresi (örn. http://127.0.0.1:8888). Sunucuda json çıktısı açık olmalıdır. Yalnız web.search_provider searxng iken kullanılır.", en = "Root address of your own SearXNG server (e.g. http://127.0.0.1:8888). JSON output must be allowed on the server. Used only when web.search_provider is searxng." }
+keywords = { tr = "searxng adres sunucu arama kendi", en = "searxng address server search own" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "web.max_chars"
+title = { tr = "Sayfa içeriği karakter sınırı", en = "Page content character limit" }
+description = { tr = "web.fetch çağrısında max_chars verilmezse dönen içeriğin en çok karakteri; fazlası kesilir ve kesildiği yazılır.", en = "Most characters of the returned content when web.fetch gets no max_chars; the rest is cut and the cut is stated." }
+keywords = { tr = "karakter sınır uzun içerik kes sayfa", en = "characters limit long content cut page" }
+type = "int"
+min = 100
+max = 2000000
+default = 20000
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "web.timeout_s"
+title = { tr = "Web isteği süresi (saniye)", en = "Web request time (seconds)" }
+description = { tr = "Bir sayfa çekme ya da arama isteğinin en çok süresi.", en = "Longest time of one page fetch or search request." }
+keywords = { tr = "zaman aşımı süre saniye web istek", en = "timeout time seconds web request" }
+type = "int"
+min = 1
+max = 600
+default = 30
+scope = "global"
+since = "0.9.0"
+
+[[setting]]
+key = "web.download_dir"
+title = { tr = "Web indirme klasörü", en = "Web download folder" }
+description = { tr = "web.fetch ile çekilen ikili dosyaların (PDF, görüntü, arşiv) yazıldığı klasör. Boşsa veri klasöründeki downloads klasörüdür.", en = "Folder where binary files fetched with web.fetch (PDF, image, archive) are written. Empty means the downloads folder in the data folder." }
+keywords = { tr = "indirme klasörü web pdf dosya yol", en = "download folder web pdf file path" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.9.0"
+
+# ---------------------------------------------------------------- görsel ve PDF (adım 6, MIMARI §16.2)
+[[setting]]
+key = "media.enabled"
+title = { tr = "Görsel ve PDF özelliği", en = "Images and PDF feature" }
+description = { tr = "Açıkken ajan görseli cümleyle düzenler, görseldeki yazıyı değiştirir ve PDF okur ve düzenler; hat tamamen yereldir. Kapalıyken hiçbir süreç, komut ve arayüz parçası görünmez. Tek komutla açılır: feature.enable {\"name\": \"media\"}.", en = "When on, the agent edits images with a sentence, replaces the text in images and reads and edits PDFs; everything runs locally. When off no process, command or interface part shows. Turned on with one command: feature.enable {\"name\": \"media\"}." }
+keywords = { tr = "görsel resim pdf düzenle aç kapa medya", en = "image picture pdf edit on off media" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.output_name"
+title = { tr = "Sonuç dosyası adı kalıbı", en = "Result file name pattern" }
+description = { tr = "Görsel ve PDF işinin sonucu girdinin yanına bu adla yazılır; {ad} girdi dosyasının uzantısız adıdır. Aynı ad varsa sonuna -2, -3 eklenir. Özgün dosyanın üstüne hiçbir zaman yazılmaz.", en = "The result of an image or PDF job is written beside the input under this name; {ad} is the input file name without its extension. When the name exists -2, -3 is added. The original file is never written over." }
+keywords = { tr = "sonuç dosya adı kalıp yeni ad düzenlendi kopya", en = "result file name pattern new name edited copy" }
+type = "string"
+default = "{ad}.duzenlendi"
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.models_dir"
+title = { tr = "Görsel model klasörü", en = "Image model folder" }
+description = { tr = "Görsel ve PDF modellerinin ve kitaplıklarının indirildiği klasör. Boşsa veri klasöründeki media-models klasörüdür.", en = "Folder the image and PDF models and libraries are downloaded to. Empty means the media-models folder in the data folder." }
+keywords = { tr = "görsel model klasörü indirme yeri disk yolu", en = "image model folder download place disk path" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.idle_seconds"
+title = { tr = "Görsel programı boşta kapanma süresi (saniye)", en = "Media program idle stop time (seconds)" }
+description = { tr = "Görsel ve PDF programı (orkestra-media) bu kadar saniye istek almazsa kapanır; sonraki istekte yeniden başlar.", en = "The image and PDF program (orkestra-media) closes when it gets no request for this many seconds; it starts again on the next request." }
+keywords = { tr = "boşta kapanma süre görsel pdf program", en = "idle stop time image pdf program" }
+type = "int"
+min = 5
+max = 86400
+default = 120
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.onnxruntime_path"
+title = { tr = "ONNX Runtime kitaplığı yolu", en = "ONNX Runtime library path" }
+description = { tr = "Yazı bulma ve silme modellerini çalıştıran onnxruntime.dll dosyasının tam yolu. Boşsa önce görsel model klasörüne, sonra Windows'un kendi kopyasına (System32) bakılır.", en = "Full path of the onnxruntime.dll that runs the text finding and erase models. Empty means the image model folder is looked at first, then Windows' own copy (System32)." }
+keywords = { tr = "onnx runtime dll kitaplık yol ocr silme", en = "onnx runtime dll library path ocr erase" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.font"
+title = { tr = "Yazı tipi dosyası", en = "Font file" }
+description = { tr = "Görsele ve PDF'e yazı çizerken kullanılan yazı tipi dosyasının yolu. Boşsa C:/Windows/Fonts içinden Türkçe harfleri taşıyan bir yazı tipi kendiliğinden seçilir.", en = "Path of the font file used when drawing text on images and PDFs. Empty means a font with the Turkish letters is chosen by itself from C:/Windows/Fonts." }
+keywords = { tr = "yazı tipi font dosya türkçe harf ttf", en = "font file turkish letters ttf typeface" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.active_image_model"
+title = { tr = "Seçili görsel modeli", en = "Chosen image model" }
+description = { tr = "image.edit ve image.generate'in kullandığı katalog modeli (image.models.use ile seçilir). Boşsa model sorulur.", en = "The catalog model image.edit and image.generate use (chosen with image.models.use). Empty means the model is asked for." }
+keywords = { tr = "görsel model seçili varsayılan düzenleme", en = "image model chosen default edit" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "media.max_vram_gb"
+title = { tr = "Görsel motoru kart belleği sınırı (GB)", en = "Image engine graphics memory limit (GB)" }
+description = { tr = "Görsel motoruna verilen kart belleği sınırı (sd-server --max-vram). 0 sınır koymaz.", en = "Graphics memory limit given to the image engine (sd-server --max-vram). 0 means no limit." }
+keywords = { tr = "kart belleği vram sınır görsel motor gb", en = "graphics memory vram limit image engine gb" }
+type = "int"
+min = 0
+max = 256
+default = 0
+scope = "global"
+since = "0.10.0"
+
+[[setting]]
+key = "update.enabled"
+title = { tr = "Güncelleme denetimi", en = "Update check" }
+description = { tr = "Açıkken açılışta ve günde bir kez güncelleme adresinden yeni sürüm sorulur. Kurulum yalnız siz onaylayınca başlar. Kapalıyken Orkestra güncelleme için ağa çıkmaz.", en = "When on, the update address is asked for a newer version at start and once a day. Installing starts only when you approve. When off, Orkestra does not use the network for updates." }
+keywords = { tr = "güncelleme güncelle yeni sürüm denetim otomatik yükselt", en = "update upgrade new version check automatic" }
+type = "bool"
+default = false
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "update.endpoint"
+title = { tr = "Güncelleme adresi", en = "Update address" }
+description = { tr = "Yayımlanan latest.json dosyasının adresi. Yalnız https adresi (sınama için http://127.0.0.1) okunur.", en = "Address of the published latest.json file. Only an https address (http://127.0.0.1 for testing) is read." }
+keywords = { tr = "güncelleme adresi sunucu kaynak latest.json github sürüm", en = "update address server source latest.json github release" }
+type = "string"
+default = "https://github.com/Batuhankangal/orkestra/releases/latest/download/latest.json"
+scope = "global"
+since = "0.1.0"
+
+[[setting]]
+key = "update.public_key"
+title = { tr = "Güncelleme açık anahtarı", en = "Update public key" }
+description = { tr = "İndirilen kurulum dosyasının imzası bu anahtarla doğrulanır (imza aracının .pub dosyasının içeriği). Boşsa paketle gelen anahtar kullanılır; o da yoksa güncelleme kurulmaz.", en = "The signature of the downloaded setup file is verified with this key (content of the signing tool .pub file). When empty the key built into the package is used; without one no update is installed." }
+keywords = { tr = "güncelleme imza açık anahtar doğrulama", en = "update signature public key verify" }
+type = "string"
+default = ""
+scope = "global"
+since = "0.1.0"

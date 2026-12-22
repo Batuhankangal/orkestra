@@ -1,0 +1,22 @@
+{
+  "tr": {
+    "window_title": "Orkestra",
+    "error_title": "Orkestra açılamadı",
+    "error_no_data_dir": "Veri klasörü bulunamadı. ORKESTRA_HOME ya da APPDATA ortam değişkeni tanımlı değil.",
+    "error_daemon_missing": "Orkestra çekirdeği bulunamadı: {detail}",
+    "error_spawn_failed": "Orkestra çekirdeği başlatılamadı: {detail}",
+    "error_daemon_exited": "Orkestra çekirdeği açılırken kapandı (çıkış kodu {detail}).",
+    "error_timeout": "Orkestra çekirdeği 5 saniye içinde cevap vermedi.",
+    "error_window": "Orkestra penceresi açılamadı: {detail}"
+  },
+  "en": {
+    "window_title": "Orkestra",
+    "error_title": "Orkestra could not start",
+    "error_no_data_dir": "Data folder not found. Neither ORKESTRA_HOME nor APPDATA is set.",
+    "error_daemon_missing": "Orkestra core not found: {detail}",
+    "error_spawn_failed": "Orkestra core could not be started: {detail}",
+    "error_daemon_exited": "Orkestra core exited while starting (exit code {detail}).",
+    "error_timeout": "Orkestra core did not answer within 5 seconds.",
+    "error_window": "Orkestra window could not be opened: {detail}"
+  }
+}

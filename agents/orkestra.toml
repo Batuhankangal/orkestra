@@ -1,0 +1,19 @@
+# Orkestra'nın kendi ajanı (adım 5b, MIMARI §15.4; veri dosyası). Program `orkestra-agent` çekirdeğin yanında kurulur;
+# yolda aranmaz, çekirdek klasöründen bulunur. Model ve uç adresi program açılınca `local.start` ile Orkestra'dan alınır;
+# sağlayıcı girişi ve abonelik yoktur. Tanım yalnız `local_models` özelliği açıkken görünür (feature).
+# Bayraklar `crates/orkestra-agent/src/cli.rs` dosyasındadır: --session-id, --resume, --continue, --fork, --at, --prompt,
+# --base-url, --model, --context, --edit-format, --cwd.
+name = "orkestra"
+title = "Orkestra ajanı (yerel model)"
+program = "orkestra-agent"
+feature = "local_models"
+version_args = ["--version"]
+args = []
+session_id_arg = "--session-id"
+resume_arg = "--resume"
+# Tur sonu: ajan her tur sonunda agent.status.set çağırır (bekliyor, bitti).
+turn_signal = "status"
+# Başlık işareti: ajan çalışırken başlığa "◐", beklerken "✳" ekler (claude.toml ile aynı düzen).
+[title_marks]
+working = ["◐"]
+idle = ["✳"]

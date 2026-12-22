@@ -1,0 +1,202 @@
+# Komut defteri: ajan hesapları ve kota. Orkestra kimlik bilgisi okumaz ve taşımaz: hesap yalnız
+# kullanıcının verdiği ad ve ayar klasörü yoludur; klasörün içi açılmaz, listelenmez, kopyalanmaz.
+
+[[command]]
+id = "account.list"
+title = { tr = "Hesapları listele", en = "List accounts" }
+summary = { tr = "Kullanıcının tanımladığı ajan hesaplarını (ad, program, ayar klasörü yolu) ve her programın seçili hesabını verir; klasörlerin içine bakmaz.", en = "Returns the agent accounts the user defined (name, program, settings folder path) and each program's selected account; never looks inside the folders." }
+when_to_use = { tr = "Hangi hesapların tanımlı olduğunu ve yeni ajanların hangi hesapla açılacağını görmek için.", en = "To see which accounts are defined and which account new agents open with." }
+keywords = { tr = "hesap hesaplar abonelik profil giriş kullanıcı claude ikinci hesap seçili liste", en = "account accounts subscription profile login user claude second account selected list" }
+returns = { tr = "accounts: name, program, path, folder_exists, selected, added_at listesi; selected: program başına seçili hesap adı", en = "accounts: list of name, program, path, folder_exists, selected, added_at; selected: selected account name per program" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.2.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Yalnız bu programın hesapları (ör. claude).", en = "Only this program's accounts (e.g. claude)." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün hesaplar.", en = "All accounts." }
+
+[[command]]
+id = "account.add"
+title = { tr = "Hesap ekle", en = "Add an account" }
+summary = { tr = "Bir ajan programı için ad ve ayar klasörü yolu kaydeder (ör. claude için ikinci bir CLAUDE_CONFIG_DIR klasörü). Klasör var olmalıdır; içi okunmaz.", en = "Records a name and a settings folder path for an agent program (e.g. a second CLAUDE_CONFIG_DIR folder for claude). The folder must exist; its contents are not read." }
+when_to_use = { tr = "Kullanıcı ikinci bir abonelikle ya da ayrı ayarlarla ajan açmak istediğinde. Giriş, programın kendi içinde o klasörle yapılır.", en = "When the user wants to open agents with a second subscription or separate settings. Login happens inside the program itself with that folder." }
+keywords = { tr = "hesap ekle yeni hesap ikinci abonelik profil klasör tanımla", en = "add account new account second subscription profile folder define" }
+returns = { tr = "account: name, program, path, folder_exists, selected, added_at", en = "account: name, program, path, folder_exists, selected, added_at" }
+settings = []
+permission = "write"
+undo = "account.remove"
+since = "0.2.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name", "path"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Hesabın adı (harf, rakam, - ve _; en çok 40 karakter).", en = "Account name (letters, digits, - and _; at most 40 characters)." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Programın ayar klasörü (tam yol; klasör var olmalı).", en = "The program's settings folder (full path; the folder must exist)." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan programı (agent.list); verilmezse claude.", en = "Agent program (agent.list); defaults to claude." }
+[[command.examples]]
+params = { name = "is", path = "C:/Users/kullanici/.claude-is", program = "claude" }
+note = { tr = "claude için \"is\" adlı ikinci hesabı ekle.", en = "Add a second claude account named \"is\"." }
+
+[[command]]
+id = "account.remove"
+title = { tr = "Hesabı kaldır", en = "Remove an account" }
+summary = { tr = "Hesap kaydını Orkestra'dan siler; ayar klasörüne ve içindekilere dokunmaz.", en = "Deletes the account record from Orkestra; does not touch the settings folder or its contents." }
+when_to_use = { tr = "Artık kullanılmayan hesabı listeden çıkarmak için. Seçili hesap kaldırılırsa program varsayılan klasörüne döner.", en = "To take an unused account off the list. If the selected account is removed, the program goes back to its default folder." }
+keywords = { tr = "hesap kaldır sil çıkar unut", en = "remove delete account forget" }
+returns = { tr = "name, program, path, removed, was_selected", en = "name, program, path, removed, was_selected" }
+settings = []
+permission = "write"
+undo = "account.add"
+since = "0.2.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Hesabın adı.", en = "Account name." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan programı; verilmezse claude.", en = "Agent program; defaults to claude." }
+[[command.examples]]
+params = { name = "is" }
+note = { tr = "\"is\" hesabını kaldır.", en = "Remove the \"is\" account." }
+
+[[command]]
+id = "account.select"
+title = { tr = "Hesap seç", en = "Select an account" }
+summary = { tr = "Bir programın yeni açılan ajanlarının hangi hesapla açılacağını seçer; ajan terminaline o hesabın klasörü ortam değişkeniyle (claude için CLAUDE_CONFIG_DIR) verilir. Açık ajanlar değişmez.", en = "Selects the account that a program's newly opened agents use; the agent terminal gets that account's folder through an environment variable (CLAUDE_CONFIG_DIR for claude). Open agents do not change." }
+when_to_use = { tr = "Kota dolunca ya da iş için öbür hesaba geçmek için. Boş ad seçimi kaldırır (program kendi varsayılan klasörünü kullanır).", en = "To switch to the other account when a quota runs out or for work. An empty name clears the selection (the program uses its default folder)." }
+keywords = { tr = "hesap seç geç değiştir kota doldu öbür hesap aktif hesap", en = "select switch change account quota full other account active account" }
+returns = { tr = "program, selected (yeni seçim; boşsa null), previous (önceki seçim; geri almak için account.select ile kullanılır), env (ajana verilecek değişken adı)", en = "program, selected (new selection; null when empty), previous (earlier selection; use it with account.select to undo), env (variable name given to the agent)" }
+settings = []
+permission = "write"
+undo = "account.select"
+since = "0.2.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Hesabın adı; boş metin seçimi kaldırır.", en = "Account name; empty text clears the selection." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan programı; verilmezse claude.", en = "Agent program; defaults to claude." }
+[[command.examples]]
+params = { name = "is", program = "claude" }
+note = { tr = "Yeni claude ajanları \"is\" hesabıyla açılsın.", en = "New claude agents open with the \"is\" account." }
+
+[[command]]
+id = "usage.read"
+title = { tr = "Kota kullanımını oku", en = "Read quota usage" }
+summary = { tr = "Ajan programının kalan kullanım hakkını (5 saatlik ve 7 günlük pencerenin yüzde kaçı kullanıldı, ne zaman sıfırlanacak) son bildirilen değerden, kaynağıyla ve bildirim saatiyle verir; değer 10 dakikadan eskiyse \"eski\" işareti taşır. Bildirim yoksa programın resmî kota komutunu dener; o da yoksa okunamadığını ve nedenini söyler. Sayı uydurmaz; kimlik dosyası ve oturum kaydı okumaz.", en = "Gives the agent program's remaining usage (percent used of the 5-hour and 7-day windows, when they reset) from the last reported value, with its source and report time; a value older than 10 minutes is marked \"stale\". Without a report it tries the program's official quota command; without one it says it cannot read it and why. Never invents numbers; reads no credential file or session log." }
+when_to_use = { tr = "Kullanıcı kalan kotasını ya da kullanım hakkını sorduğunda, ağır bir işe başlamadan ya da hesap değiştirmeden önce.", en = "When the user asks about the remaining quota or usage, before heavy work or before switching accounts." }
+keywords = { tr = "kota kotam ne kadar kaldı kullanım hakkı limit sınır kalan abonelik saatlik haftalık yüzde 5 saat 7 gün", en = "quota usage limit remaining subscription hourly weekly percent rate limit 5 hour 7 day how much left" }
+returns = { tr = "program, account, readable (true ya da false), reason (okunamıyorsa neden), source (status_line ya da okunan komut), reported_at ve reported_at_local, age_s, stale (10 dakikadan eski mi), five_hour ve seven_day (used_percentage, resets_at, resets_at_local), output (resmî komutun ham çıktısı ya da null)", en = "program, account, readable (true or false), reason (why not, when unreadable), source (status_line or the command read), reported_at and reported_at_local, age_s, stale (older than 10 minutes), five_hour and seven_day (used_percentage, resets_at, resets_at_local), output (the official command's raw output or null)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.2.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan programı; verilmezse claude.", en = "Agent program; defaults to claude." }
+[command.params.properties.account]
+type = "string"
+description = { tr = "Hesap adı (account.list); verilmezse programın seçili hesabı, o da yoksa hesapsız bildirim.", en = "Account name (account.list); defaults to the program's selected account, then the report without an account." }
+[[command.examples]]
+params = { program = "claude" }
+note = { tr = "claude kotası.", en = "claude quota." }
+
+[[command]]
+id = "usage.report"
+title = { tr = "Kota kullanımını bildir", en = "Report quota usage" }
+summary = { tr = "Ajan programının kendi durum satırı girdisindeki rate_limits değerlerini (5 saatlik ve 7 günlük pencere: kullanılan yüzde ve sıfırlanma saati) ve bağlam doluluğunu (context_window.used_percentage) çekirdeğe bildirir; usage.read, kota göstergesi ve ajan kartı bu değerleri gösterir. Çekirdek eşiği bu bildirimle değerlendirir (usage.stop_remaining_percent): kalan pay eşiğe ya da altına indiyse yardımcılar devredilir ya da durur ve haber kaydı düşer. Hiçbir izin kademesinde onay beklemez. Bildirim yalnız iki kaynaktan kabul edilir: kullanıcı çağrısı ya da bildirilen programı (ve hesabı) çalıştıran ajan terminali; ajanın açtığı ya da yazdığı düz terminalden, başka programın ajan terminalinden ve terminali bulunamayan ajandan gelen bildirim report_source hatasıyla ve nedeniyle reddedilir. Eşik haber kaydı bildirimi yapanı (çağıran ve terminal) yazar. Oturum kimliği, sohbet kaydı yolu, klasör ve kimlik bilgisi alınmaz.", en = "Reports the rate_limits values from the agent program's own status line input (5-hour and 7-day windows: percent used and reset time) and the context fullness (context_window.used_percentage) to the core; usage.read, the quota indicator and the agent card show them. The core evaluates the threshold on this report (usage.stop_remaining_percent): when the remaining share is at or below it, helpers are handed over or stopped and a news record is written. Never waits for an approval in any permission mode. A report is taken from two sources only: a user call, or the agent terminal that runs the reported program (and account); a report from a plain terminal an agent opened or wrote into, from another program's agent terminal or from an agent the core finds in no terminal is refused with report_source and the reason. The threshold news record names the reporter (caller and terminal). No session id, transcript path, folder or credential is taken." }
+when_to_use = { tr = "Durum satırı betiğinden (`orkestra usage-report`), claude her durum satırı güncellemesinde. Elle çağırmak gerekmez.", en = "From the status line script (`orkestra usage-report`) on every status line update of claude. No need to call it by hand." }
+keywords = { tr = "kota bildir durum satırı rate limits kullanım yüzde statusline", en = "report quota status line rate limits usage percent statusline" }
+returns = { tr = "program, account, reported_at, five_hour, seven_day, context (bildirilen bağlam yüzdesi ya da null), context_terminal_id (bağlamın yazıldığı terminal), limit (eşiğin altındaysa neden ve sıfırlanma saati, değilse null)", en = "program, account, reported_at, five_hour, seven_day, context (reported context percent or null), context_terminal_id (terminal the context was written to), limit (why and the reset time when below the threshold, else null)" }
+settings = ["usage.stop_remaining_percent", "handover.enabled", "handover.chain"]
+permission = "write"
+undo = "irreversible"
+since = "0.3.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan programı; verilmezse çağıranın ajan terminalinin programı, o da yoksa claude. Çağıran bir ajan terminalindeyse değer o terminalin programı olmalıdır; başka değer reddedilir.", en = "Agent program; defaults to the calling agent terminal's program, then claude. When the caller is in an agent terminal the value must be that terminal's program; any other value is refused." }
+[command.params.properties.context]
+type = "object"
+description = { tr = "Durum satırı girdisindeki bağlam doluluğu: used_percentage (context_window.used_percentage, 0–100 ya da oturumun başında null). Yalnız çağıran bir ajan terminalindeyse o terminalin kartına yazılır. Oturum kimliği, klasör ve konuşma kaydı yolu alınmaz.", en = "Context fullness from the status line input: used_percentage (context_window.used_percentage, 0–100, or null early in a session). Written to the card of the caller's agent terminal only. No session id, folder or transcript path is taken." }
+[command.params.properties.account]
+type = "string"
+description = { tr = "Hesap adı; çağıran bir ajan terminalindeyse çekirdek terminalin hesabını kullanır ve farklı bir değeri reddeder.", en = "Account name; when the caller is in an agent terminal the core uses that terminal's account and refuses a different value." }
+[command.params.properties.rate_limits]
+type = "object"
+description = { tr = "Durum satırı girdisindeki rate_limits nesnesi: five_hour ve seven_day, her biri used_percentage (0–100) ve resets_at (Unix saniye). Başka alanlar yok sayılır.", en = "The rate_limits object of the status line input: five_hour and seven_day, each with used_percentage (0–100) and resets_at (Unix seconds). Other fields are ignored." }
+[[command.examples]]
+params = { rate_limits = { five_hour = { used_percentage = 23.5, resets_at = 1797670000 }, seven_day = { used_percentage = 41.0, resets_at = 1798000000 } } }
+note = { tr = "5 saatlik pencerede %23,5, 7 günlükte %41 kullanıldı.", en = "23.5% of the 5-hour and 41% of the 7-day window used." }
+
+[[command]]
+id = "usage.limit_clear"
+title = { tr = "Sınır durumunu kaldır", en = "Lift the limit state" }
+summary = { tr = "Bir programın (ve hesabın) kalan kullanım sınırı durumunu elle kaldırır: ekranda görülen sınır yazısının kaydı silinir, son kota bildirimi bir sonraki bildirime kadar eşikte sayılmaz. Sonra o programda yeni ajan ve yardımcı açılır. Sınır durumu kendiliğinden de kalkar: eşik üstü yeni bildirim geldiğinde ya da bildirilen sıfırlanma saati geçtiğinde (sınır yazısı için: yazı görüldüğünde süren pencerenin sıfırlanma saati). Kullanıcı çağrısı sorulmadan geçer; ajan çağrısı her izin kademesinde kullanıcı onayı bekler.", en = "Lifts a program's (and account's) remaining usage limit state by hand: the record of the limit text seen on screen is removed and the last quota report stops counting until the next report. New agents and helpers then open in that program. The state also lifts by itself: when a new report above the threshold comes or the reported reset time passes (for a limit text: the reset time of the window running when the text was seen). A user call passes without a question; an agent call waits for the user's approval in every permission mode." }
+when_to_use = { tr = "Kullanıcı programın kotasının yenilendiğini bildiğinde ama yeni bildirim gelmediğinde; sınır yazısı yanlış eşleştiğinde.", en = "When the user knows the program's quota is back but no new report came; when a limit text matched wrongly." }
+keywords = { tr = "sınırı kaldır limit kaldır kota yenilendi eşik durumu sıfırla limit bitti değil devam et engeli kaldır", en = "lift limit clear limit quota back reset threshold state unblock continue" }
+returns = { tr = "program, account, cleared (marker: sınır yazısı kaydı silindi mi, report: bildirim sayılmaz oldu mu), before (önceki sınır durumu ya da null), limit (şimdiki sınır durumu ya da null), message", en = "program, account, cleared (marker: was the limit text record removed, report: does the report stop counting), before (previous limit state or null), limit (current limit state or null), message" }
+settings = ["usage.stop_remaining_percent"]
+permission = "write"
+undo = "irreversible"
+since = "0.4.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = true
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["program"]
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan programı (agent.list adı).", en = "Agent program (agent.list name)." }
+[command.params.properties.account]
+type = "string"
+description = { tr = "Hesap adı; verilmezse hesapsız durum.", en = "Account name; default the state without an account." }
+[[command.examples]]
+params = { program = "claude" }
+note = { tr = "claude'un sınır durumunu kaldır.", en = "Lift claude's limit state." }

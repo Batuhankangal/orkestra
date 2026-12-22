@@ -1,0 +1,28 @@
+# Hazır düzenler (INT-006, MIMARI §14.1). Veridir. `features`: düzenin AÇIK bıraktığı özellikler;
+# listede olmayan her özellik kapatılır. `settings`: düzenin ayrıca yazdığı ayarlar (yalnız bilgisayara
+# özgü olmayan değerler). Kullanıcının kaydettiği düzenler veri klasöründe `presets/<ad>.toml` dosyasıdır.
+#
+# `cok-model` dış etkisi olan özellikleri açmaz: uzak erişim (ağ dinleme), Telegram (bağlayıcı süreci)
+# ve oturum açılışında başlama (Windows kaydı). Bunlar Özellikler ekranından tek tek açılır.
+
+[[preset]]
+name = "sade"
+title = { tr = "Sade", en = "Simple" }
+summary = { tr = "Yalnız çekirdek: projeler, terminaller, ajan açma, onay, ağaç. Öbür her özellik kapalı. Kontrol seviyesi: program (Orkestra programın izin düzenine karışmaz).", en = "Core only: projects, terminals, agent launch, approvals, tree. Every other feature off. Control level: program (Orkestra leaves the program's permission setup alone)." }
+features = []
+settings = { "permissions.mode" = "program" }
+
+[[preset]]
+name = "tek-program"
+title = { tr = "Tek program", en = "Single program" }
+summary = { tr = "Çekirdek ve aynı programın ayrı oturumlarıyla tartışma, inceleme, danışman ve güncelleme denetimi. Kontrol seviyesi: program.", en = "The core plus debate, review and advisor with separate sessions of the same program, and the update check. Control level: program." }
+features = ["debate", "review", "advisor", "update"]
+settings = { "permissions.mode" = "program" }
+
+[[preset]]
+name = "cok-model"
+title = { tr = "Çok model", en = "Multi model" }
+summary = { tr = "Tartışma, inceleme, danışman, yedek programa devir, kota göstergesi, kısıtlı klasörler, ortak donanım, sessiz kip, eller (bilgisayar kontrolü), tarayıcı (web sitelerini kullanma) ajan araçları (soru sorma, görev listesi), zamanlanmış iş, web (sayfa çekme, arama) ve görsel ve PDF ve güncelleme denetimi. Kontrol seviyesi: tam (hiçbir şey sorulmaz).", en = "Debate, review, advisor, handover to a backup program, quota indicator, restricted folders, shared kit, quiet mode, hands (computer control), browser (using web sites), agent tools (asking questions, task lists) scheduled jobs, web (fetching pages, search) images and PDF, and the update check. Control level: full (tam), nothing asks." }
+features = ["debate", "review", "advisor", "handover", "usage", "restricted_folders", "kit", "quiet", "hands", "browser", "agent_tools", "schedule", "web", "media", "update"]
+# INT-007 (ürün kararı 18.12.2026: "tek bir soru bile istemiyorum"): çok modelli düzende hiçbir şey sorulmaz; güvenlik yedek ve depo süreciyle.
+settings = { "permissions.mode" = "tam" }

@@ -1,0 +1,464 @@
+# Komut defteri: yerel modeller ve Orkestra'nın kendi ajanı (adım 5b, MIMARI §15). Özellik `local_models`;
+# kapalıyken her komut feature_off döner. Çekirdek ağa çıkmaz ve model çağırmaz: indirme `orkestra-fetch`
+# sürecinde, model `llama-server` sürecinde, ajan `orkestra-agent` sürecinde koşar. Katalog veridir:
+# registry/models.toml ve registry/engines.toml.
+
+[[command]]
+id = "local.status"
+title = { tr = "Yerel model durumu", en = "Local model status" }
+summary = { tr = "Yerel modellerin anlık durumunu verir: seçili model ya da uç, çalıştırma motorunun durumu (kapalı, başlıyor, çalışıyor, hata), dinlediği adres, pencere, araç desteği ve 'yalnız sohbet' nedeni, boşta kapanma saati, yeniden başlama sayısı, son hata çıktısı, kart belleği ölçümü ve süren indirmeler.", en = "Returns the current state of local models: the chosen model or endpoint, the engine state (stopped, starting, running, error), its address, window, tool support and the 'chat only' reason, the idle stop time, the restart count, the last error output, the graphics memory reading and running downloads." }
+when_to_use = { tr = "Kullanıcı 'yerel model çalışıyor mu', 'motor açık mı', 'indirme ne durumda', 'ekran kartı belleği ne kadar' diye sorduğunda; arayüzün Yerel modeller ekranı.", en = "When the user asks 'is the local model running', 'is the engine on', 'how is the download going', 'how much graphics memory'; the interface's Local models screen." }
+keywords = { tr = "yerel model durumu motor çalışıyor mu llama sunucu indirme ilerleme ekran kartı belleği vram boşta kapanma", en = "local model status engine running llama server download progress graphics memory vram idle stop" }
+returns = { tr = "model (seçili model ya da null), endpoint (seçili uç ya da null), engine (state, pid, port, base_url, model_path, context, tools, chat_only, chat_only_reason, started_at, last_used_at, stops_at, restarts, error_tail, version, package), gpu (vendor, name, total_mb, free_mb, source), pulls (süren ve biten indirmeler: pull_id, kind, target, bytes, total, speed_bps, state, error, path, digest_verified)", en = "model (the chosen model or null), endpoint (the chosen endpoint or null), engine (state, pid, port, base_url, model_path, context, tools, chat_only, chat_only_reason, started_at, last_used_at, stops_at, restarts, error_tail, version, package), gpu (vendor, name, total_mb, free_mb, source), pulls (running and finished downloads: pull_id, kind, target, bytes, total, speed_bps, state, error, path, digest_verified)" }
+settings = ["local.model", "local.idle_minutes", "local.context"]
+permission = "read"
+undo = "none"
+since = "0.8.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Motor ve indirme durumu.", en = "Engine and download state." }
+
+[[command]]
+id = "local.list"
+title = { tr = "Yerel modelleri listele", en = "List local models" }
+summary = { tr = "Katalogdaki modelleri (depo, dosya, bayt, lisans, bağlam, araç şablonu durumu, kaynak; 'doğrulanmadı' işaretleriyle), bu bilgisayarda bulunan model dosyalarını (Orkestra'nın indirdikleri ve LM Studio klasöründe salt okur bulunanlar) ve eklenen yerel sunucu uçlarını verir. Katalog 'en iyi model' işareti taşımaz; kart belleği ölçülebildiyse her model için dosyanın kartta bıraktığı boşluk yazılır.", en = "Returns the catalog models (repository, file, bytes, license, context, tool template state, source; with 'not verified' marks), the model files found on this computer (downloaded by Orkestra and found read-only in the LM Studio folder) and the added local server endpoints. The catalog carries no 'best model' mark; when graphics memory can be read, the room each file leaves on the card is given." }
+when_to_use = { tr = "Kullanıcı 'hangi yerel modeller var', 'ne indirebilirim', 'LM Studio modellerim görünüyor mu', '16 GB karta ne sığar' diye sorduğunda.", en = "When the user asks 'which local models are there', 'what can I download', 'are my LM Studio models visible', 'what fits a 16 GB card'." }
+keywords = { tr = "yerel model listesi katalog indirilebilir modeller gguf lm studio kurulu modeller sığar mı qwen gpt-oss devstral", en = "local model list catalog downloadable models gguf lm studio installed models fits qwen gpt-oss devstral" }
+returns = { tr = "catalog (id, title, repo, file, bytes, license, context, tool_template, edit_format, uncensored, vision, source, unverified, installed, path, from, room_bytes), installed (id, path, bytes, from: orkestra ya da lmstudio ya da path, catalog_id), endpoints (name, url, model, context, tools), active (seçili model kimliği), models_dir, lmstudio_dir", en = "catalog (id, title, repo, file, bytes, license, context, tool_template, edit_format, uncensored, vision, source, unverified, installed, path, from, room_bytes), installed (id, path, bytes, from: orkestra or lmstudio or path, catalog_id), endpoints (name, url, model, context, tools), active (the chosen model id), models_dir, lmstudio_dir" }
+settings = ["local.models_dir", "local.lmstudio_dir", "local.model"]
+permission = "read"
+undo = "none"
+since = "0.8.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.lang]
+type = "string"
+enum = ["tr", "en"]
+description = { tr = "Metinlerin dili (varsayılan ui.language).", en = "Language of the texts (default ui.language)." }
+[[command.examples]]
+params = {}
+note = { tr = "Katalog, kurulu dosyalar ve uçlar.", en = "Catalog, installed files and endpoints." }
+
+[[command]]
+id = "local.pull"
+title = { tr = "Model dosyasını indir", en = "Download a model file" }
+summary = { tr = "Bir model dosyasını Orkestra'nın indiricisiyle (ayrı süreç) Orkestra veri klasörüne indirir. Katalog kimliği ya da katalog dışı Hugging Face deposu ve dosya adı alır. Dosya LM Studio klasöründe ya da Orkestra klasöründe zaten varsa indirmez ve yolunu verir. İndirme arka planda sürer: önce dosya adı ve boyut okunur, yarım dosya '.part' olarak durur ve yeniden çağrılınca kaldığı bayttan sürer, bitince boyut ve özet denetlenir; özeti tutmayan dosya hazır sayılmaz. İlerleme local.pull.progress olayıyla, bitiş local.pull.done olayıyla gelir. Erişim anahtarı yalnız ortam değişkeninden (HF_TOKEN) okunur; Orkestra saklamaz.", en = "Downloads a model file into Orkestra's data folder with Orkestra's downloader (a separate process). Takes a catalog id, or a Hugging Face repository and file name outside the catalog. When the file is already in the LM Studio folder or in Orkestra's folder it does not download and gives its path. The download runs in the background: first the file name and size are read, a partial file stays as '.part' and a new call resumes from its last byte, at the end size and digest are checked; a file whose digest does not match is not ready. Progress comes as the local.pull.progress event, the end as local.pull.done. An access key is read only from the environment (HF_TOKEN); Orkestra does not keep it." }
+when_to_use = { tr = "Kullanıcı 'şu modeli indir', 'gpt-oss'u kur', 'yarım kalan indirmeyi sürdür', 'Hugging Face'teki şu dosyayı indir' dediğinde.", en = "When the user says 'download this model', 'install gpt-oss', 'resume the broken download', 'download this file from Hugging Face'." }
+keywords = { tr = "model indir indirme kur hugging face gguf sürdür kaldığı yerden devam yarım indirme", en = "download model pull install hugging face gguf resume continue partial download" }
+returns = { tr = "pull_id (süren indirmenin kimliği; zaten varsa null), already (orkestra, lmstudio ya da null), path (hedef ya da var olan dosya), target (repo/dosya), resumed_from (kaldığı bayt; yoksa 0)", en = "pull_id (id of the running download; null when it already exists), already (orkestra, lmstudio or null), path (target or existing file), target (repo/file), resumed_from (resumed byte; 0 when new)" }
+settings = ["local.models_dir", "local.lmstudio_dir"]
+permission = "write"
+undo = "local.remove"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği (local.list catalog[].id).", en = "Catalog id (local.list catalog[].id)." }
+[command.params.properties.repo]
+type = "string"
+description = { tr = "Katalog dışı Hugging Face deposu (ör. unsloth/gpt-oss-20b-GGUF); file ile birlikte verilir.", en = "Hugging Face repository outside the catalog (e.g. unsloth/gpt-oss-20b-GGUF); given with file." }
+[command.params.properties.file]
+type = "string"
+description = { tr = "Depodaki dosya adı (ör. gpt-oss-20b-Q4_K_M.gguf).", en = "File name in the repository (e.g. gpt-oss-20b-Q4_K_M.gguf)." }
+[[command.examples]]
+params = { model = "gpt-oss-20b-q4_k_m" }
+note = { tr = "Katalogdaki gpt-oss-20b dosyasını indirir.", en = "Downloads the gpt-oss-20b file of the catalog." }
+[[command.examples]]
+params = { repo = "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF", file = "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf" }
+note = { tr = "Katalog dışı depo ve dosya.", en = "A repository and file outside the catalog." }
+
+[[command]]
+id = "local.pull.cancel"
+title = { tr = "İndirmeyi durdur", en = "Stop a download" }
+summary = { tr = "Süren bir indirmeyi (model ya da motor) durdurur: indirici süreci kapatılır, yarım '.part' dosyası yerinde kalır ve aynı indirme yeniden başlatılınca kaldığı bayttan sürer.", en = "Stops a running download (model or engine): the downloader process is closed, the partial '.part' file stays and the same download resumes from its last byte when started again." }
+when_to_use = { tr = "Kullanıcı 'indirmeyi durdur', 'iptal et', 'sonra devam ederim' dediğinde.", en = "When the user says 'stop the download', 'cancel', 'I will continue later'." }
+keywords = { tr = "indirmeyi durdur iptal et vazgeç duraklat", en = "stop download cancel abort pause" }
+returns = { tr = "pull_id, stopped (true), part_path (yarım dosya), bytes (yarım dosyanın boyutu)", en = "pull_id, stopped (true), part_path (the partial file), bytes (size of the partial file)" }
+settings = []
+permission = "write"
+undo = "local.pull"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["pull_id"]
+[command.params.properties.pull_id]
+type = "string"
+description = { tr = "İndirmenin kimliği (local.status pulls[].pull_id).", en = "Id of the download (local.status pulls[].pull_id)." }
+[[command.examples]]
+params = { pull_id = "p-1a2b3c" }
+note = { tr = "Süren indirmeyi durdurur; '.part' dosyası kalır.", en = "Stops the running download; the '.part' file stays." }
+
+[[command]]
+id = "local.remove"
+title = { tr = "İndirilen model dosyasını sil", en = "Delete a downloaded model file" }
+summary = { tr = "Orkestra'nın kendi indirdiği bir model dosyasını (ve yarım '.part' dosyasını) siler. LM Studio klasöründeki ve kullanıcının verdiği yoldaki dosyaya dokunmaz: o dosya için 'read_only' hatası döner. Çalışan motor bu dosyayı kullanıyorsa önce motor kapatılır. Geri alınamaz.", en = "Deletes a model file Orkestra downloaded itself (and its partial '.part' file). It never touches a file in the LM Studio folder or at a path the user gave: such a file returns 'read_only'. When the running engine uses the file the engine is stopped first. Cannot be undone." }
+when_to_use = { tr = "Kullanıcı 'şu modeli sil', 'yer aç', 'indirdiğim modeli kaldır' dediğinde.", en = "When the user says 'delete this model', 'free some space', 'remove the model I downloaded'." }
+keywords = { tr = "model sil kaldır yer aç disk temizle indirilen model", en = "delete model remove free space clean disk downloaded model" }
+returns = { tr = "removed (silinen dosyaların yolları), bytes (açılan yer), engine_stopped", en = "removed (paths of deleted files), bytes (space freed), engine_stopped" }
+settings = ["local.models_dir"]
+permission = "destructive"
+undo = "irreversible"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["model"]
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği ya da kurulu dosyanın kimliği (local.list installed[].id).", en = "Catalog id or the id of an installed file (local.list installed[].id)." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı çağrısında silmeyi onaylar.", en = "Confirms the delete on a user call." }
+[[command.examples]]
+params = { model = "gpt-oss-20b-q4_k_m", confirm = true }
+note = { tr = "İndirilen gpt-oss dosyasını siler.", en = "Deletes the downloaded gpt-oss file." }
+
+[[command]]
+id = "local.use"
+title = { tr = "Yerel modeli seç", en = "Choose the local model" }
+summary = { tr = "Orkestra ajanının kullanacağı modeli seçer: katalog kimliği, kurulu dosyanın kimliği, diskteki bir GGUF dosyasının yolu ya da eklenen bir yerel sunucu ucu (local.endpoints). Seçim local.model ayarına yazılır (settings.undo ile geri alınır). Çalışan motor başka bir dosyayla açıksa kapatılır; yeni model ilk istekte yüklenir. Dosya yoksa seçim reddedilir ve indirme komutu söylenir.", en = "Chooses the model Orkestra's agent uses: a catalog id, the id of an installed file, the path of a GGUF file on disk, or an added local server endpoint (local.endpoints). The choice is written to the local.model setting (undo with settings.undo). A running engine with another file is stopped; the new model loads on the first request. When the file is missing the choice is refused and the download command is named." }
+when_to_use = { tr = "Kullanıcı 'şu modeli kullan', 'LM Studio'daki modeli kullan', 'kendi sunucumu kullan', 'modeli değiştir' dediğinde.", en = "When the user says 'use this model', 'use the model in LM Studio', 'use my own server', 'change the model'." }
+keywords = { tr = "modeli seç kullan değiştir etkin model yerel sunucu ollama lm studio dosya yolu", en = "choose model use change active model local server ollama lm studio file path" }
+returns = { tr = "model (seçilen kimlik), path (dosya yolu ya da null), endpoint (uç adı ya da null), engine_stopped (çalışan motor kapatıldıysa true), change_id", en = "model (the chosen id), path (file path or null), endpoint (endpoint name or null), engine_stopped (true when a running engine was stopped), change_id" }
+settings = ["local.model"]
+permission = "write"
+undo = "settings.undo"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.model]
+type = "string"
+description = { tr = "Katalog kimliği ya da kurulu dosyanın kimliği.", en = "Catalog id or the id of an installed file." }
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "Diskteki bir GGUF dosyasının tam yolu.", en = "Full path of a GGUF file on disk." }
+[command.params.properties.endpoint]
+type = "string"
+description = { tr = "Eklenen yerel sunucu ucunun adı (local.endpoints).", en = "Name of an added local server endpoint (local.endpoints)." }
+[[command.examples]]
+params = { model = "gpt-oss-20b-q4_k_m" }
+note = { tr = "Katalogdaki gpt-oss modelini seçer.", en = "Chooses the gpt-oss model of the catalog." }
+[[command.examples]]
+params = { endpoint = "lmstudio" }
+note = { tr = "Eklenen LM Studio sunucusunu kullanır.", en = "Uses the added LM Studio server." }
+
+[[command]]
+id = "local.start"
+title = { tr = "Yerel modeli başlat (ilk istek)", en = "Start the local model (first request)" }
+summary = { tr = "Seçili modelin çalışmasını sağlar ve sohbet ucunu verir. Motor kapalıysa başlatır: yalnız 127.0.0.1 üzerinde boş bir portta, şablon desteğiyle; yüklemeden önce dosya boyutunu kart belleğiyle karşılaştırır (sığmayan yükleme reddedilir ve küçük pencere önerilir; force ile geçilir); sessiz kip açıksa ve listedeki program çalışıyorsa yüklemez; yükleyince özellik ucundan araç şablonunu okur, şablon yoksa 'yalnız sohbet' der ve nedenini yazar. Motor çalışıyorsa yalnız son kullanım saatini tazeler. Seçili olan bir uçsa motor başlatılmaz, uç adresi döner. Orkestra ajanı her model isteğinden önce çağırır.", en = "Makes the chosen model run and returns the chat endpoint. When the engine is stopped it starts it: only on 127.0.0.1 on a free port, with template support; before loading it compares the file size with graphics memory (a load that does not fit is refused and a smaller window is suggested; force passes); when quiet mode is on and a listed program runs it does not load; after loading it reads the tool template from the properties endpoint and says 'chat only' with the reason when there is none. When the engine runs it only refreshes the last use time. When the choice is an endpoint no engine starts and the endpoint address returns. Orkestra's agent calls it before every model request." }
+when_to_use = { tr = "Kullanıcı 'yerel modeli başlat', 'modeli yükle', 'motoru aç' dediğinde; Orkestra ajanı her model isteğinden önce.", en = "When the user says 'start the local model', 'load the model', 'turn the engine on'; Orkestra's agent before every model request." }
+keywords = { tr = "yerel modeli başlat yükle motoru aç llama sunucu çalıştır sohbet ucu adres", en = "start local model load turn engine on run llama server chat endpoint address" }
+returns = { tr = "base_url (OpenAI uyumlu sohbet ucunun kökü, /v1 ile), model (istekteki model adı), source (engine ya da endpoint), context (pencere), tools (araç çağrısı destekli mi), chat_only, chat_only_reason, edit_format (hashline ya da replace), vision (modelin görsel girdisi var mı: motor görüntü ekiyle yüklendiyse ya da uç öyle eklendiyse true), started (bu çağrı motoru başlattıysa true), agent (ajan ayarları: image_long_edge, spill_kb, head_kb, tail_kb, reserve_percent, reserve_min_tokens, keep_recent_tokens, background_s, shell_timeout_s, max_turns, max_minutes, parallel_tools)", en = "base_url (root of the OpenAI compatible chat endpoint, with /v1), model (model name for requests), source (engine or endpoint), context (window), tools (tool calls supported), chat_only, chat_only_reason, edit_format (hashline or replace), vision (the model takes images: true when the engine was loaded with a vision projector or the endpoint was added that way), started (true when this call started the engine), agent (agent settings: image_long_edge, spill_kb, head_kb, tail_kb, reserve_percent, reserve_min_tokens, keep_recent_tokens, background_s, shell_timeout_s, max_turns, max_minutes, parallel_tools)" }
+settings = ["local.model", "local.context", "local.idle_minutes", "local.load_timeout_s", "local.engine.extra_args", "local.edit_format", "quiet.enabled", "agents.quiet_programs"]
+permission = "write"
+undo = "local.stop"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.force]
+type = "boolean"
+description = { tr = "Sığma denetimini geçer (kullanıcı kararı).", en = "Skips the fit check (the user's choice)." }
+[command.params.properties.context]
+type = "integer"
+description = { tr = "Bu açılış için pencere (verilmezse local.context).", en = "Window for this start (default local.context)." }
+[[command.examples]]
+params = {}
+note = { tr = "Seçili modeli başlatır ya da çalışanın adresini verir.", en = "Starts the chosen model or returns the running one's address." }
+
+[[command]]
+id = "local.stop"
+title = { tr = "Yerel modeli durdur", en = "Stop the local model" }
+summary = { tr = "Çalıştırma motoru sürecini kapatır; kart belleği boşalır. Motor kapalıysa bir şey yapmaz. Boşta süre dolunca çekirdek aynı işi kendisi yapar.", en = "Closes the engine process; graphics memory is freed. Does nothing when the engine is stopped. The core does the same itself when the idle time runs out." }
+when_to_use = { tr = "Kullanıcı 'yerel modeli kapat', 'motoru durdur', 'ekran kartını boşalt', 'oyun açacağım' dediğinde.", en = "When the user says 'turn off the local model', 'stop the engine', 'free the graphics card', 'I am going to play a game'." }
+keywords = { tr = "yerel modeli durdur kapat motoru kapat ekran kartı belleği boşalt vram", en = "stop local model turn off engine free graphics memory vram" }
+returns = { tr = "stopped (bir süreç kapatıldıysa true), state (stopped)", en = "stopped (true when a process was closed), state (stopped)" }
+settings = []
+permission = "write"
+undo = "local.start"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Motoru kapatır.", en = "Stops the engine." }
+
+[[command]]
+id = "local.endpoints"
+title = { tr = "Yerel sunucu uçları", en = "Local server endpoints" }
+summary = { tr = "Kullanıcının kendi kurduğu yerel sunucuların (LM Studio, Ollama, llama.cpp ya da başka OpenAI uyumlu sunucu) adreslerini listeler, ekler ve kaldırır. Eklenen uç local.use ile seçilince Orkestra kendi motorunu indirmez ve başlatmaz; ajan doğrudan o adrese bağlanır. Çekirdek uca bağlanmaz.", en = "Lists, adds and removes the addresses of local servers the user set up (LM Studio, Ollama, llama.cpp or another OpenAI compatible server). When an added endpoint is chosen with local.use Orkestra does not download or start its own engine; the agent connects to that address directly. The core does not connect to the endpoint." }
+when_to_use = { tr = "Kullanıcı 'LM Studio sunucumu kullan', 'Ollama'yı ekle', 'kendi sunucum var', 'uç adresini kaldır' dediğinde.", en = "When the user says 'use my LM Studio server', 'add Ollama', 'I have my own server', 'remove the endpoint'." }
+keywords = { tr = "yerel sunucu uç adres ekle kaldır lm studio ollama llama.cpp openai uyumlu kendi sunucum", en = "local server endpoint address add remove lm studio ollama llama.cpp openai compatible my own server" }
+returns = { tr = "endpoints (name, url, model, context, tools, vision, added_at)", en = "endpoints (name, url, model, context, tools, vision, added_at)" }
+settings = []
+permission = "write"
+undo = "local.endpoints"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.action]
+type = "string"
+enum = ["list", "add", "remove"]
+description = { tr = "list (varsayılan), add ya da remove.", en = "list (default), add or remove." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Ucun adı (ör. lmstudio).", en = "Name of the endpoint (e.g. lmstudio)." }
+[command.params.properties.url]
+type = "string"
+description = { tr = "Sohbet ucunun kökü, /v1 ile (ör. http://127.0.0.1:1234/v1).", en = "Root of the chat endpoint, with /v1 (e.g. http://127.0.0.1:1234/v1)." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "İstekte gönderilecek model adı (sunucunun /v1/models listesindeki ad).", en = "Model name sent in requests (the name in the server's /v1/models list)." }
+[command.params.properties.context]
+type = "integer"
+description = { tr = "Modelin pencere boyu (token); verilmezse local.context.", en = "The model's window (tokens); default local.context." }
+[command.params.properties.tools]
+type = "boolean"
+description = { tr = "Sunucu bu modelde araç çağrısını destekliyor mu (varsayılan true).", en = "Whether the server supports tool calls for this model (default true)." }
+[command.params.properties.vision]
+type = "boolean"
+description = { tr = "Sunucu bu modelde görüntü girdisini destekliyor mu (varsayılan false). true ise ajan image_read aracıyla görüntü gönderir.", en = "Whether the server takes image input for this model (default false). When true the agent sends pictures with the image_read tool." }
+[[command.examples]]
+params = { action = "add", name = "lmstudio", url = "http://127.0.0.1:1234/v1", model = "openai/gpt-oss-20b", context = 32768 }
+note = { tr = "LM Studio sunucusunu ekler.", en = "Adds the LM Studio server." }
+[[command.examples]]
+params = { action = "list" }
+note = { tr = "Eklenen uçlar.", en = "Added endpoints." }
+
+[[command]]
+id = "local.engine.status"
+title = { tr = "Çalıştırma motoru paketi", en = "Engine package" }
+summary = { tr = "Çalıştırma motorunun (llama.cpp llama-server) kurulu sürümlerini, etkin sürümü ve paketi, katalogdaki sürümü, bu bilgisayar için seçilen paketi (NVIDIA kartı varsa CUDA, yoksa Vulkan, yoksa işlemci) ve seçimin nedenini verir. Katalogda 'doğrulanmadı' işaretli değerler öyle yazılır.", en = "Returns the engine's (llama.cpp llama-server) installed versions, the active version and package, the catalog version, the package chosen for this computer (CUDA with an NVIDIA card, else Vulkan, else processor) and why. Catalog values marked 'not verified' say so." }
+when_to_use = { tr = "Kullanıcı 'motor kurulu mu', 'hangi sürüm', 'CUDA mı Vulkan mı', 'güncelleme var mı' diye sorduğunda.", en = "When the user asks 'is the engine installed', 'which version', 'CUDA or Vulkan', 'is there an update'." }
+keywords = { tr = "motor sürümü llama.cpp llama-server paket cuda vulkan işlemci kurulu mu güncelleme", en = "engine version llama.cpp llama-server package cuda vulkan cpu installed update" }
+returns = { tr = "installed (version, package, path), active (version, package ya da null), catalog_version, recommended (package, reason), packages (katalogdaki paketler: name, backend, file, bytes, sha256, runtime, unverified), gpu", en = "installed (version, package, path), active (version, package or null), catalog_version, recommended (package, reason), packages (catalog packages: name, backend, file, bytes, sha256, runtime, unverified), gpu" }
+settings = ["local.engine.version", "local.engine.package"]
+permission = "read"
+undo = "none"
+since = "0.8.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Kurulu ve önerilen motor paketi.", en = "Installed and recommended engine package." }
+
+[[command]]
+id = "local.engine.update"
+title = { tr = "Çalıştırma motorunu kur ya da değiştir", en = "Install or switch the engine" }
+summary = { tr = "Çalıştırma motorunu Orkestra'nın indiricisiyle indirip veri klasöründe engines/<sürüm>/<paket>/ altına açar (CUDA paketinde ayrı çalışma zamanı paketi de iner) ya da kurulu bir sürüme geçer. Kendiliğinden güncellenmez; yalnız bu komutla yükseltilir. Eski sürüm silinmez, geri dönüş için kalır. İndirme arka planda sürer (local.pull.progress ve local.pull.done olayları).", en = "Downloads the engine with Orkestra's downloader and unpacks it under engines/<version>/<package>/ in the data folder (a CUDA package also gets its separate runtime package), or switches to an installed version. It never updates by itself; only this command upgrades it. The old version is not deleted; it stays for going back. The download runs in the background (local.pull.progress and local.pull.done events)." }
+when_to_use = { tr = "Kullanıcı 'motoru kur', 'motoru güncelle', 'eski sürüme dön', 'Vulkan paketini kur' dediğinde; yerel modeller ilk açıldığında.", en = "When the user says 'install the engine', 'update the engine', 'go back to the old version', 'install the Vulkan package'; when local models are first turned on." }
+keywords = { tr = "motoru kur güncelle yükselt eski sürüme dön llama.cpp indir cuda vulkan paket", en = "install engine update upgrade go back old version llama.cpp download cuda vulkan package" }
+returns = { tr = "pull_id (indirme başladıysa; kuruluysa null), version, package, switched (kurulu sürüme geçildiyse true), path", en = "pull_id (when a download started; null when installed), version, package, switched (true when an installed version was chosen), path" }
+settings = ["local.engine.version", "local.engine.package"]
+permission = "write"
+undo = "local.engine.update"
+since = "0.8.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.version]
+type = "string"
+description = { tr = "Sürüm etiketi (ör. b13525); verilmezse katalogdaki sürüm.", en = "Version tag (e.g. b13525); default the catalog version." }
+[command.params.properties.package]
+type = "string"
+description = { tr = "Paket adı (local.engine.status packages[].name); verilmezse önerilen paket.", en = "Package name (local.engine.status packages[].name); default the recommended package." }
+[[command.examples]]
+params = {}
+note = { tr = "Önerilen paketi katalog sürümüyle kurar.", en = "Installs the recommended package of the catalog version." }
+[[command.examples]]
+params = { version = "b13525", package = "vulkan" }
+note = { tr = "Vulkan paketine geçer.", en = "Switches to the Vulkan package." }
+
+[[command]]
+id = "local.tool.gate"
+title = { tr = "Orkestra ajanının araç onayı", en = "Tool approval of Orkestra's agent" }
+summary = { tr = "Orkestra ajanı (orkestra-agent) her okuma, yazma, düzenleme, kabuk ve görev aracından önce bunu çağırır. Kural tablosu kontrol seviyesine (permissions.mode) göredir: sorar seviyesinde yazma, düzenleme, kabuk ve görev kullanıcıya sorulur; kritik seviyede yalnız kritik listedeki iş (registry/critical.toml, aynı liste ve aynı kategori ayarları) sorulur; program ve tam seviyede sorulmaz. Kısıtlı klasöre (permission.restricted_folders) dokunan her araç her kademede sorulur ve cevap hatırlanmaz. Cevap 'allow' ya da 'deny' döner; ajan 'deny' aldığında ya da çekirdeğe ulaşamadığında aracı çalıştırmaz.", en = "Orkestra's agent (orkestra-agent) calls this before every read, write, edit, shell and task tool. The rule table follows the control level (permissions.mode): at level sorar write, edit, shell and task ask the user; at level kritik only work on the critical list asks (registry/critical.toml, the same list and the same category settings); at levels program and tam nothing asks. Every tool that touches a restricted folder (permission.restricted_folders) asks in every mode and the answer is not remembered. The answer is 'allow' or 'deny'; the agent does not run the tool when it gets 'deny' or cannot reach the core." }
+when_to_use = { tr = "Yalnız Orkestra ajanı her araç çağrısından önce kullanır; kullanıcı 'yerel ajan hangi işte onay ister' diye sorduğunda kural tablosu buradadır.", en = "Only Orkestra's agent uses it before every tool call; when the user asks 'when does the local agent ask for approval' the rule table is here." }
+keywords = { tr = "yerel ajan araç onayı izin kademesi yazma onayı kabuk onayı kısıtlı klasör orkestra ajanı", en = "local agent tool approval permission mode write approval shell approval restricted folder orkestra agent" }
+returns = { tr = "decision (allow ya da deny), asked (kullanıcıya soruldu mu), mode (izin kademesi), restricted (eşleşen kısıtlı klasör kuralları), reason (tek cümle)", en = "decision (allow or deny), asked (whether the user was asked), mode (permission mode), restricted (matching restricted folder rules), reason (one sentence)" }
+settings = ["permissions.mode", "permission.restricted_folders", "permissions.approval_timeout_s"]
+permission = "read"
+undo = "none"
+since = "0.8.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["tool", "kind"]
+[command.params.properties.tool]
+type = "string"
+description = { tr = "Aracın adı (ör. write, edit, shell).", en = "Name of the tool (e.g. write, edit, shell)." }
+[command.params.properties.kind]
+type = "string"
+enum = ["read", "write", "edit", "shell", "task", "connector"]
+description = { tr = "Aracın türü; kural tablosu bu türe göre karar verir. connector: dış araç sunucusunun aracı (tool = mcp__<ad>__<araç>); sorar her çağrıyı, kritik ve program yalnız kritik listenin connector kuralına uyanı sorar, tam sormaz.", en = "Kind of the tool; the rule table decides by this kind. connector: a tool of an external tool server (tool = mcp__<name>__<tool>); sorar asks for every call, kritik and program ask only for a call that falls on a connector rule of the critical list, tam never asks." }
+[command.params.properties.paths]
+type = "array"
+description = { tr = "Aracın dokunduğu yollar; göreli yol cwd'ye göre çözülür.", en = "Paths the tool touches; a relative path is read against cwd." }
+[command.params.properties.paths.items]
+type = "string"
+format = "path"
+[command.params.properties.cwd]
+type = "string"
+format = "path"
+description = { tr = "Ajanın çalışma klasörü.", en = "The agent's working folder." }
+[command.params.properties.command]
+type = "string"
+description = { tr = "Kabuk aracında koşacak komut (onay kartında görünür).", en = "The command a shell tool runs (shown on the approval card)." }
+[command.params.properties.detail]
+type = "string"
+description = { tr = "Onay kartında görünecek kısa açıklama (ör. düzenlemenin özeti).", en = "Short description shown on the approval card (e.g. a summary of the edit)." }
+[[command.examples]]
+params = { tool = "edit", kind = "edit", paths = ["src/main.rs"], cwd = "C:/proje" }
+note = { tr = "Düzenlemeden önce sorar.", en = "Asks before an edit." }
+[[command.examples]]
+params = { tool = "shell", kind = "shell", cwd = "C:/proje", command = "cargo test" }
+note = { tr = "Kabuk komutundan önce sorar.", en = "Asks before a shell command." }
+
+# --- INT-008 karar 12: kendi ajanda dış araç sunucusu (MCP). Dosyalar üzerinden çalışır: çekirdek sunucuya
+# bağlanmaz; ajan oturumu <ORKESTRA_HOME>/mcp.json'u okur, çekirdek yalnız ad, aktarım ve değer içermeyen durum
+# gösterir. Bu komutlar `local_models` özelliğindedir (kapalıyken yoktur).
+
+[[command]]
+id = "agent.mcp.list"
+title = { tr = "Dış araç sunucularını listele", en = "List external tool servers" }
+summary = { tr = "Orkestra'nın kendi ajanına bağlı dış araç sunucularını (MCP) listeler: mcp.json'daki her sunucunun adı, aktarımı (stdio ya da http), açık mı, komutu ya da adresi (sorgu ve kullanıcı bilgisi olmadan), ortam değişkeni ve başlık ADLARI (değerleri asla), yapılandırma kusuru ve çalışan ajan oturumlarındaki durumu (çalışıyor, başarısız, kapalı; araç sayısı; temizlenmiş hata). Değerler cevaba, günlüğe ve olaya yazılmaz.", en = "Lists the external tool servers (MCP) connected to Orkestra's own agent: for each server in mcp.json its name, transport (stdio or http), whether it is on, its command or address (without query and user info), the NAMES of its environment variables and headers (never the values), configuration problems and its state in the running agent sessions (running, failed, off; tool count; cleaned error). Values are never written to the answer, the log or an event." }
+when_to_use = { tr = "Kullanıcı 'hangi dış araç sunucuları bağlı', 'mcp sunucum çalışıyor mu', 'kaç aracı var', 'neden bağlanmadı' diye sorduğunda.", en = "When the user asks 'which external tool servers are connected', 'is my mcp server running', 'how many tools does it have', 'why did it not connect'." }
+keywords = { tr = "mcp dış araç sunucusu bağlantı liste durum araç sayısı stdio http mcp.json kendi ajan", en = "mcp external tool server connection list state tool count stdio http mcp.json own agent" }
+returns = { tr = "file (mcp.json yolu), file_found, file_error (dosya geçersizse), servers (name, transport, enabled, disabled_by: file ya da state ya da null, command, args_count, url, env_names, header_names, problem, sessions: oturum başına session, pid, state, tools, error, skipped), sessions (durumu yazan çalışan ajan sayısı), reload (yeniden yükleme sayacı)", en = "file (path of mcp.json), file_found, file_error (when the file is invalid), servers (name, transport, enabled, disabled_by: file or state or null, command, args_count, url, env_names, header_names, problem, sessions: per session session, pid, state, tools, error, skipped), sessions (number of running agents that wrote a state), reload (reload counter)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Sunucular ve durumları.", en = "The servers and their states." }
+
+[[command]]
+id = "agent.mcp.reload"
+title = { tr = "Dış araç sunucularını yeniden yükle", en = "Reload external tool servers" }
+summary = { tr = "mcp.json'u doğrular ve çalışan her Orkestra ajan oturumuna yeniden yükleme işareti bırakır: ajan bir sonraki model isteğinden önce sunucularını durdurur, dosyayı yeniden okur ve açık olanları yeniden başlatır. Dosya geçersizse hata verir ve işaret bırakmaz. Dosyayı Orkestra yazmaz; kullanıcı yazar.", en = "Checks mcp.json and leaves a reload mark for every running Orkestra agent session: before its next model request the agent stops its servers, reads the file again and starts the enabled ones. When the file is invalid it returns an error and leaves no mark. Orkestra does not write the file; the user does." }
+when_to_use = { tr = "Kullanıcı mcp.json'u değiştirdi ve 'sunucuları yeniden yükle', 'mcp'yi tazele' dediğinde.", en = "When the user changed mcp.json and says 'reload the servers', 'refresh mcp'." }
+keywords = { tr = "mcp yeniden yükle tazele sunucu yeniden başlat mcp.json değişti", en = "mcp reload refresh restart server mcp.json changed" }
+returns = { tr = "servers (dosyadaki sunucu sayısı), sessions (çalışan ajan oturumu sayısı), reload (yeni sayaç)", en = "servers (number of servers in the file), sessions (number of running agent sessions), reload (the new counter)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {}
+note = { tr = "Çalışan ajanlara yeniden yükleme işareti bırakır.", en = "Leaves a reload mark for the running agents." }
+
+[[command]]
+id = "agent.mcp.enable"
+title = { tr = "Dış araç sunucusunu aç", en = "Turn an external tool server on" }
+summary = { tr = "Daha önce kapatılan bir dış araç sunucusunu açar: adını mcp-state.json'daki kapalı listeden çıkarır (mcp.json'a dokunulmaz). Çalışan ajan oturumları sunucuyu bir sonraki model isteğinden önce başlatır. Dosyada \"disabled\": true yazan sunucuyu bu komut açmaz; dosyayı kullanıcı düzeltir.", en = "Turns on an external tool server that was turned off: takes its name out of the off list in mcp-state.json (mcp.json is not touched). Running agent sessions start the server before their next model request. A server marked \"disabled\": true in the file is not turned on by this command; the user fixes the file." }
+when_to_use = { tr = "Kullanıcı 'şu mcp sunucusunu aç' dediğinde.", en = "When the user says 'turn that mcp server on'." }
+keywords = { tr = "mcp sunucu aç etkinleştir enable dış araç", en = "mcp server turn on enable external tool" }
+returns = { tr = "name, enabled (true), changed (durum değiştiyse true)", en = "name, enabled (true), changed (true when the state changed)" }
+settings = []
+permission = "write"
+undo = "agent.mcp.disable"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "mcp.json'daki sunucu adı.", en = "Server name in mcp.json." }
+[[command.examples]]
+params = { name = "dosyalar" }
+note = { tr = "dosyalar sunucusunu açar.", en = "Turns the dosyalar server on." }
+
+[[command]]
+id = "agent.mcp.disable"
+title = { tr = "Dış araç sunucusunu kapat", en = "Turn an external tool server off" }
+summary = { tr = "Bir dış araç sunucusunu kapatır: adını mcp-state.json'daki kapalı listeye yazar (mcp.json'a dokunulmaz). Çalışan ajan oturumları sunucu sürecini bir sonraki model isteğinden önce durdurur ve araçlarını listeden çıkarır.", en = "Turns an external tool server off: writes its name to the off list in mcp-state.json (mcp.json is not touched). Running agent sessions stop the server process before their next model request and take its tools out of the list." }
+when_to_use = { tr = "Kullanıcı 'şu mcp sunucusunu kapat' dediğinde.", en = "When the user says 'turn that mcp server off'." }
+keywords = { tr = "mcp sunucu kapat devre dışı disable dış araç", en = "mcp server turn off disable external tool" }
+returns = { tr = "name, enabled (false), changed (durum değiştiyse true)", en = "name, enabled (false), changed (true when the state changed)" }
+settings = []
+permission = "write"
+undo = "agent.mcp.enable"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "mcp.json'daki sunucu adı.", en = "Server name in mcp.json." }
+[[command.examples]]
+params = { name = "dosyalar" }
+note = { tr = "dosyalar sunucusunu kapatır.", en = "Turns the dosyalar server off." }

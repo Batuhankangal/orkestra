@@ -1,0 +1,385 @@
+# Komut defteri parçası: giriş komutları (INT-008, ajan A). Han bu dosyayı pc.toml içinde birleştirir.
+
+[[command]]
+id = "pc.click"
+title = { tr = "Tıkla", en = "Click" }
+summary = { tr = "Fareyi verilen noktaya taşır ve tıklar. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Düğme sol, sağ ya da orta olur; `count` 1, 2 (çift tıklama) ya da 3 olur; `modifiers` tıklama süresince basılı tutulacak ctrl, shift, alt, win tuşlarını verir. Tıkladıktan sonra ekranın değişip değişmediğini pc.screenshot ile doğrula. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Moves the mouse to the given point and clicks. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. The button is left, right or middle; `count` is 1, 2 (double click) or 3; `modifiers` gives the ctrl, shift, alt, win keys held down during the click. After clicking, verify with pc.screenshot whether the screen changed. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Bir düğmeye, bağlantıya ya da alana tıklamak için; sağ tıklamayla menü açmak için; çift tıklamayla dosya açmak için.", en = "To click a button, link or field; to open a menu with a right click; to open a file with a double click." }
+keywords = { tr = "tıkla tıklama fare sol sağ çift tıklama düğme bilgisayar kontrolü eller", en = "click mouse left right double button computer control hands" }
+returns = { tr = "x, y (tıklanan fiziksel sanal masaüstü pikseli), button, count, text. Hata: no_image (görüntü yok), out_of_image (nokta görüntünün dışında), out_of_screen, elevated_window, user_has_control.", en = "x, y (the clicked physical virtual-desktop pixel), button, count, text. Errors: no_image (no picture), out_of_image (point outside the picture), out_of_screen, elevated_window, user_has_control." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["x", "y"]
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[command.params.properties.count]
+type = "integer"
+minimum = 1
+maximum = 3
+description = { tr = "Tıklama sayısı: 1, 2 ya da 3. Varsayılan 1.", en = "Number of clicks: 1, 2 or 3. Default 1." }
+[command.params.properties.modifiers]
+type = "array"
+items = { type = "string", enum = ["ctrl", "shift", "alt", "win"] }
+description = { tr = "Tıklama süresince basılı tutulacak tuşlar.", en = "Keys held down during the click." }
+[[command.examples]]
+params = { x = 640, y = 360 }
+note = { tr = "Son görüntüdeki (640, 360) pikseline sol tıklama.", en = "Left click at pixel (640, 360) of the latest picture." }
+[[command.examples]]
+params = { screen = "screen:1", x = 100, y = 50, button = "right" }
+note = { tr = "İkinci ekranın (100, 50) pikseline sağ tıklama.", en = "Right click at pixel (100, 50) of the second screen." }
+[[command.examples]]
+params = { x = 300, y = 200, count = 2, modifiers = ["ctrl"] }
+note = { tr = "Ctrl basılıyken çift tıklama.", en = "Double click while Ctrl is held down." }
+[[command]]
+id = "pc.mouse_down"
+title = { tr = "Fare düğmesine bas ve basılı tut", en = "Press and hold a mouse button" }
+summary = { tr = "Fare düğmesini basar ve basılı bırakır. `x` ve `y` verilirse fare önce o noktaya taşınır; verilmezse imleç olduğu yerde kalır. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Düğmeyi pc.mouse_up ile bırak; bırakılmazsa pc.release bırakır. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Presses a mouse button and keeps it down. When `x` and `y` are given, the mouse first moves to that point; otherwise the cursor stays where it is. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. Release the button with pc.mouse_up; if it is not released, pc.release releases it. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Elle sürükleme gibi uzun işlerde basma ve bırakma arasında başka eylem yapmak için.", en = "For long jobs such as manual dragging, to do other actions between pressing and releasing." }
+keywords = { tr = "fare düğmesi bas basılı tut mouse down sürükle bilgisayar kontrolü eller", en = "mouse button press hold down drag computer control hands" }
+returns = { tr = "x, y (basılan fiziksel pikselin konumu), button, text.", en = "x, y (the physical pixel where the button was pressed), button, text." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[[command.examples]]
+params = { x = 200, y = 120 }
+note = { tr = "Noktaya git ve sol düğmeyi bas.", en = "Go to the point and press the left button." }
+[[command.examples]]
+params = { button = "middle" }
+note = { tr = "İmleç olduğu yerde orta düğmeyi bas.", en = "Press the middle button where the cursor is." }
+[[command]]
+id = "pc.mouse_up"
+title = { tr = "Fare düğmesini bırak", en = "Release a mouse button" }
+summary = { tr = "Basılı fare düğmesini bırakır. `x` ve `y` verilirse fare önce o noktaya taşınır; verilmezse imleç olduğu yerde kalır. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Releases a pressed mouse button. When `x` and `y` are given, the mouse first moves to that point; otherwise the cursor stays where it is. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "pc.mouse_down ile basılan düğmeyi bırakmak için.", en = "To release a button pressed with pc.mouse_down." }
+keywords = { tr = "fare düğmesi bırak mouse up bilgisayar kontrolü eller", en = "mouse button release mouse up computer control hands" }
+returns = { tr = "x, y (bırakılan fiziksel pikselin konumu), button, text.", en = "x, y (the physical pixel where the button was released), button, text." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[[command.examples]]
+params = { x = 400, y = 220 }
+note = { tr = "Noktaya git ve sol düğmeyi bırak.", en = "Go to the point and release the left button." }
+[[command]]
+id = "pc.move"
+title = { tr = "Fareyi taşı", en = "Move the mouse" }
+summary = { tr = "Fare imlecini verilen noktaya taşır; tıklamaz. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Fare ile üzerine gelince açılan menüler ve ipuçları için kullanılır. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Moves the mouse cursor to the given point; it does not click. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. Used for menus and tooltips that open on hover. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Bir öğenin üzerine gelince açılan içeriği görmek için; tıklamadan önce konumlanmak için.", en = "To see content that opens on hover; to position before a click." }
+keywords = { tr = "fare taşı imleç üzerine gel hover move bilgisayar kontrolü eller", en = "mouse move cursor hover computer control hands" }
+returns = { tr = "x, y (fiziksel sanal masaüstü pikseli), text.", en = "x, y (physical virtual-desktop pixel), text." }
+settings = ["hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["x", "y"]
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[[command.examples]]
+params = { x = 500, y = 300 }
+note = { tr = "İmleci son görüntüdeki (500, 300) pikseline taşı.", en = "Move the cursor to pixel (500, 300) of the latest picture." }
+[[command]]
+id = "pc.drag"
+title = { tr = "Sürükle", en = "Drag" }
+summary = { tr = "Fareyi başlangıç noktasına taşır, düğmeyi basar, fareyi `steps` küçük adımla bitiş noktasına götürür ve düğmeyi bırakır. Aynı koordinat uzayı iki noktada da geçerlidir. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa iş yarıda kesilir ve `{cancelled: true, done: n}` döner. İptal olsa da düğme bırakılır. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Moves the mouse to the start point, presses the button, takes the mouse to the end point in `steps` small steps and releases the button. The same coordinate space applies to both points. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. When the user takes control or pc.release is called, the work stops half way and `{cancelled: true, done: n}` is returned. Even when cancelled, the button is released. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Dosya taşımak, kaydırma çubuğunu çekmek, metin seçmek, çizim yapmak için.", en = "To move a file, pull a scroll bar, select text or draw." }
+keywords = { tr = "sürükle bırak drag drop seç taşı fare bilgisayar kontrolü eller", en = "drag drop select move mouse computer control hands" }
+returns = { tr = "from {x, y}, to {x, y} (fiziksel), steps, button, text. İptalde cancelled (true) ve done (yapılan adım).", en = "from {x, y}, to {x, y} (physical), steps, button, text. When cancelled: cancelled (true) and done (steps done)." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["from_x", "from_y", "to_x", "to_y"]
+[command.params.properties.from_x]
+type = "integer"
+description = { tr = "Başlangıç noktasının yatay koordinatı.", en = "Horizontal coordinate of the start point." }
+[command.params.properties.from_y]
+type = "integer"
+description = { tr = "Başlangıç noktasının dikey koordinatı.", en = "Vertical coordinate of the start point." }
+[command.params.properties.to_x]
+type = "integer"
+description = { tr = "Bitiş noktasının yatay koordinatı.", en = "Horizontal coordinate of the end point." }
+[command.params.properties.to_y]
+type = "integer"
+description = { tr = "Bitiş noktasının dikey koordinatı.", en = "Vertical coordinate of the end point." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.button]
+type = "string"
+enum = ["left", "right", "middle"]
+description = { tr = "Fare düğmesi: left (sol), right (sağ) ya da middle (orta). Varsayılan left.", en = "Mouse button: left, right or middle. Default left." }
+[command.params.properties.steps]
+type = "integer"
+minimum = 1
+maximum = 200
+description = { tr = "Fare yolunun kaç adıma bölüneceği (1-200). Varsayılan 10.", en = "Into how many steps the mouse path is divided (1-200). Default 10." }
+[[command.examples]]
+params = { from_x = 100, from_y = 100, to_x = 400, to_y = 250 }
+note = { tr = "Sol düğmeyle (100, 100) noktasından (400, 250) noktasına sürükle.", en = "Drag from (100, 100) to (400, 250) with the left button." }
+[[command]]
+id = "pc.scroll"
+title = { tr = "Tekerleği çevir", en = "Scroll the wheel" }
+summary = { tr = "Fare tekerleğini çevirir. `dy` dikey adımdır (pozitif aşağı, negatif yukarı), `dx` yatay adımdır (pozitif sağa). Bir adım bir tekerlek çentiğidir. `x` ve `y` verilirse fare önce o noktaya taşınır (kaydırılacak alanın üstüne); verilmezse imleç olduğu yerde kalır. Koordinat uzayı: `screen` verilirse x ve y o ekranın kendi fiziksel pikselidir; verilmezse x ve y `image` görüntüsünün (verilmezse en son görüntünün) pikselidir. Görüntü yoksa ve `screen` verilmediyse `no_image` hatası döner. Hedef pencere yönetici yetkisindeyse hiçbir giriş gönderilmez ve `elevated_window` hatası (\"yönetici penceresi: giriş ulaşmaz\") döner.", en = "Turns the mouse wheel. `dy` is the vertical step (positive down, negative up), `dx` is the horizontal step (positive right). One step is one wheel notch. When `x` and `y` are given, the mouse first moves to that point (over the area to scroll); otherwise the cursor stays where it is. Coordinate space: when `screen` is given, x and y are physical pixels of that screen; otherwise x and y are pixels of the `image` picture (the latest picture when omitted). When there is no picture and no `screen`, the error `no_image` is returned. When the target window runs with administrator rights, no input is sent and the error `elevated_window` (\"yönetici penceresi: giriş ulaşmaz\") is returned." }
+when_to_use = { tr = "Uzun bir sayfada ya da listede aşağı ve yukarı gitmek için.", en = "To go down and up in a long page or list." }
+keywords = { tr = "kaydır tekerlek scroll wheel aşağı yukarı sayfa bilgisayar kontrolü eller", en = "scroll wheel down up page computer control hands" }
+returns = { tr = "x, y (fiziksel imleç konumu), dx, dy, text.", en = "x, y (physical cursor position), dx, dy, text." }
+settings = ["hands.action_delay_ms", "hands.user_move_px", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.x]
+type = "integer"
+description = { tr = "Yatay koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Horizontal coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.y]
+type = "integer"
+description = { tr = "Dikey koordinat (görüntü pikseli ya da `screen` verilmişse ekran pikseli).", en = "Vertical coordinate (picture pixel, or screen pixel when `screen` is given)." }
+[command.params.properties.image]
+type = "string"
+description = { tr = "Koordinatların ait olduğu görüntünün kimliği (`img-3`). Verilmezse en son görüntü kullanılır.", en = "Id of the picture the coordinates belong to (`img-3`). The latest picture is used when omitted." }
+[command.params.properties.screen]
+type = "string"
+description = { tr = "Ekran kimliği (`screen:0`). Verilirse x ve y o ekranın kendi fiziksel pikselidir ve görüntü kullanılmaz.", en = "Screen id (`screen:0`). When given, x and y are physical pixels of that screen and no picture is used." }
+[command.params.properties.dx]
+type = "integer"
+minimum = -1000
+maximum = 1000
+description = { tr = "Yatay tekerlek adımı (pozitif sağa). Varsayılan 0.", en = "Horizontal wheel steps (positive right). Default 0." }
+[command.params.properties.dy]
+type = "integer"
+minimum = -1000
+maximum = 1000
+description = { tr = "Dikey tekerlek adımı (pozitif aşağı). Varsayılan 0.", en = "Vertical wheel steps (positive down). Default 0." }
+[[command.examples]]
+params = { dy = 5 }
+note = { tr = "İmleç olduğu yerde 5 adım aşağı.", en = "5 steps down where the cursor is." }
+[[command.examples]]
+params = { x = 600, y = 400, dy = -3 }
+note = { tr = "(600, 400) noktasına git ve 3 adım yukarı.", en = "Go to (600, 400) and 3 steps up." }
+[[command]]
+id = "pc.type"
+title = { tr = "Metin yaz", en = "Type text" }
+summary = { tr = "Metni karakter karakter yazar. Karakterler klavye düzeninden bağımsız Unicode olarak gider (ç, ğ, ı, İ, ö, ş, ü ve emoji dahil). Satır sonu (`\\n`) Enter tuşuna, sekme (`\\t`) Tab tuşuna basar. Yazı ön plandaki pencerenin odaktaki alanına gider; yazmadan önce alana tıkla. Karakterler arası bekleme hands.type_delay_ms ayarıdır (varsayılan 12 ms; kısa bekleme gerçek uygulamada karakter düşürür ya da yineler). Uzun metin için `paste: true` metni panoya koyar, Ctrl+V gönderir ve panonun önceki metnini geri yükler (karakter beklemesi yok, tek hamle; satır sonları olduğu gibi yapıştırılır, Enter basılmaz). Pano önceki içeriği metin değilse ya da boşsa geri yüklenemez, yapıştırılan metin panoda kalır (`clipboard_restored: false`). Tek çağrıda en çok 10000 karakter yazılır. Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa iş yarıda kesilir ve `{cancelled: true, done: n}` döner. Ön plandaki pencere yönetici yetkisindeyse hiçbir şey yazılmaz ve `elevated_window` hatası döner.", en = "Types the text character by character. Characters are sent as Unicode independent of the keyboard layout (including ç, ğ, ı, İ, ö, ş, ü and emoji). A line break (`\\n`) presses the Enter key, a tab (`\\t`) presses the Tab key. The text goes to the focused field of the foreground window; click the field before typing. The wait between characters is the hands.type_delay_ms setting (default 12 ms; a shorter wait drops or repeats characters in real applications). For long text `paste: true` puts the text on the clipboard, sends Ctrl+V and restores the previous clipboard text (no per-character wait, one step; line breaks are pasted as they are, Enter is not pressed). When the previous clipboard content is not text or is empty it cannot be restored and the pasted text stays on the clipboard (`clipboard_restored: false`). At most 10000 characters are typed per call. When the user takes control or pc.release is called, the work stops half way and `{cancelled: true, done: n}` is returned. When the foreground window runs with administrator rights, nothing is typed and the error `elevated_window` is returned." }
+when_to_use = { tr = "Bir alana yazı girmek için; arama kutusuna sorgu yazmak için; Türkçe karakter ya da emoji yazmak için.", en = "To enter text in a field; to type a query in a search box; to type Turkish characters or emoji." }
+keywords = { tr = "yaz klavye metin type text yazı gir türkçe karakter emoji bilgisayar kontrolü eller", en = "type keyboard text write enter turkish characters emoji computer control hands" }
+returns = { tr = "typed (yazılan karakter sayısı), units (gönderilen giriş birimi; yapıştırmada yok), pasted (yapıştırmada true), clipboard_restored (yapıştırmada panonun eski metni geri yüklendi mi), text. İptalde cancelled (true) ve done (yazılan karakter).", en = "typed (characters typed), units (input units sent; absent when pasting), pasted (true when pasting), clipboard_restored (whether the old clipboard text was restored when pasting), text. When cancelled: cancelled (true) and done (characters typed)." }
+settings = ["hands.type_delay_ms", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["text"]
+[command.params.properties.text]
+type = "string"
+description = { tr = "Yazılacak metin.", en = "The text to type." }
+[command.params.properties.delay_ms]
+type = "integer"
+minimum = 0
+maximum = 2000
+description = { tr = "Her karakterden sonra beklenecek süre (ms, 0-2000). Verilmezse hands.type_delay_ms ayarı (varsayılan 12). 0 bekleme yapmaz. `paste` doğruysa kullanılmaz.", en = "Wait after every character (ms, 0-2000). When not given, the hands.type_delay_ms setting (default 12). 0 means no wait. Not used when `paste` is true." }
+[command.params.properties.paste]
+type = "boolean"
+description = { tr = "Doğruysa metin karakter karakter yazılmaz: panoya konur, Ctrl+V gönderilir, panonun önceki metni geri yüklenir. Uzun metin için hızlı ve güvenilirdir. Pano önceki içeriği metin değilse ya da boşsa geri yüklenemez. Varsayılan false.", en = "When true the text is not typed character by character: it is put on the clipboard, Ctrl+V is sent and the previous clipboard text is restored. Fast and reliable for long text. When the previous clipboard content is not text or is empty it cannot be restored. Default false." }
+[command.params.properties.paste_wait_ms]
+type = "integer"
+minimum = 0
+maximum = 5000
+description = { tr = "Yalnız `paste` ile: Ctrl+V'den sonra pano geri yüklenmeden önce beklenecek süre (ms, 0-5000). Varsayılan 250; uygulama panoyu geç okuyorsa artır.", en = "Only with `paste`: how long to wait after Ctrl+V before the clipboard is restored (ms, 0-5000). Default 250; raise it when the application reads the clipboard late." }
+[[command.examples]]
+params = { text = "Merhaba dünya" }
+note = { tr = "Odaktaki alana yaz.", en = "Type into the focused field." }
+[[command.examples]]
+params = { text = "çğıİöşü 😀", delay_ms = 20 }
+note = { tr = "Türkçe karakter ve emoji, yavaş.", en = "Turkish characters and emoji, slowly." }
+[[command.examples]]
+params = { text = "Uzun bir paragraf ...", paste = true }
+note = { tr = "Uzun metni yapıştırarak gir; pano eski metnine döner.", en = "Enter long text by pasting; the clipboard returns to its old text." }
+[[command]]
+id = "pc.key"
+title = { tr = "Tuşa bas", en = "Press keys" }
+summary = { tr = "Bir tuşa ya da tuş bileşimine basar ve bırakır (örn. `ctrl+shift+t`). Tuşlar yazıldığı sırayla basılır, ters sırayla bırakılır. `repeat` bileşimi kaç kez basacağını verir. Tuş adları küçük büyük harf fark etmez: a-z, 0-9, f1-f24, enter, esc, tab, space, backspace, delete, insert, home, end, pageup, pagedown, up, down, left, right, ctrl, shift, alt, win (sağ tuşlar: rctrl, rshift, ralt, rwin), capslock, numlock, pause, printscreen, numpad0-numpad9, noktalama adları (minus, equals, comma, period, slash, semicolon, quote, lbracket, rbracket, backslash, backtick) ve artı için plus. Tuşlar `+` ile birleştirilir. Tarama kodu klavyenin fiziksel konumudur; harf yazmak için pc.type kullan. ASCII olmayan tek karakter (ç, ö, ş...) Unicode olarak gider. Bilinmeyen tuş adı `bad_key` hatası verir ve hiçbir tuş basılmaz. Ön plandaki pencere yönetici yetkisindeyse hiçbir tuş gitmez ve `elevated_window` hatası döner.", en = "Presses and releases a key or key combination (for example `ctrl+shift+t`). Keys are pressed in the written order and released in reverse order. `repeat` gives how many times the combination is pressed. Key names are case-insensitive: a-z, 0-9, f1-f24, enter, esc, tab, space, backspace, delete, insert, home, end, pageup, pagedown, up, down, left, right, ctrl, shift, alt, win (right keys: rctrl, rshift, ralt, rwin), capslock, numlock, pause, printscreen, numpad0-numpad9, punctuation names (minus, equals, comma, period, slash, semicolon, quote, lbracket, rbracket, backslash, backtick) and plus for the plus key. Keys are joined with `+`. The scan code is the physical position on the keyboard; use pc.type to write letters. A single non-ASCII character (ç, ö, ş...) is sent as Unicode. An unknown key name gives the error `bad_key` and no key is pressed. When the foreground window runs with administrator rights, no key is sent and the error `elevated_window` is returned." }
+when_to_use = { tr = "Kısayol kullanmak (ctrl+c, alt+f4), Enter ya da Esc'ye basmak, ok tuşlarıyla gezmek için.", en = "To use a shortcut (ctrl+c, alt+f4), press Enter or Esc, or move with the arrow keys." }
+keywords = { tr = "tuş klavye kısayol bileşim ctrl alt shift enter esc ok tuşları bilgisayar kontrolü eller", en = "key keyboard shortcut combination ctrl alt shift enter esc arrow keys computer control hands" }
+returns = { tr = "keys, repeat, text. Hata: bad_key (bilinmeyen tuş), elevated_window, user_has_control.", en = "keys, repeat, text. Errors: bad_key (unknown key), elevated_window, user_has_control." }
+settings = ["hands.action_delay_ms", "hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["keys"]
+[command.params.properties.keys]
+type = "string"
+description = { tr = "Tuş bileşimi, `+` ile birleşik (örn. `ctrl+c`, `alt+f4`, `enter`).", en = "Key combination joined with `+` (for example `ctrl+c`, `alt+f4`, `enter`)." }
+[command.params.properties.repeat]
+type = "integer"
+minimum = 1
+maximum = 100
+description = { tr = "Bileşime kaç kez basılacağı (1-100). Varsayılan 1.", en = "How many times the combination is pressed (1-100). Default 1." }
+[[command.examples]]
+params = { keys = "ctrl+shift+t" }
+note = { tr = "Kapanan sekmeyi geri aç.", en = "Reopen the closed tab." }
+[[command.examples]]
+params = { keys = "down", repeat = 3 }
+note = { tr = "Aşağı ok tuşuna 3 kez bas.", en = "Press the down arrow 3 times." }
+[[command]]
+id = "pc.hold_key"
+title = { tr = "Tuşu basılı tut", en = "Hold keys down" }
+summary = { tr = "Tuşu ya da tuş bileşimini `duration_ms` süre basılı tutar, sonra bırakır. Tuş adları pc.key ile aynıdır. Basılı tutarken kullanıcı kontrolü alırsa ya da pc.release çağrılırsa tuşlar hemen bırakılır. Yalnız tarama kodlu tuşlar basılı tutulur; metin için pc.type kullan. Ön plandaki pencere yönetici yetkisindeyse hiçbir tuş gitmez ve `elevated_window` hatası döner.", en = "Holds a key or key combination down for `duration_ms`, then releases it. Key names are the same as in pc.key. When the user takes control while holding, or pc.release is called, the keys are released at once. Only scan-code keys are held; use pc.type for text. When the foreground window runs with administrator rights, no key is sent and the error `elevated_window` is returned." }
+when_to_use = { tr = "Oyunda ya da uygulamada bir tuşu bir süre basılı tutmak için (örn. ok tuşuyla yürümek).", en = "To hold a key down for a while in a game or application (for example walking with an arrow key)." }
+keywords = { tr = "tuşu basılı tut hold key süre klavye bilgisayar kontrolü eller", en = "hold key down duration keyboard computer control hands" }
+returns = { tr = "keys, held_ms (gerçek basılı kalma süresi), text. İptalde cancelled (true).", en = "keys, held_ms (real time held), text. When cancelled: cancelled (true)." }
+settings = ["hands.stop_key"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["keys", "duration_ms"]
+[command.params.properties.keys]
+type = "string"
+description = { tr = "Tuş ya da tuş bileşimi (örn. `shift`, `ctrl+up`).", en = "Key or key combination (for example `shift`, `ctrl+up`)." }
+[command.params.properties.duration_ms]
+type = "integer"
+minimum = 1
+maximum = 60000
+description = { tr = "Basılı tutma süresi (ms, 1-60000).", en = "How long to hold (ms, 1-60000)." }
+[[command.examples]]
+params = { keys = "right", duration_ms = 1500 }
+note = { tr = "Sağ ok tuşunu 1,5 saniye basılı tut.", en = "Hold the right arrow for 1.5 seconds." }
+[[command]]
+id = "pc.wait"
+title = { tr = "Bekle", en = "Wait" }
+summary = { tr = "Verilen süre bekler (en çok 60000 ms). Kullanıcı kontrolü alırsa ya da pc.release çağrılırsa bekleme erken biter ve `{cancelled: true}` döner. Fare, klavye ve ekran kullanılmaz. Bir pencerenin ya da öğenin görünmesini beklemek için pc.wait_for daha uygundur.", en = "Waits the given time (at most 60000 ms). When the user takes control or pc.release is called, the wait ends early and `{cancelled: true}` is returned. The mouse, keyboard and screen are not used. To wait for a window or element to appear, pc.wait_for is more suitable." }
+when_to_use = { tr = "Bir uygulamanın açılmasını ya da animasyonun bitmesini sabit süre beklemek için.", en = "To wait a fixed time for an application to open or an animation to end." }
+keywords = { tr = "bekle süre bekleme wait sleep bilgisayar kontrolü eller", en = "wait delay sleep pause computer control hands" }
+returns = { tr = "waited_ms (beklenen süre), text. İptalde cancelled (true).", en = "waited_ms (time waited), text. When cancelled: cancelled (true)." }
+settings = ["hands.stop_key"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["ms"]
+[command.params.properties.ms]
+type = "integer"
+minimum = 0
+maximum = 60000
+description = { tr = "Bekleme süresi (ms, 0-60000).", en = "Wait time (ms, 0-60000)." }
+[[command.examples]]
+params = { ms = 1000 }
+note = { tr = "1 saniye bekle.", en = "Wait 1 second." }

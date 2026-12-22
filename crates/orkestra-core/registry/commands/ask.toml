@@ -1,0 +1,96 @@
+# Komut defteri: ajanın kullanıcıya sorduğu sorular (INT-008, üçüncü yapım işi, karar 8). Özellik `agent_tools`; kapalıyken her komut
+# feature_off döner ve MCP araç listesinde `ask_*` araçları görünmez. Soru kartı onay listesinin gittiği her yere gider:
+# panel (ask.requested olayı), uzak kapıdaki telefon ve Telegram bağlayıcısı. Çekirdek tarafı crates/orkestra-daemon/src/agent_tools.rs.
+
+[[command]]
+id = "ask.user"
+title = { tr = "Kullanıcıya soru sor", en = "Ask the user a question" }
+summary = { tr = "Kullanıcıya bir soru kartı açar ve cevabı bekleyip döndürür. Seçenek verilirse kart düğme gösterir (`multi` açıksa birden çok seçilir); verilmezse kullanıcı serbest metin yazar. Kart panelde, uzak kapıdaki telefonda ve Telegram bağlayıcısında görünür; ilk gelen cevap geçerlidir. Süre dolarsa `timeout` hatası döner, uydurma cevap dönmez. Bekleme sürerken ajan ağacında oturumun durumu `soru bekliyor` olur.", en = "Opens a question card for the user and waits for the answer and returns it. When options are given the card shows buttons (several can be chosen when `multi` is on); otherwise the user types free text. The card shows in the panel, on the phone over the remote door and in the Telegram connector; the first answer wins. When the time runs out a `timeout` error returns, never an invented answer. While waiting, the session's state in the agent tree is `waiting for an answer`." }
+when_to_use = { tr = "Ajan işe devam etmek için kullanıcının bir kararına ya da bilgisine ihtiyaç duyduğunda (hangi seçenek, hangi dosya, onay dışı bir tercih); programın kendi soru aracı varsa önce o kullanılır, bu araç ek araçtır.", en = "When the agent needs a decision or a fact from the user to go on (which option, which file, a choice that is not an approval); when the program has its own question tool use that first, this tool is an extra." }
+keywords = { tr = "soru sor kullanıcıya cevap seçenek kart bekle onay dışı tercih telefon telegram", en = "ask question user answer option card wait choice phone telegram" }
+returns = { tr = "ask_id, answer (seçenek yoksa metin; `multi` açıkken seçilenlerin listesi), answered_by (kimin cevapladığı), asked_at. Hata kodları: timeout (süre doldu), cancelled (oturum kapandı), bad_params.", en = "ask_id, answer (text when there are no options; the list of chosen options when `multi` is on), answered_by (who answered), asked_at. Error codes: timeout (time ran out), cancelled (the session closed), bad_params." }
+settings = ["ask.timeout_minutes", "agent_tools.enabled"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["question"]
+[command.params.properties.question]
+type = "string"
+description = { tr = "Kullanıcıya gösterilen soru (en çok 2000 karakter).", en = "The question shown to the user (2000 characters at most)." }
+[command.params.properties.options]
+type = "array"
+description = { tr = "Seçenekler (en çok 20 metin). Boşsa kullanıcı serbest metin yazar.", en = "Options (20 texts at most). When empty the user types free text." }
+[command.params.properties.options.items]
+type = "string"
+[command.params.properties.multi]
+type = "boolean"
+description = { tr = "Açıksa birden çok seçenek seçilir (yalnız seçenek verilmişse).", en = "When on, several options can be chosen (only when options are given)." }
+[command.params.properties.timeout_minutes]
+type = "integer"
+minimum = 1
+maximum = 1440
+description = { tr = "Cevap için en çok beklenecek süre, dakika (varsayılan ask.timeout_minutes).", en = "Longest wait for the answer, in minutes (default ask.timeout_minutes)." }
+[command.params.properties.terminal_id]
+type = "integer"
+description = { tr = "Sorunun bağlanacağı oturum (terminal). Ajan kendi oturumundan çağırınca boş bırakılır.", en = "The session (terminal) the question belongs to. Left empty when an agent calls from its own session." }
+[[command.examples]]
+params = { question = "Hangi dalda çalışayım?", options = ["main", "gelistirme"] }
+note = { tr = "İki düğmeli soru.", en = "A question with two buttons." }
+[[command.examples]]
+params = { question = "Rapor dosyasına ne ad verilsin?", timeout_minutes = 10 }
+note = { tr = "Serbest metin sorusu, 10 dakika bekler.", en = "A free text question, waits 10 minutes." }
+
+[[command]]
+id = "ask.list"
+title = { tr = "Bekleyen soruları listele", en = "List pending questions" }
+summary = { tr = "Cevap bekleyen soru kartlarını listeler: kimlik, soru, seçenekler, `multi`, soran oturum, açılış ve bitiş zamanı.", en = "Lists the question cards waiting for an answer: id, question, options, `multi`, the asking session, open and expiry time." }
+when_to_use = { tr = "Kullanıcı 'hangi sorular bekliyor' diye sorduğunda ya da arayüz açılırken; cevap vermeden önce kimliği bulmak için.", en = "When the user asks 'which questions are waiting', when the interface opens, or to find the id before answering." }
+keywords = { tr = "bekleyen sorular liste kart cevap bekleyen soru", en = "pending questions list card waiting question" }
+returns = { tr = "asks: soru kartları (ask_id, question, options, multi, terminal_id, actor, at, expires_at)", en = "asks: the question cards (ask_id, question, options, multi, terminal_id, actor, at, expires_at)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = {  }
+note = { tr = "Bekleyen sorular.", en = "Pending questions." }
+
+[[command]]
+id = "ask.answer"
+title = { tr = "Soruyu cevapla", en = "Answer a question" }
+summary = { tr = "Bekleyen bir soru kartını cevaplar ve bekleyen ajana cevabı verir. Yalnız kullanıcı ya da `onayla` kapsamlı eşleşmiş cihaz cevaplar; ajan kendi sorusunu cevaplayamaz. Seçenekli soruda cevap seçeneklerden biri olmalıdır (`multi` açıksa liste ya da `;` ile ayrılmış metin); seçeneksiz soruda serbest metindir. Aynı soruya ikinci cevap `not_found` verir.", en = "Answers a pending question card and hands the answer to the waiting agent. Only the user or a paired device with the `onayla` scope answers; an agent cannot answer its own question. For a question with options the answer must be one of them (a list, or text separated by `;`, when `multi` is on); for a question without options it is free text. A second answer to the same question gives `not_found`." }
+when_to_use = { tr = "Kullanıcı panelde, telefonda ya da Telegram'da bir soruya cevap verdiğinde; kullanıcı 'şu soruya şunu cevapla' dediğinde.", en = "When the user answers a question in the panel, on the phone or in Telegram; when the user says 'answer that question with this'." }
+keywords = { tr = "soru cevapla cevap ver kart düğme seçenek telefon telegram", en = "answer question reply card button option phone telegram" }
+returns = { tr = "ask_id, answer (kaydedilen cevap)", en = "ask_id, answer (the recorded answer)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "onayla"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["ask_id", "answer"]
+[command.params.properties.ask_id]
+type = "string"
+description = { tr = "ask.list ya da ask.requested olayındaki kimlik.", en = "Id from ask.list or the ask.requested event." }
+[command.params.properties.answer]
+description = { tr = "Cevap: metin (seçeneksiz soru ya da tek seçenek) ya da seçenek listesi (`multi`).", en = "The answer: text (a question without options, or one option) or a list of options (`multi`)." }
+[[command.examples]]
+params = { ask_id = "a1b2c3d4e5f6", answer = "main" }
+note = { tr = "Bir seçeneği seç.", en = "Choose one option." }

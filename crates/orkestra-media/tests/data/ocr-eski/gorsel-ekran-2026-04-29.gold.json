@@ -1,0 +1,26 @@
+{
+  "image": "gorsel-ekran-2026-04-29.png",
+  "imageSha256": "25e952858046270ffdaec4e01f4a4418738eef931aa8e28cce6e72c85a87b3ca",
+  "width": 1121,
+  "height": 727,
+  "expectedWords": 89,
+  "regions": [
+    { "id": "R01", "text": "Deployment Checks", "box": { "x": 72, "y": 27, "w": 156, "h": 17 } },
+    { "id": "R02", "text": "No checks configured", "box": { "x": 483, "y": 69, "w": 140, "h": 17 } },
+    { "id": "R03", "text": "Use events or statuses from your checks provider", "box": { "x": 419, "y": 98, "w": 269, "h": 17 } },
+    { "id": "R04", "text": "to determine when a deployment is promoted", "box": { "x": 429, "y": 114, "w": 248, "h": 17 } },
+    { "id": "R05", "text": "to Production.", "box": { "x": 514, "y": 131, "w": 79, "h": 16 } },
+    { "id": "R06", "text": "Add Checks", "box": { "x": 527, "y": 175, "w": 67, "h": 17 } },
+    { "id": "R07", "text": "Learn more about Deployment Checks", "box": { "x": 71, "y": 251, "w": 209, "h": 17 } },
+    { "id": "R08", "text": "Rolling Releases", "box": { "x": 71, "y": 332, "w": 135, "h": 19 } },
+    { "id": "R09", "text": "Configure rolling release settings for your production environment. Rolling releases allow you to gradually deploy changes to users by defining a percentage of traffic for each stage.", "box": { "x": 71, "y": 367, "w": 963, "h": 18 } },
+    { "id": "R10", "text": "Disabled", "box": { "x": 113, "y": 399, "w": 51, "h": 18 } },
+    { "id": "R11", "text": "This feature is available on the Pro plan", "box": { "x": 71, "y": 454, "w": 229, "h": 18 } },
+    { "id": "R12", "text": "Save", "box": { "x": 991, "y": 453, "w": 37, "h": 19 } },
+    { "id": "R13", "text": "Prioritize Production Builds", "box": { "x": 71, "y": 537, "w": 216, "h": 19 } },
+    { "id": "R14", "text": "Builds for Production environment will be prioritized over Pre-Production environments.", "box": { "x": 71, "y": 570, "w": 468, "h": 19 } },
+    { "id": "R15", "text": "Enabled", "box": { "x": 113, "y": 603, "w": 49, "h": 18 } },
+    { "id": "R16", "text": "Learn more about Prioritize Production Builds", "box": { "x": 71, "y": 661, "w": 251, "h": 18 } },
+    { "id": "R17", "text": "Save", "box": { "x": 991, "y": 661, "w": 37, "h": 19 } }
+  ]
+}

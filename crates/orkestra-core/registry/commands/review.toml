@@ -1,0 +1,176 @@
+# Komut defteri: review (adım 5a, MIMARI §13.3).
+
+[[command]]
+id = "review.start"
+title = { tr = "Çok modelli inceleme başlat", en = "Start a multi-model review" }
+summary = { tr = "Bir git klasöründeki değişikliği (taban kayda göre fark; çalışma kopyasındaki işlenmemiş değişiklik ve yeni dosyalar dahil) dosya kümelerine böler (ayar review.max_parts) ve her kümeyi iki farklı inceleyiciye verir. İnceleyiciler salt okur açılır, aynı anda çalışır ve bulgularını review.finding ile yazar. Yazan oturum kendi işinin inceleyicisi olamaz. Ajan sınırı (agents.max_running) yetmezse hiçbir inceleyici açılmaz ve neden yazılır.", en = "Splits the change in a git folder (diff against a base commit, including uncommitted changes and new files of the working copy) into file groups (setting review.max_parts) and gives every group to two different reviewers. Reviewers open read only, run at the same time and write their findings with review.finding. The session that wrote the work cannot review it. When the agent limit (agents.max_running) is too small no reviewer opens and the reason is written." }
+when_to_use = { tr = "\"bu işi incelet\", \"iki modele kod incelemesi yaptır\", \"değişikliği farklı modellere baktır\", \"bu dalı gözden geçirt\" denince.", en = "When the user says \"have this reviewed\", \"get two models to review the code\", \"let different models look at the change\", \"review this branch\"." }
+keywords = { tr = "inceleme incelet kod incelemesi gözden geçir değişiklik fark bulgu iki model çok modelli denetle", en = "review code review multi-model diff change findings second opinion audit inspect" }
+returns = { tr = "review: inceleme kaydı (review_id, state, path, base, parts, reviewers, created_at)", en = "review: the review record (review_id, state, path, base, parts, reviewers, created_at)" }
+settings = ["review.max_parts", "agents.max_running"]
+permission = "write"
+undo = "review.stop"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.path]
+type = "string"
+format = "path"
+description = { tr = "İncelenecek git klasörü (tam yol). path ya da project_id'den biri verilir.", en = "Git folder to review (full path). Give path or project_id." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Proje kimliği; klasör projenin ana klasörüdür.", en = "Project id; the folder is the project's main folder." }
+[command.params.properties.base]
+type = "string"
+description = { tr = "Taban kayıt ya da dal; fark bu kayda göredir. Verilmezse HEAD~1 (son kayıt).", en = "Base commit or branch; the diff is against it. Defaults to HEAD~1 (the last commit)." }
+[command.params.properties.reviewers]
+type = "array"
+description = { tr = "İnceleyiciler. Verilmezse üye bölümü olan ilk iki ajan programı; tek program varsa aynı programın iki ayrı oturumu.", en = "Reviewers. Without it the first two agent programs that have a member section; with one program, two separate sessions of it." }
+[command.params.properties.reviewers.items]
+type = "object"
+[command.params.properties.reviewers.items.properties.program]
+type = "string"
+description = { tr = "Ajan programı (agent.list).", en = "Agent program (agent.list)." }
+[command.params.properties.reviewers.items.properties.model]
+type = "string"
+description = { tr = "Model; verilmezse varsayılan.", en = "Model; default when missing." }
+[command.params.properties.reviewers.items.properties.effort]
+type = "string"
+description = { tr = "Çaba düzeyi; verilmezse varsayılan.", en = "Effort level; default when missing." }
+[command.params.properties.reviewers.items.properties.terminal_id]
+type = "integer"
+description = { tr = "Bu inceleyicinin bağlı olduğu mevcut terminal. Yazan oturumun terminali olamaz; yazarsa istek reddedilir.", en = "An existing terminal this reviewer is tied to. It cannot be the author's terminal; the request is refused if it is." }
+[command.params.properties.focus]
+type = "string"
+description = { tr = "İnceleyicilere odak metni (neye dikkat edilsin).", en = "Focus text for the reviewers (what to look at)." }
+[command.params.properties.author_terminal_id]
+type = "integer"
+description = { tr = "İşi yazan oturumun terminali. Verilmezse çağıran ajanın kendi terminali.", en = "Terminal of the session that wrote the work. Defaults to the calling agent's own terminal." }
+[[command.examples]]
+params = { path = "C:/kod/proje", base = "main", focus = "Hata yollarına ve yarış durumlarına bak." }
+note = { tr = "Dalın main'e göre farkını iki modele incelet.", en = "Have two models review the branch's diff against main." }
+
+[[command]]
+id = "review.finding"
+title = { tr = "İnceleme bulgusu yaz", en = "Write a review finding" }
+summary = { tr = "İncelemenin bir inceleyicisi bulgusunu yazar: önem (P0 engel, P1 ciddi, P2 orta, P3 küçük), dosya, satır, bulgu, kanıt. verdict \"ok\" bir yerin sorunsuz olduğunu söyler. no_findings=true: hiç bulgu yoksa \"bulgu yok\" der; bulgu yazdıktan sonra gelirse \"yazacağım başka bulgu yok\" demektir ve inceleyici işini bitirmiş sayılır. Başka oturum bu komutu çağıramaz.", en = "A reviewer of the review writes its finding: severity (P0 blocker, P1 serious, P2 medium, P3 minor), file, line, finding, evidence. verdict \"ok\" says a spot is fine. no_findings=true: says \"no findings\" when there are none; after findings it means \"I have no more to write\" and the reviewer counts as finished. Any other session cannot call it." }
+when_to_use = { tr = "Yalnız inceleyici oturumu, görev metninin istediği biçimde bulgu yazarken ve işini bitirirken kullanır.", en = "Only the reviewer session uses it, to write findings and to finish as the task file asks." }
+keywords = { tr = "bulgu yaz inceleme sonucu önem satır kanıt bulgu yok", en = "write finding review result severity line evidence no findings" }
+returns = { tr = "review: güncel inceleme kaydı; reviewer: çağıran inceleyicinin durumu (found, no_findings, running)", en = "review: the updated review record; reviewer: the calling reviewer's state (found, no_findings, running)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["review_id"]
+[command.params.properties.review_id]
+type = "string"
+description = { tr = "İnceleme kimliği (görev metninde yazar).", en = "Review id (written in the task file)." }
+[command.params.properties.severity]
+type = "string"
+enum = ["P0", "P1", "P2", "P3"]
+description = { tr = "Önem: P0 engel, P1 ciddi, P2 orta, P3 küçük. verdict \"issue\" iken zorunlu.", en = "Severity: P0 blocker, P1 serious, P2 medium, P3 minor. Required when verdict is \"issue\"." }
+[command.params.properties.file]
+type = "string"
+description = { tr = "Bulgunun dosyası (depo köküne göre yol).", en = "File of the finding (path relative to the repository root)." }
+[command.params.properties.line]
+type = "integer"
+minimum = 1
+description = { tr = "Bulgunun satırı (yeni dosyadaki).", en = "Line of the finding (in the new file)." }
+[command.params.properties.finding]
+type = "string"
+description = { tr = "Bulgu: hata, tetikleyen durum, etki.", en = "The finding: the fault, what triggers it, the effect." }
+[command.params.properties.evidence]
+type = "string"
+description = { tr = "Kanıt: kod parçası, komut çıktısı ya da akıl yürütme.", en = "Evidence: code, command output or reasoning." }
+[command.params.properties.verdict]
+type = "string"
+enum = ["issue", "ok"]
+description = { tr = "issue (varsayılan): sorun var. ok: bu yer sorunsuz.", en = "issue (default): there is a problem. ok: this spot is fine." }
+[command.params.properties.no_findings]
+type = "boolean"
+description = { tr = "true: bulgu yok ya da başka bulgu yok; inceleyici işini bitirir.", en = "true: no findings or no more findings; the reviewer finishes." }
+[[command.examples]]
+params = { review_id = "r-1a2b3c4d", severity = "P1", file = "src/lib.rs", line = 42, finding = "Boş liste gelince sıfıra bölünüyor.", evidence = "let ort = toplam / liste.len();" }
+note = { tr = "Bir ciddi bulgu yaz.", en = "Write a serious finding." }
+
+[[command]]
+id = "review.show"
+title = { tr = "İncelemeyi göster", en = "Show a review" }
+summary = { tr = "İncelemenin özetini verir: önem başına sayı, birleştirilmiş bulgu grupları, ayrışan gruplar (iki inceleyici aynı yerde çelişiyor; her biri için debate.start girdisi hazır), inceleyicilerin durumu (running, found, no_findings = \"bulgu yok\", no_answer = \"cevap yok\") ve parçalar.", en = "Returns the review summary: count per severity, merged finding groups, divergent groups (two reviewers contradict at the same spot; a ready debate.start input for each), reviewer states (running, found, no_findings = \"no findings\", no_answer = \"no answer\") and the parts." }
+when_to_use = { tr = "İncelemenin bulgularına, ayrışan gruplara ve hangi inceleyicinin cevap vermediğine bakmak için.", en = "To read the findings, the divergent groups and which reviewer gave no answer." }
+keywords = { tr = "inceleme göster bulgular özet ayrışan çelişki inceleyici durumu", en = "show review findings summary divergent contradiction reviewer state" }
+returns = { tr = "review, counts (P0..P3), groups (group_id, file, line_from, line_to, severity, divergent, findings), divergent (grup kimlikleri), reviewers (name, terminal_id, program, state, parts), parts (part, files), debate_prefill (grup kimliği → debate.start girdisi)", en = "review, counts (P0..P3), groups (group_id, file, line_from, line_to, severity, divergent, findings), divergent (group ids), reviewers (name, terminal_id, program, state, parts), parts (part, files), debate_prefill (group id → debate.start input)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["review_id"]
+[command.params.properties.review_id]
+type = "string"
+description = { tr = "İnceleme kimliği (review.list).", en = "Review id (review.list)." }
+[[command.examples]]
+params = { review_id = "r-1a2b3c4d" }
+note = { tr = "İncelemenin özetini göster.", en = "Show the review summary." }
+
+[[command]]
+id = "review.list"
+title = { tr = "İncelemeleri listele", en = "List reviews" }
+summary = { tr = "Bütün incelemelerin kısa kartını verir: kimlik, durum, klasör, taban, önem sayıları, inceleyici durumları.", en = "Returns the short card of every review: id, state, folder, base, severity counts, reviewer states." }
+when_to_use = { tr = "Hangi incelemelerin çalıştığını ya da bittiğini görmek için.", en = "To see which reviews run or finished." }
+keywords = { tr = "incelemeler liste çalışan biten durum", en = "reviews list running finished state" }
+returns = { tr = "reviews: kart listesi (review_id, state, path, base, counts, reviewers, created_at)", en = "reviews: list of cards (review_id, state, path, base, counts, reviewers, created_at)" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Bütün incelemeler.", en = "Every review." }
+
+[[command]]
+id = "review.stop"
+title = { tr = "İncelemeyi durdur", en = "Stop a review" }
+summary = { tr = "Çalışan incelemeyi durdurur: henüz bitirmemiş inceleyiciler \"cevap yok\" olur, inceleyici terminalleri kapanır. Yazılmış bulgular kalır.", en = "Stops a running review: reviewers that have not finished become \"no answer\" and the reviewer terminals close. Findings already written stay." }
+when_to_use = { tr = "İnceleme artık gerekmediğinde ya da çok uzadığında.", en = "When the review is no longer needed or takes too long." }
+keywords = { tr = "incelemeyi durdur iptal et kapat", en = "stop review cancel close" }
+returns = { tr = "review: güncel inceleme kaydı (state stopped)", en = "review: the updated review record (state stopped)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["review_id"]
+[command.params.properties.review_id]
+type = "string"
+description = { tr = "İnceleme kimliği (review.list).", en = "Review id (review.list)." }
+[[command.examples]]
+params = { review_id = "r-1a2b3c4d" }
+note = { tr = "İncelemeyi durdur.", en = "Stop the review." }

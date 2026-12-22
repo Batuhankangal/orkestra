@@ -1,0 +1,89 @@
+# Komut defteri: sürekli çalışma ve mesaj bağlayıcısı (adım 4, karar 8 ve 10).
+
+[[command]]
+id = "app.autostart.status"
+title = { tr = "Kendiliğinden başlama durumu", en = "Start at sign-in status" }
+summary = { tr = "Çekirdeğin Windows oturumu açılınca kendiliğinden başlayıp başlamadığını okur: kullanıcının oturum açılış kaydında (HKCU Run) Orkestra değeri var mı, hangi komutu taşıyor, bu çekirdeği mi gösteriyor.", en = "Reads whether the core starts by itself when the Windows session opens: is there an Orkestra value in the user's sign-in record (HKCU Run), which command it holds, does it point at this core." }
+when_to_use = { tr = "Kullanıcı Orkestra'nın bilgisayar açılınca kendiliğinden başlayıp başlamadığını sorduğunda.", en = "When the user asks whether Orkestra starts by itself when the computer starts." }
+keywords = { tr = "kendiliğinden başla otomatik başlat açılışta başlat bilgisayar açılınca windows başlangıç oturum açılışı", en = "start automatically autostart start at login start at boot when the computer starts windows startup sign in" }
+returns = { tr = "enabled, command (kayıttaki komut), expected (bu çekirdeğin komutu), matches (kayıt bu çekirdeği mi gösteriyor), key (kayıt yolu), value_name", en = "enabled, command (the command in the record), expected (this core's command), matches (does the record point at this core), key (record path), value_name" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.5.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Açılışta başlıyor mu?", en = "Does it start at sign-in?" }
+
+[[command]]
+id = "app.autostart.enable"
+title = { tr = "Kendiliğinden başlamayı aç", en = "Turn on start at sign-in" }
+summary = { tr = "Kullanıcının oturum açılış kaydına (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run, değer 'Orkestra') bu çekirdeğin komutunu yazar; Windows oturumu açılınca çekirdek pencere olmadan başlar ve ajanlar sürer. Yönetici izni istemez; yalnız bu kullanıcıyı etkiler.", en = "Writes this core's command into the user's sign-in record (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run, value 'Orkestra'); when the Windows session opens the core starts without a window and the agents go on. Needs no administrator rights; affects only this user." }
+when_to_use = { tr = "Kullanıcı Orkestra'nın bilgisayar açılınca kendiliğinden başlamasını istediğinde.", en = "When the user wants Orkestra to start by itself when the computer starts." }
+keywords = { tr = "kendiliğinden başlat aç otomatik başlat açılışta çalışsın bilgisayar açılınca başlasın", en = "turn on autostart start automatically run at login start with windows" }
+returns = { tr = "app.autostart.status ile aynı alanlar ve changed (kayıt değişti mi)", en = "The fields of app.autostart.status and changed (did the record change)" }
+settings = []
+permission = "write"
+undo = "app.autostart.disable"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Açılışta başlasın.", en = "Start at sign-in." }
+
+[[command]]
+id = "app.autostart.disable"
+title = { tr = "Kendiliğinden başlamayı kapat", en = "Turn off start at sign-in" }
+summary = { tr = "Kullanıcının oturum açılış kaydındaki 'Orkestra' değerini kaldırır. Çalışan çekirdeğe ve ajanlara dokunmaz.", en = "Removes the 'Orkestra' value from the user's sign-in record. The running core and agents are not touched." }
+when_to_use = { tr = "Kullanıcı Orkestra'nın açılışta kendiliğinden başlamasını istemediğinde.", en = "When the user does not want Orkestra to start by itself at sign-in." }
+keywords = { tr = "kendiliğinden başlamayı kapat otomatik başlatma kapat açılışta çalışmasın", en = "turn off autostart do not start at login remove from startup" }
+returns = { tr = "app.autostart.status ile aynı alanlar ve changed", en = "The fields of app.autostart.status and changed" }
+settings = []
+permission = "write"
+undo = "app.autostart.enable"
+since = "0.5.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Açılışta başlamasın.", en = "Do not start at sign-in." }
+
+[[command]]
+id = "telegram.status"
+title = { tr = "Mesaj bağlayıcısının durumu", en = "Message connector status" }
+summary = { tr = "Telegram bağlayıcısının durumunu verir: açık mı (telegram.enabled), süreci çalışıyor mu, kayıtlı sohbet var mı, şefe mesaj iletimi açık mı, son hata, kayıtlı olmayan sohbetten gelip düşürülen mesaj sayısı. Bağlayıcı çekirdekten ayrı süreçtir; çekirdek bot anahtarını hiç okumaz, yalnız bağlayıcının durum dosyasını okur.", en = "Returns the Telegram connector's state: is it on (telegram.enabled), does its process run, is a chat registered, is forwarding to the chief on, the last error, the number of messages from unregistered chats that were dropped. The connector is a separate process; the core never reads the bot key, only the connector's status file." }
+when_to_use = { tr = "Kullanıcı Telegram'dan haber gelmediğini, onayın telefona düşmediğini ya da bağlayıcının çalışıp çalışmadığını sorduğunda.", en = "When the user says no news arrives on Telegram, the approval does not reach the phone, or asks whether the connector runs." }
+keywords = { tr = "telegram bağlayıcı bot mesaj bildirim gelmiyor sohbet onay telefona gelsin haber durum", en = "telegram connector bot message notification not arriving chat approval to phone news status" }
+returns = { tr = "enabled, running, pid, chat_registered, forward_to_chef, chef_terminal, dropped (düşürülen mesaj sayısı), last_error, updated_at, setup_hint (kurulum komutu)", en = "enabled, running, pid, chat_registered, forward_to_chef, chef_terminal, dropped (number of dropped messages), last_error, updated_at, setup_hint (setup command)" }
+settings = ["telegram.enabled", "telegram.chat_id", "telegram.forward_to_chef", "telegram.chef_terminal"]
+permission = "read"
+undo = "none"
+since = "0.5.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties]
+[[command.examples]]
+params = {}
+note = { tr = "Telegram bağlayıcısı çalışıyor mu?", en = "Does the Telegram connector run?" }

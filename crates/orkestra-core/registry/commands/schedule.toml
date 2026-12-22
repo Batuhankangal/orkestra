@@ -1,0 +1,301 @@
+# INT-008: zamanlanmış iş (schedule.*). 8 komut. Çekirdek tarafı crates/orkestra-daemon/src/zamanlama.rs.
+
+[[command]]
+id = "schedule.list"
+title = { tr = "Zamanlanmış işleri listele", en = "List scheduled jobs" }
+summary = { tr = "Kayıtlı zamanlanmış işleri verir: ad, tür, zaman, açık mı, bir sonraki koşu, son sonuç, şu an koşuyor mu, kuran kimlik ve işin kayıtlı kontrol seviyesi.", en = "Returns the saved scheduled jobs: name, kind, time, whether on, next run, last result, whether running now, who saved it and the job's recorded control level." }
+when_to_use = { tr = "Hangi işlerin kayıtlı olduğunu ve ne zaman koşacağını görmek için.", en = "To see which jobs are saved and when they run." }
+keywords = { tr = "zamanlanmış iş liste cron aralık sonraki koşu", en = "scheduled job list cron interval next run" }
+returns = { tr = "jobs (job_id, name, kind, time, enabled, next_run, next_run_local, last_status, running, created_by, creator_kind, level), count.", en = "jobs (job_id, name, kind, time, enabled, next_run, next_run_local, last_status, running, created_by, creator_kind, level), count." }
+settings = ["schedule.respect_quiet"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+properties = {}
+[[command.examples]]
+params = { }
+note = { tr = "Tüm işleri listele.", en = "List all jobs." }
+
+[[command]]
+id = "schedule.add"
+title = { tr = "Zamanlanmış iş ekle", en = "Add a scheduled job" }
+summary = { tr = "Yeni zamanlanmış iş kaydeder. Tür: ajan görevi (program, model, çaba, proje klasörü, istem) ya da defter komutu (komut kimliği ve parametreleri). Zaman üç biçimden tam biri: at (tek sefer, yerel saat), every_minutes (aralık) ya da cron (5 alan, yerel saat). İş, kuran kimliğin o anki kontrol seviyesiyle koşar ve seviye işin kaydına yazılır. Bir ajan çağırırsa her seviyede kullanıcı onayı bekler.", en = "Saves a new scheduled job. Kind: an agent task (program, model, effort, project folder, prompt) or a registry command (command id and params). Time is exactly one of: at (once, local time), every_minutes (interval) or cron (5 fields, local time). The job runs with the control level of the saving identity at that moment, and the level is written in the job record. When an agent calls it, it waits for the user's approval at every level." }
+when_to_use = { tr = "Bir işi belli saatte ya da düzenli aralıkla kendiliğinden koşturmak için.", en = "To run a job by itself at a given time or at a regular interval." }
+keywords = { tr = "zamanlanmış iş ekle kaydet cron aralık tek sefer ajan görevi komut", en = "scheduled job add save cron interval once agent task command" }
+returns = { tr = "job_id, name, kind, time, enabled, next_run, next_run_local, level, creator_kind.", en = "job_id, name, kind, time, enabled, next_run, next_run_local, level, creator_kind." }
+settings = ["schedule.missed", "schedule.respect_quiet"]
+permission = "write"
+undo = "schedule.remove"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "İşin adı (listede görünür).", en = "Name of the job (shown in the list)." }
+[command.params.properties.kind]
+type = "string"
+enum = ["agent", "command"]
+description = { tr = "İş türü: agent (ajan görevi) ya da command (defter komutu). Verilmezse command alanı varsa command, yoksa agent.", en = "Job kind: agent (agent task) or command (registry command). Defaults to command when `command` is given, else agent." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan görevi: ajan programı (agent.list); verilmezse agent.default_program.", en = "Agent task: the agent program (agent.list); defaults to agent.default_program." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Ajan görevi: model adı (isteğe bağlı).", en = "Agent task: model name (optional)." }
+[command.params.properties.effort]
+type = "string"
+description = { tr = "Ajan görevi: çaba düzeyi (isteğe bağlı).", en = "Agent task: effort level (optional)." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Ajan görevi: proje (project.list).", en = "Agent task: the project (project.list)." }
+[command.params.properties.cwd]
+type = "string"
+description = { tr = "Ajan görevi: çalışma klasörü; verilmezse projenin klasörü.", en = "Agent task: working folder; defaults to the project's folder." }
+[command.params.properties.prompt]
+type = "string"
+description = { tr = "Ajan görevi: oturum açılınca gönderilen istem metni.", en = "Agent task: the prompt text sent when the session opens." }
+[command.params.properties.command]
+type = "string"
+description = { tr = "Defter komutu: komut kimliği (ör. app.info). schedule.* komutları ve yalnız WebSocket komutları zamanlanamaz.", en = "Registry command: the command id (e.g. app.info). schedule.* commands and WebSocket-only commands cannot be scheduled." }
+[command.params.properties.params]
+type = "object"
+description = { tr = "Defter komutu: komutun parametreleri; kaydedilirken komutun şemasına göre denetlenir.", en = "Registry command: the command's params; checked against the command's schema when saved." }
+[command.params.properties.at]
+type = "string"
+description = { tr = "Tek sefer: yerel saat, `YYYY-MM-DD HH:MM` (ör. 2026-12-21 09:30). Geçmiş saat kabul edilmez.", en = "Once: local time, `YYYY-MM-DD HH:MM` (e.g. 2026-12-21 09:30). A past time is refused." }
+[command.params.properties.every_minutes]
+type = "integer"
+minimum = 1
+maximum = 525600
+description = { tr = "Aralık: kaç dakikada bir (1 ile 525600 arası). İlk koşu kayıttan bu kadar dakika sonradır.", en = "Interval: every how many minutes (1 to 525600). The first run is this many minutes after saving." }
+[command.params.properties.cron]
+type = "string"
+description = { tr = "Cron ifadesi, 5 alan (dakika saat ay-günü ay hafta-günü), yerel saat. Alan: *, sayı, a-b, a,b, */n, a-b/n; ay ve gün adları (jan, mon) olur. Gün ve hafta-günü ikisi de kısıtlıysa biri uyunca koşar.", en = "Cron expression, 5 fields (minute hour day-of-month month day-of-week), local time. Field: *, number, a-b, a,b, */n, a-b/n; month and day names (jan, mon) work. When both day fields are restricted, either matching runs the job." }
+[command.params.properties.enabled]
+type = "boolean"
+description = { tr = "Kayıttan sonra iş açık mı (varsayılan true).", en = "Whether the job is on after saving (default true)." }
+[[command.examples]]
+params = { name = "Sabah özeti", cron = "30 8 * * 1-5", prompt = "Dünkü değişiklikleri özetle", program = "claude" }
+note = { tr = "Hafta içi her sabah 08:30'da ajan görevi.", en = "An agent task every weekday at 08:30." }
+[[command.examples]]
+params = { name = "Durum", command = "app.info", every_minutes = 30 }
+note = { tr = "Yarım saatte bir app.info koş.", en = "Run app.info every 30 minutes." }
+
+[[command]]
+id = "schedule.update"
+title = { tr = "Zamanlanmış işi düzenle", en = "Edit a scheduled job" }
+summary = { tr = "Var olan işin verilen alanlarını değiştirir (tür, ad, istem, komut, zaman). Zaman verilirse bir sonraki koşu yeniden hesaplanır. İşin kayıtlı kontrol seviyesi değişmez; seviyeyi değiştirmek için işi silip yeniden ekle. Bir ajan çağırırsa her seviyede kullanıcı onayı bekler.", en = "Changes the given fields of an existing job (kind, name, prompt, command, time). When a time is given the next run is recomputed. The job's recorded control level does not change; to change it remove the job and add it again. When an agent calls it, it waits for the user's approval at every level." }
+when_to_use = { tr = "Bir işin adını, zamanını, istemini ya da komutunu değiştirmek için.", en = "To change a job's name, time, prompt or command." }
+keywords = { tr = "zamanlanmış iş düzenle değiştir güncelle", en = "scheduled job edit change update" }
+returns = { tr = "job_id, name, kind, time, enabled, next_run, next_run_local.", en = "job_id, name, kind, time, enabled, next_run, next_run_local." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["job_id"]
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "Düzenlenecek işin kimliği (schedule.list).", en = "Id of the job to edit (schedule.list)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "İşin adı (listede görünür).", en = "Name of the job (shown in the list)." }
+[command.params.properties.kind]
+type = "string"
+enum = ["agent", "command"]
+description = { tr = "İş türü: agent (ajan görevi) ya da command (defter komutu). Verilmezse command alanı varsa command, yoksa agent.", en = "Job kind: agent (agent task) or command (registry command). Defaults to command when `command` is given, else agent." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan görevi: ajan programı (agent.list); verilmezse agent.default_program.", en = "Agent task: the agent program (agent.list); defaults to agent.default_program." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Ajan görevi: model adı (isteğe bağlı).", en = "Agent task: model name (optional)." }
+[command.params.properties.effort]
+type = "string"
+description = { tr = "Ajan görevi: çaba düzeyi (isteğe bağlı).", en = "Agent task: effort level (optional)." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Ajan görevi: proje (project.list).", en = "Agent task: the project (project.list)." }
+[command.params.properties.cwd]
+type = "string"
+description = { tr = "Ajan görevi: çalışma klasörü; verilmezse projenin klasörü.", en = "Agent task: working folder; defaults to the project's folder." }
+[command.params.properties.prompt]
+type = "string"
+description = { tr = "Ajan görevi: oturum açılınca gönderilen istem metni.", en = "Agent task: the prompt text sent when the session opens." }
+[command.params.properties.command]
+type = "string"
+description = { tr = "Defter komutu: komut kimliği (ör. app.info). schedule.* komutları ve yalnız WebSocket komutları zamanlanamaz.", en = "Registry command: the command id (e.g. app.info). schedule.* commands and WebSocket-only commands cannot be scheduled." }
+[command.params.properties.params]
+type = "object"
+description = { tr = "Defter komutu: komutun parametreleri; kaydedilirken komutun şemasına göre denetlenir.", en = "Registry command: the command's params; checked against the command's schema when saved." }
+[command.params.properties.at]
+type = "string"
+description = { tr = "Tek sefer: yerel saat, `YYYY-MM-DD HH:MM` (ör. 2026-12-21 09:30). Geçmiş saat kabul edilmez.", en = "Once: local time, `YYYY-MM-DD HH:MM` (e.g. 2026-12-21 09:30). A past time is refused." }
+[command.params.properties.every_minutes]
+type = "integer"
+minimum = 1
+maximum = 525600
+description = { tr = "Aralık: kaç dakikada bir (1 ile 525600 arası). İlk koşu kayıttan bu kadar dakika sonradır.", en = "Interval: every how many minutes (1 to 525600). The first run is this many minutes after saving." }
+[command.params.properties.cron]
+type = "string"
+description = { tr = "Cron ifadesi, 5 alan (dakika saat ay-günü ay hafta-günü), yerel saat. Alan: *, sayı, a-b, a,b, */n, a-b/n; ay ve gün adları (jan, mon) olur. Gün ve hafta-günü ikisi de kısıtlıysa biri uyunca koşar.", en = "Cron expression, 5 fields (minute hour day-of-month month day-of-week), local time. Field: *, number, a-b, a,b, */n, a-b/n; month and day names (jan, mon) work. When both day fields are restricted, either matching runs the job." }
+[command.params.properties.enabled]
+type = "boolean"
+description = { tr = "Kayıttan sonra iş açık mı (varsayılan true).", en = "Whether the job is on after saving (default true)." }
+[[command.examples]]
+params = { job_id = "s-1a2b3c4d", every_minutes = 60 }
+note = { tr = "İşi saatte bire çevir.", en = "Change the job to hourly." }
+
+[[command]]
+id = "schedule.remove"
+title = { tr = "Zamanlanmış işi sil", en = "Remove a scheduled job" }
+summary = { tr = "İşi ve geçmişini siler. Süren bir koşu varsa o koşu biter, yenisi başlamaz.", en = "Deletes the job and its history. A run in progress finishes; no new run starts." }
+when_to_use = { tr = "Artık gerekmeyen bir işi kaldırmak için.", en = "To remove a job that is no longer needed." }
+keywords = { tr = "zamanlanmış iş sil kaldır", en = "scheduled job remove delete" }
+returns = { tr = "job_id, removed.", en = "job_id, removed." }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["job_id"]
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "Silinecek işin kimliği.", en = "Id of the job to remove." }
+[[command.examples]]
+params = { job_id = "s-1a2b3c4d" }
+note = { tr = "İşi sil.", en = "Remove the job." }
+
+[[command]]
+id = "schedule.enable"
+title = { tr = "Zamanlanmış işi aç", en = "Turn a scheduled job on" }
+summary = { tr = "İşi açar ve bir sonraki koşuyu hesaplar. Geçmişte kalan tek sefer işi açılamaz: zamanı schedule.update ile değiştir.", en = "Turns the job on and computes the next run. A once-job whose time is past cannot be turned on: change its time with schedule.update." }
+when_to_use = { tr = "Bir işi silmeden açıp kapatmak için.", en = "To turn a job on or off without deleting it." }
+keywords = { tr = "zamanlanmış iş aç etkinleştir", en = "scheduled job enable" }
+returns = { tr = "job_id, enabled, next_run.", en = "job_id, enabled, next_run." }
+settings = []
+permission = "write"
+undo = "schedule.disable"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["job_id"]
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "İşin kimliği.", en = "Id of the job." }
+[[command.examples]]
+params = { job_id = "s-1a2b3c4d" }
+note = { tr = "İşin durumunu değiştir.", en = "Change the job's state." }
+
+[[command]]
+id = "schedule.disable"
+title = { tr = "Zamanlanmış işi kapat", en = "Turn a scheduled job off" }
+summary = { tr = "İşi kapatır: yeni koşu başlamaz, süren koşu biter. İş silinmez.", en = "Turns the job off: no new run starts, a run in progress finishes. The job is not deleted." }
+when_to_use = { tr = "Bir işi silmeden açıp kapatmak için.", en = "To turn a job on or off without deleting it." }
+keywords = { tr = "zamanlanmış iş kapat durdur", en = "scheduled job disable" }
+returns = { tr = "job_id, enabled, next_run.", en = "job_id, enabled, next_run." }
+settings = []
+permission = "write"
+undo = "schedule.enable"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["job_id"]
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "İşin kimliği.", en = "Id of the job." }
+[[command.examples]]
+params = { job_id = "s-1a2b3c4d" }
+note = { tr = "İşin durumunu değiştir.", en = "Change the job's state." }
+
+[[command]]
+id = "schedule.run_now"
+title = { tr = "Zamanlanmış işi şimdi koş", en = "Run a scheduled job now" }
+summary = { tr = "İşi saatini beklemeden şimdi başlatır; iş kapalı olsa da koşar ve sessiz kip ertelemesi uygulanmaz. Önceki koşu sürüyorsa yeni koşu başlamaz ve geçmişe \"atlandı\" yazılır. Koşu, işin kayıtlı seviyesiyle ve normal izin denetimiyle gider; onay gerekirse onay listesine düşer. `wait` true ise koşu bitene kadar (en çok `timeout_s`) bekler.", en = "Starts the job now without waiting for its time; it runs even when the job is off and quiet mode does not postpone it. When the previous run is still going, no new run starts and the history says \"skipped\". The run goes with the job's recorded level and the normal permission check; if an approval is needed it falls on the approval list. When `wait` is true it waits until the run ends (at most `timeout_s`)." }
+when_to_use = { tr = "Bir işi denemek ya da hemen koşturmak için.", en = "To try a job or run it right away." }
+keywords = { tr = "zamanlanmış iş şimdi koş çalıştır dene", en = "scheduled job run now execute try" }
+returns = { tr = "job_id, run_id, started, skipped, ve wait true ise run (state, result, error, started_at, finished_at).", en = "job_id, run_id, started, skipped, and with wait true the run (state, result, error, started_at, finished_at)." }
+settings = ["schedule.approval_timeout_minutes"]
+permission = "write"
+undo = "irreversible"
+since = "0.9.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["job_id"]
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "Koşulacak işin kimliği.", en = "Id of the job to run." }
+[command.params.properties.wait]
+type = "boolean"
+description = { tr = "true ise koşu bitene kadar bekler (varsayılan false).", en = "When true, waits until the run ends (default false)." }
+[command.params.properties.timeout_s]
+type = "integer"
+minimum = 1
+maximum = 3600
+description = { tr = "wait için en uzun bekleme, saniye (varsayılan 30).", en = "Longest wait for `wait`, in seconds (default 30)." }
+[[command.examples]]
+params = { job_id = "s-1a2b3c4d", wait = true }
+note = { tr = "İşi şimdi koş ve sonucu bekle.", en = "Run the job now and wait for the result." }
+
+[[command]]
+id = "schedule.history"
+title = { tr = "Zamanlanmış iş geçmişi", en = "Scheduled job history" }
+summary = { tr = "Koşuların geçmişini verir (en yeni önce): her koşunun başlangıcı, bitişi, durumu (koşuyor, tamam, hata, atlandı, onay-süresi-doldu, reddedildi), hata metni, işin o koşudaki seviyesi ve ajan görevinde açılan terminal. Saklanan koşu sayısı schedule.history_keep ayarıdır.", en = "Returns the run history (newest first): each run's start, end, state (running, done, error, skipped, approval-timeout, denied), error text, the job's level for that run and the terminal opened by an agent task. The number of kept runs is the setting schedule.history_keep." }
+when_to_use = { tr = "Bir işin ne zaman koştuğunu ve nasıl bittiğini görmek için.", en = "To see when a job ran and how it ended." }
+keywords = { tr = "zamanlanmış iş geçmiş koşu sonuç hata", en = "scheduled job history run result error" }
+returns = { tr = "runs (run_id, job_id, job_name, started_at, finished_at, state, error, level, terminal_id, trigger), count.", en = "runs (run_id, job_id, job_name, started_at, finished_at, state, error, level, terminal_id, trigger), count." }
+settings = ["schedule.history_keep"]
+permission = "read"
+undo = "none"
+since = "0.9.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.job_id]
+type = "string"
+description = { tr = "Yalnız bu işin geçmişi; verilmezse tüm işler.", en = "History of this job only; all jobs when omitted." }
+[command.params.properties.limit]
+type = "integer"
+minimum = 1
+maximum = 1000
+description = { tr = "En çok kaç koşu (varsayılan 50).", en = "How many runs at most (default 50)." }
+[[command.examples]]
+params = { job_id = "s-1a2b3c4d", limit = 10 }
+note = { tr = "Bir işin son 10 koşusu.", en = "The last 10 runs of one job." }
+

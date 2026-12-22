@@ -1,0 +1,216 @@
+# Komut defteri: yardımcı oturumlar. Yardımcı, bir şefin (ajan terminali) ya da kullanıcının açtığı
+# ve görev metniyle tek iş yapıp biten ajan oturumudur; Orkestra'da bir terminal ve bir karttır.
+
+[[command]]
+id = "helper.start"
+title = { tr = "Yardımcı oturum başlat", en = "Start a helper session" }
+summary = { tr = "Bir görev metni dosyasıyla yeni bir yardımcı ajan oturumunu kendi terminalinde başlatır ve kartını açar: ad, açan şef, program, model, çaba, durum, geçen süre, süre tahmini, görev metni ve sonuç dosyası. Model iş türü tablosundan (`tier`) ya da açık model adıyla seçilir. Ajan sayısı sınırı (agents.max_running) ve sessiz kip çekirdekte uygulanır. Çağıran bir ajan terminalindeyse o terminal yardımcının şefi olur.", en = "Starts a new helper agent session with a task file in its own terminal and opens its card: name, chief that opened it, program, model, effort, state, elapsed time, time estimate, task file and result file. The model comes from the work type table (`tier`) or an explicit model name. The agent limit (agents.max_running) and quiet mode apply in the core. When the caller is in an agent terminal, that terminal becomes the helper's chief." }
+when_to_use = { tr = "Bir işi ayrı bir ajana vermek, paralel iş açmak ya da uzun bir işi şefin sohbetinden ayırmak için (yardımcı aç, işçi aç, alt oturum başlat).", en = "To hand a task to a separate agent, run work in parallel or move a long task out of the chief's chat (open a helper, start a worker, sub-session)." }
+keywords = { tr = "yardımcı aç yardımcı başlat işçi alt oturum ayrı oturum görev ver paralel iş şef ajan aç görev metni brif", en = "helper open start worker sub session separate session delegate task parallel chief agent brief task file" }
+returns = { tr = "redirected: program eşiğin altındaysa ve açılış yedek hedefe yönlendirildiyse from, to ve reason (yoksa null); helper: kart (helper_id, name, terminal_id, parent_terminal_id, program, model, effort, tier, permission_mode (yardımcıya verilen izin kademesi), state, started_at, elapsed_s, eta_min, brief, result, result_source, quiet, usage); args: sürece verilen argümanlar; session_id", en = "redirected: from, to and reason when the program is below the threshold and the start went to a backup target (else null); helper: card (helper_id, name, terminal_id, parent_terminal_id, program, model, effort, tier, permission_mode (permission mode given to the helper), state, started_at, elapsed_s, eta_min, brief, result, result_source, quiet, usage); args: arguments given to the process; session_id" }
+settings = ["agent.default_program", "agent.default_model", "agent.default_effort", "agents.claude.tiers", "agents.max_running", "agents.quiet_programs", "agents.claude.connect_orkestra", "usage.stop_remaining_percent", "handover.enabled", "handover.chain"]
+permission = "write"
+undo = "helper.stop"
+since = "0.3.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["name", "brief"]
+[command.params.properties.name]
+type = "string"
+description = { tr = "Yardımcının adı (1–40 harf, rakam, - ya da _); çalışan yardımcılar arasında tektir.", en = "Helper name (1–40 letters, digits, - or _); unique among running helpers." }
+[command.params.properties.brief]
+type = "string"
+format = "path"
+description = { tr = "Görev metni dosyasının yolu; dosya var olmalı. Yardımcıya yalnız bu yol verilir, metin komut satırına konmaz.", en = "Path of the task file; the file must exist. Only this path is given to the helper; the text is not put on the command line." }
+[command.params.properties.tier]
+type = "string"
+description = { tr = "İş türü (kademe): agents.<program>.tiers tablosundaki ad (ör. arama, basit-yazim, orta, agir, inceleme, muhakeme). Model ve çabayı tablodan alır.", en = "Work type (tier): a name in the agents.<program>.tiers table (e.g. arama, basit-yazim, orta, agir, inceleme, muhakeme). Takes model and effort from the table." }
+[command.params.properties.model]
+type = "string"
+description = { tr = "Açık model adı; tier'ın modelinin önüne geçer.", en = "Explicit model name; wins over the tier's model." }
+[command.params.properties.effort]
+type = "string"
+enum = ["low", "medium", "high", "xhigh", "max"]
+description = { tr = "Açık çaba düzeyi; tier'ın çabasının önüne geçer.", en = "Explicit effort level; wins over the tier's effort." }
+[command.params.properties.eta_min]
+type = "integer"
+minimum = 1
+maximum = 1440
+description = { tr = "Tahmini süre (dakika); kartta gösterilir.", en = "Estimated time in minutes; shown on the card." }
+[command.params.properties.program]
+type = "string"
+description = { tr = "Ajan tanımının adı (agent.list); verilmezse agent.default_program.", en = "Name of the agent definition (agent.list); defaults to agent.default_program." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Yardımcının çalışacağı proje; verilmezse şefin projesi.", en = "Project the helper works in; defaults to the chief's project." }
+[command.params.properties.cwd]
+type = "string"
+format = "path"
+description = { tr = "Çalışma klasörü; verilmezse projenin ya da şefin klasörü.", en = "Working folder; defaults to the project's or the chief's folder." }
+[command.params.properties.result]
+type = "string"
+format = "path"
+description = { tr = "Sonuç dosyasının yolu; verilmezse Orkestra veri klasöründe helpers/<helper_id>/sonuc.md. Dosya önceden var olmamalı. Yardımcı bu dosyaya yazmadan biterse çekirdek terminalin son ekran metnini yazar.", en = "Path of the result file; defaults to helpers/<helper_id>/sonuc.md in Orkestra's data folder. The file must not exist yet. If the helper ends without writing it, the core writes the terminal's last screen text." }
+[command.params.properties.parent_terminal_id]
+type = "integer"
+description = { tr = "Şef terminali; yalnız kullanıcı verebilir. Çağıran bir ajansa şef her zaman çağıranın kendi terminalidir.", en = "Chief terminal; only the user may pass it. When the caller is an agent, the chief is always the caller's own terminal." }
+[[command.examples]]
+params = { name = "arama-1", brief = "C:/is/brif.md", tier = "arama", eta_min = 10 }
+note = { tr = "Arama kademesiyle bir yardımcı aç.", en = "Open a helper with the search tier." }
+
+[[command]]
+id = "helper.list"
+title = { tr = "Yardımcıları listele", en = "List helpers" }
+summary = { tr = "Yardımcı oturumların kartlarını verir: ad, açan şef ve şefin durumu, program, model, çaba, durum (running çalışıyor, waiting onay bekliyor, done bitti ve sonucu yardımcı yazdı, done_no_result çıkış 0 ama yardımcı sonuç dosyasını yazmadı, error hata, stopped durduruldu, handed_over devredildi), geçen süre, süre tahmini, görev metni ve sonuç dosyası, süreç ağacının belleği ve işlemcisi. Biten kartlar listede kalır.", en = "Returns the helper cards: name, chief and the chief's state, program, model, effort, state (running, waiting for approval, done with the helper's own result, done_no_result: exit 0 but the helper wrote no result file, error, stopped, handed_over), elapsed time, estimate, task file and result file, memory and processor use of the process tree. Finished cards stay listed." }
+when_to_use = { tr = "Hangi yardımcıların çalıştığını, bittiğini ya da onay beklediğini görmek için.", en = "To see which helpers run, finished or wait for approval." }
+keywords = { tr = "yardımcılar liste işçiler hangi yardımcı çalışıyor bitti durum kart", en = "helpers list workers which helper running finished state card" }
+returns = { tr = "helpers: kart listesi (helper.start ile aynı alanlar, ayrıca parent_state, exit_code, ended_at, result_exists, account, handed_over_to ve handed_over_from (devir bağı: helper_id, name), target, handover_note, limit (programı eşiğin altındaysa neden ve sıfırlanma saati), kit (ortak donanım uyarısı), context (bağlam doluluğu)); running: çalışan ajan ve yardımcı sayısı; limit: agents.max_running", en = "helpers: list of cards (the helper.start fields, plus parent_state, exit_code, ended_at, result_exists, account, handed_over_to and handed_over_from (handover link: helper_id, name), target, handover_note, limit (when its program is below the threshold: why and the reset time), kit (shared kit warning), context (context fullness)); running: number of running agents and helpers; limit: agents.max_running" }
+settings = ["agents.max_running"]
+permission = "read"
+undo = "none"
+since = "0.3.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.parent_terminal_id]
+type = "integer"
+description = { tr = "Yalnız bu şefin açtığı yardımcılar.", en = "Only the helpers this chief opened." }
+[command.params.properties.state]
+type = "string"
+enum = ["running", "waiting", "done", "done_no_result", "error", "stopped", "handed_over"]
+description = { tr = "Yalnız bu durumdaki kartlar.", en = "Only cards in this state." }
+[[command.examples]]
+params = {}
+note = { tr = "Bütün yardımcı kartları.", en = "Every helper card." }
+
+[[command]]
+id = "helper.stop"
+title = { tr = "Yardımcıyı durdur", en = "Stop a helper" }
+summary = { tr = "Çalışan yardımcının bütün süreç ağacını kapatır; kart \"durduruldu\" olur ve listede kalır. Sonuç dosyası yazılmaz.", en = "Ends the running helper's whole process tree; the card becomes \"stopped\" and stays listed. No result file is written." }
+when_to_use = { tr = "Yardımcının işi artık gerekmediğinde, yanlış görevle açıldığında ya da süresini aştığında.", en = "When the helper's work is no longer needed, it got the wrong task or it ran over its time." }
+keywords = { tr = "yardımcıyı durdur kapat iptal sonlandır öldür işçiyi durdur", en = "stop helper close cancel terminate kill worker" }
+returns = { tr = "helper: güncel kart; processes_left (kapanıştan sonra yaşayan süreç sayısı, 0 beklenir)", en = "helper: the updated card; processes_left (processes alive after the stop, 0 expected)" }
+settings = []
+permission = "destructive"
+undo = "irreversible"
+since = "0.3.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.helper_id]
+type = "string"
+description = { tr = "Yardımcının kimliği (helper.list); verilmezse name.", en = "Helper id (helper.list); otherwise name." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Çalışan yardımcının adı.", en = "Name of the running helper." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısında geri alınamaz işi onaylar.", en = "Confirms the destructive action at a user door." }
+[[command.examples]]
+params = { name = "arama-1", confirm = true }
+note = { tr = "arama-1 yardımcısını durdur.", en = "Stop helper arama-1." }
+
+[[command]]
+id = "helper.result"
+title = { tr = "Yardımcının sonucunu oku", en = "Read a helper's result" }
+summary = { tr = "Yardımcının sonuç dosyasını okur ve kartın durumunu verir; dosya henüz yoksa bunu söyler.", en = "Reads the helper's result file and gives the card's state; says so when the file does not exist yet." }
+when_to_use = { tr = "Yardımcı bitince raporunu okumak için.", en = "To read the helper's report after it finished." }
+keywords = { tr = "yardımcı sonucu rapor sonuç dosyası oku çıktı ne buldu", en = "helper result report result file read output findings" }
+returns = { tr = "helper_id, state, path, exists, source (agent: yardımcı yazdı; terminal: çekirdek son ekran metnini yazdı), text, truncated", en = "helper_id, state, path, exists, source (agent: the helper wrote it; terminal: the core wrote the last screen text), text, truncated" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.3.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.helper_id]
+type = "string"
+description = { tr = "Yardımcının kimliği; verilmezse name (en yeni kart).", en = "Helper id; otherwise name (the newest card)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Yardımcının adı.", en = "Helper name." }
+[command.params.properties.max_bytes]
+type = "integer"
+minimum = 1
+maximum = 4194304
+description = { tr = "En çok kaç bayt okunacağı (varsayılan 65536).", en = "Maximum bytes to read (default 65536)." }
+[[command.examples]]
+params = { name = "arama-1" }
+note = { tr = "arama-1'in raporu.", en = "Report of arama-1." }
+
+[[command]]
+id = "helper.remove"
+title = { tr = "Biten yardımcı kartını kaldır", en = "Remove a finished helper card" }
+summary = { tr = "Bitmiş, hata vermiş ya da durdurulmuş yardımcının kartını listeden kaldırır; sonuç dosyasına dokunmaz. Çalışan yardımcı kaldırılamaz (önce helper.stop).", en = "Removes the card of a finished, failed or stopped helper from the list; leaves the result file alone. A running helper cannot be removed (helper.stop first)." }
+when_to_use = { tr = "Biten kartlar listeyi kalabalıklaştırdığında.", en = "When finished cards crowd the list." }
+keywords = { tr = "yardımcı kartı kaldır temizle sil listeden çıkar biten", en = "remove helper card clear clean finished" }
+returns = { tr = "helper_id, removed", en = "helper_id, removed" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.3.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.helper_id]
+type = "string"
+description = { tr = "Yardımcının kimliği; verilmezse name (en yeni biten kart).", en = "Helper id; otherwise name (the newest finished card)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "Yardımcının adı.", en = "Helper name." }
+[[command.examples]]
+params = { name = "arama-1" }
+note = { tr = "arama-1 kartını kaldır.", en = "Remove the arama-1 card." }
+
+[[command]]
+id = "helper.handover"
+title = { tr = "Yardımcıyı devret", en = "Hand a helper over" }
+summary = { tr = "Çalışan bir yardımcının işini başka bir hedefe (program, program ve model ya da program ve hesap) devreder: süreç ağacını kapatır, yardımcının klasörüne devir notu yazar (görev metni, geçen süre, terminal dökümünün son 200 satırı, sonuç dosyasının durumu, çalışma klasörü depoysa git status --short ve git diff --stat), aynı görev metni ve çalışma klasörüyle hedefte yeni yardımcı açar ve açılış metnine devir notunun yolunu ekler. Eski kart devredildi (handed_over) ve yeni kartın adını, yeni kart eski kartın adını taşır. Devralan, ajan sınırında devredenin yerini alır. Bir görev aynı hedefe en çok bir kez gider. Hedef verilmezse handover.chain sırasındaki ilk uygun hedef seçilir. Eşik devri de bu adımları izler. handover.enabled anahtarı yalnız eşikteki kendiliğinden deviri yönetir; elle devir anahtar kapalıyken de çalışır.", en = "Hands a running helper's task over to another target (a program, a program and model, or a program and account): closes its process tree, writes a handover note into the helper's folder (task file, elapsed time, the last 200 lines of the terminal, the result file's state, and git status --short and git diff --stat when the working folder is a repository), opens a new helper on the target with the same task file and working folder, and adds the note's path to its prompt. The old card becomes handed_over and names the new card; the new card names the old one. The new helper takes the old one's place under the agent limit. A task goes to a target at most once. Without a target, the first eligible target of handover.chain is used. The threshold handover follows the same steps. The handover.enabled switch governs only the automatic handover at the threshold; a manual handover works with the switch off as well." }
+when_to_use = { tr = "Bir yardımcının işini başka bir modele ya da programa geçirmek için (limit doluyor, yanlış modelle açıldı, yedek hesaba geçir).", en = "To move a helper's task to another model or program (limit running out, opened with the wrong model, move to a backup account)." }
+keywords = { tr = "devret devir yedek modele geç işi başka modele ver yardımcıyı taşı hesap değiştir codex'e geç limit doldu", en = "hand over handover move to backup model give the task to another model move helper switch account failover" }
+returns = { tr = "helper: yeni kart (handed_over_from eski kartı gösterir); from: eski kart (state handed_over, handed_over_to yeni kartı gösterir); note: devir notunun yolu", en = "helper: new card (handed_over_from names the old card); from: old card (state handed_over, handed_over_to names the new card); note: path of the handover note" }
+settings = ["handover.chain", "usage.stop_remaining_percent", "agents.max_running"]
+permission = "destructive"
+undo = "irreversible"
+since = "0.4.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.helper_id]
+type = "string"
+description = { tr = "Devredilecek yardımcı (helper.list).", en = "Helper to hand over (helper.list)." }
+[command.params.properties.name]
+type = "string"
+description = { tr = "helper_id yerine yardımcının adı (en yeni kart).", en = "Helper name instead of helper_id (newest card)." }
+[command.params.properties.target]
+type = "string"
+description = { tr = "Hedef: program, program/model, program@hesap ya da program/model@hesap (handover.chain öğesiyle aynı biçim). Verilmezse handover.chain sırasındaki ilk uygun hedef.", en = "Target: program, program/model, program@account or program/model@account (same form as a handover.chain item). Default: the first eligible target of handover.chain." }
+[command.params.properties.reason]
+type = "string"
+description = { tr = "Devir notuna yazılacak neden.", en = "Reason written into the handover note." }
+[command.params.properties.confirm]
+type = "boolean"
+description = { tr = "Kullanıcı kapısından onay: true olmadan çalışmaz. Ajan çağırırsa geri alınamaz komut kuralı geçerlidir.", en = "Approval from a user door: it does not run without true. When an agent calls it, the destructive command rule applies." }
+[[command.examples]]
+params = { name = "arama-1", target = "codex", confirm = true }
+note = { tr = "arama-1 yardımcısının işini codex'e devret.", en = "Hand helper arama-1's task over to codex." }

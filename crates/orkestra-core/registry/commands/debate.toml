@@ -1,0 +1,250 @@
+# Komut defteri: debate (adım 5a, MIMARI §13.2). Tartışma: bağımsız ilk görüş, itiraz turları, karar belgesi.
+# İlk görüşün görünmezliğini çekirdek zorlar (karar 6); ayrışan madde gizlenemez (karar 7); üyeler ajan sınırına tabidir (karar 8).
+
+[[command]]
+id = "debate.start"
+title = { tr = "Tartışma başlat (birden çok modele sor)", en = "Start a debate (ask several models)" }
+summary = { tr = "Bir soru için birden çok model oturumunu (2-8 üye) aynı anda açar ve bir tartışma odası kurar. Aşama 1'de her üye öbür görüşleri görmeden kendi görüşünü yazar (debate.opinion). Bütün görüşler gelince ya da aşama süresi dolunca aşama 2 açılır: üyeler öbür görüşleri okur ve her birine itiraz ya da katılım yazar (debate.rebuttal). Turlar bitince ya da süre dolunca karar aşaması açılır; karar veren debate.decide ile karar belgesini yazar. Üyeler agents.max_running sınırına girer; sınır yetmezse hiçbir üye açılmaz ve hata nedeni söyler.", en = "Opens several model sessions (2-8 members) at the same time for one question and sets up a debate room. In phase 1 every member writes its own opinion without seeing the others (debate.opinion). When all opinions are in, or the phase time is up, phase 2 opens: members read the other opinions and write an objection or agreement to each (debate.rebuttal). When the rounds end or the time is up, the decision phase opens; the decider writes the decision document with debate.decide. Members count toward agents.max_running; when the limit is too small no member opens and the error says why." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'iki modele sor', 'modeller tartışsın', 'ortak karar çıkarın', 'birden çok modele danış', 'fikirlerini savunsunlar' dediğinde; bir incelemedeki ayrışan bulgu tartışmaya açılırken (from_review).", en = "When the user or an agent says 'ask two models', 'let the models debate', 'reach a shared decision', 'consult several models', 'let them defend their ideas'; when a divergent review finding is opened as a debate (from_review)." }
+keywords = { tr = "tartışma başlat iki modele sor modeller tartışsın ortak karar birden çok model danış fikir savun itiraz görüş al münazara", en = "start debate ask two models models debate shared decision several models consult defend ideas objection get opinions discussion" }
+returns = { tr = "debate: tartışma nesnesi (debate_id, room_id, question, phase, round, rounds, decider, deadline_at, phase_deadline_at, timeout_minutes, started_at, folder (yalnız kullanıcıya), members [{name, program, model, effort, terminal_id, started_at, state, opinion}], opinions, rebuttals, objections, decision, decision_file)", en = "debate: the debate object (debate_id, room_id, question, phase, round, rounds, decider, deadline_at, phase_deadline_at, timeout_minutes, started_at, folder (only for the user), members [{name, program, model, effort, terminal_id, started_at, state, opinion}], opinions, rebuttals, objections, decision, decision_file)" }
+settings = ["debate.rounds", "debate.timeout_minutes", "debate.keep_members", "agents.max_running"]
+permission = "write"
+undo = "debate.stop"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+[command.params.properties.question]
+type = "string"
+description = { tr = "Tartışılacak soru. from_review verilmezse zorunludur.", en = "The question to debate. Required unless from_review is given." }
+[command.params.properties.context_files]
+type = "array"
+items = { type = "string", format = "path" }
+description = { tr = "Üyelerin okuyacağı bağlam dosyalarının tam yolları (görev metnine yazılır).", en = "Full paths of context files the members read (written into the task text)." }
+[command.params.properties.members]
+type = "array"
+items = { type = "object", properties = { program = { type = "string", description = { tr = "Ajan programı (agent.list).", en = "Agent program (agent.list)." } }, model = { type = "string", description = { tr = "Model.", en = "Model." } }, effort = { type = "string", description = { tr = "Çaba.", en = "Effort." } }, tier = { type = "string", description = { tr = "Kademe (agents.<program>.tiers).", en = "Tier (agents.<program>.tiers)." } }, name = { type = "string", description = { tr = "Üye adı (verilmezse program adı).", en = "Member name (default: the program name)." } } }, required = ["program"] }
+description = { tr = "Üyeler (2-8): her biri program ve isteğe bağlı model, çaba, kademe, ad. from_review verilmezse zorunludur.", en = "Members (2-8): each a program and optional model, effort, tier, name. Required unless from_review is given." }
+[command.params.properties.rounds]
+type = "integer"
+minimum = 1
+maximum = 3
+description = { tr = "İtiraz turu sayısı (ayar debate.rounds).", en = "Number of rebuttal rounds (setting debate.rounds)." }
+[command.params.properties.timeout_minutes]
+type = "integer"
+minimum = 2
+maximum = 240
+description = { tr = "Tartışmanın süre tavanı, dakika (ayar debate.timeout_minutes). Süre aşamalara eşit bölünür.", en = "The debate's time limit in minutes (setting debate.timeout_minutes). The time is split equally among the phases." }
+[command.params.properties.decider]
+type = "string"
+enum = ["han", "user"]
+description = { tr = "Kararı kim yazar: han (Han oturumu ya da kullanıcı) ya da user (yalnız kullanıcı). Verilmezse Han açıksa han, değilse user.", en = "Who writes the decision: han (the Han session or the user) or user (only the user). Default: han when Han runs, else user." }
+[command.params.properties.cwd]
+type = "string"
+format = "path"
+description = { tr = "Üyelerin çalışma klasörü. Verilmezse projenin klasörü, o da yoksa çağıranın klasörü.", en = "The members' working folder. Default: the project's folder, else the caller's folder." }
+[command.params.properties.project_id]
+type = "string"
+description = { tr = "Projenin kimliği (project.list).", en = "The project's id (project.list)." }
+[command.params.properties.from_review]
+type = "object"
+properties = { review_id = { type = "string", description = { tr = "İncelemenin kimliği.", en = "The review's id." } }, group_id = { type = "string", description = { tr = "Ayrışan bulgu grubunun kimliği.", en = "The divergent finding group's id." } } }
+required = ["review_id", "group_id"]
+description = { tr = "Bir incelemenin ayrışan bulgu grubunu tartışmaya açar: soru, bağlam ve üyeler incelemeden gelir; burada verilen alan gelen değeri ezer.", en = "Opens a divergent finding group of a review as a debate: question, context and members come from the review; a field given here overrides it." }
+[[command.examples]]
+params = { question = "Oturum kaydı SQLite'ta mı dosyada mı tutulsun?", members = [{ program = "claude", tier = "agir" }, { program = "codex" }] }
+note = { tr = "İki modele sor ve tartıştır.", en = "Ask two models and let them debate." }
+
+[[command]]
+id = "debate.opinion"
+title = { tr = "Tartışmada ilk görüşü yaz", en = "Write the first opinion in a debate" }
+summary = { tr = "Tartışma üyesi aşama 1'de kendi görüşünü yazar: öneri, gerekçe, en basit yol ve risk. En basit yol boş bırakılamaz (bad_params). Yalnız o tartışmanın üyesi çağırabilir; çekirdek üyeyi terminal soyundan bulur. Görüş aşama 2 açılana kadar öbür üyelere görünmez. Bütün üyeler görüş verince aşama 2 kendiliğinden açılır. Hiçbir izin kademesinde onay beklemez.", en = "A debate member writes its own opinion in phase 1: proposal, rationale, simplest path and risk. The simplest path cannot be empty (bad_params). Only a member of that debate may call it; the core finds the member from the terminal lineage. The opinion stays invisible to the other members until phase 2 opens. When every member has answered, phase 2 opens by itself. It never waits for an approval in any permission mode." }
+when_to_use = { tr = "Tartışma üyesi görev metnindeki soruya ilk görüşünü verirken.", en = "When a debate member gives its first opinion on the question in its task text." }
+keywords = { tr = "görüş yaz ilk görüş öneri gerekçe en basit yol risk tartışma cevabı fikir bildir", en = "write opinion first opinion proposal rationale simplest path risk debate answer state idea" }
+returns = { tr = "debate: tartışma nesnesi (aşama 1'de çağırana yalnız kendi görüşü)", en = "debate: the debate object (in phase 1 the caller sees only its own opinion)" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["debate_id", "proposal", "rationale", "simplest_path", "risk"]
+[command.params.properties.debate_id]
+type = "string"
+description = { tr = "Tartışmanın kimliği (görev metninde).", en = "The debate's id (in the task text)." }
+[command.params.properties.proposal]
+type = "string"
+description = { tr = "Öneri: ne yapılmalı.", en = "Proposal: what should be done." }
+[command.params.properties.rationale]
+type = "string"
+description = { tr = "Gerekçe: öneri neden doğru.", en = "Rationale: why the proposal is right." }
+[command.params.properties.simplest_path]
+type = "string"
+description = { tr = "En basit yol: işi gören en basit çözüm ve neden yeterli ya da yetersiz olduğu. Boş bırakılamaz.", en = "Simplest path: the simplest solution that does the job and why it is enough or not. It cannot be empty." }
+[command.params.properties.risk]
+type = "string"
+description = { tr = "Risk: önerinin bozabileceği şey.", en = "Risk: what the proposal could break." }
+[[command.examples]]
+params = { debate_id = "d-1a2b3c4d", proposal = "SQLite'ta tut", rationale = "Tek dosya, kilitli yazım", simplest_path = "Var olan tabloya bir sütun ekle; yeterli çünkü kayıt az", risk = "Şema değişikliği eski kayıtları etkiler" }
+note = { tr = "İlk görüşü yaz.", en = "Write the first opinion." }
+
+[[command]]
+id = "debate.rebuttal"
+title = { tr = "Tartışmada itiraz ya da katılım yaz", en = "Write objections or agreement in a debate" }
+summary = { tr = "Tartışma üyesi itiraz aşamasında öbür her görüşe tam bir cevap yazar: katılıyorum (agree) ya da itirazım var (object) ve nedeni. Üye kendi görüşünü koruyup korumadığını (own: keep ya da change) yazar. Her öbür görüşe tam bir cevap yoksa çağrı reddedilir (bad_params). Yalnız görüş vermiş üye ve yalnız itiraz aşaması. Bütün üyeler cevap verince sonraki tur ya da karar aşaması kendiliğinden açılır. Hiçbir izin kademesinde onay beklemez.", en = "A debate member writes, in the rebuttal phase, exactly one answer to every other opinion: agree or object, with the reason. The member states whether it keeps or changes its own opinion (own: keep or change). Without exactly one answer per other opinion the call is refused (bad_params). Only a member that gave an opinion, and only in the rebuttal phase. When every member has answered, the next round or the decision phase opens by itself. It never waits for an approval in any permission mode." }
+when_to_use = { tr = "Tartışma üyesi aşama 2 duyurusunu aldıktan ve öbür görüşleri debate.show ile okuduktan sonra.", en = "When a debate member got the phase 2 announcement and read the other opinions with debate.show." }
+keywords = { tr = "itiraz yaz katılıyorum itirazım var karşı görüş cevap ver görüşü savun görüşümü değiştir açık ara", en = "write rebuttal agree object counter opinion answer defend opinion change my opinion find a gap" }
+returns = { tr = "debate: tartışma nesnesi", en = "debate: the debate object" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["debate_id", "responses", "own"]
+[command.params.properties.debate_id]
+type = "string"
+description = { tr = "Tartışmanın kimliği.", en = "The debate's id." }
+[command.params.properties.responses]
+type = "array"
+items = { type = "object", properties = { member = { type = "string", description = { tr = "Cevap verilen üyenin adı.", en = "The answered member's name." } }, stance = { type = "string", enum = ["agree", "object"], description = { tr = "agree: katılıyorum; object: itirazım var.", en = "agree or object." } }, reason = { type = "string", description = { tr = "Neden.", en = "Reason." } } }, required = ["member", "stance", "reason"] }
+description = { tr = "Öbür her görüşe tam bir cevap: üye adı, tutum (agree ya da object) ve neden.", en = "Exactly one answer per other opinion: member name, stance (agree or object) and reason." }
+[command.params.properties.own]
+type = "string"
+enum = ["keep", "change"]
+description = { tr = "keep: kendi görüşümü koruyorum; change: değiştiriyorum.", en = "keep: I keep my opinion; change: I change it." }
+[command.params.properties.change_note]
+type = "string"
+description = { tr = "Görüş değiştiyse yeni hâli ve nedeni.", en = "When the opinion changed: its new form and why." }
+[[command.examples]]
+params = { debate_id = "d-1a2b3c4d", responses = [{ member = "codex", stance = "object", reason = "Dosya kilidi Windows'ta paylaşımlı okumayı bozar" }], own = "keep" }
+note = { tr = "Öbür görüşe itiraz et, kendi görüşünü koru.", en = "Object to the other opinion and keep your own." }
+
+[[command]]
+id = "debate.decide"
+title = { tr = "Tartışmanın kararını yaz", en = "Write the debate's decision" }
+summary = { tr = "Karar veren, karar aşamasında karar belgesini yazar: karar, gerekçe, uzlaşılan maddeler, ayrışan maddeler (madde ve kim ne dedi) ve benimsenmeyen görüşler. İtiraz kaydı varken ayrışan maddeler boşsa çağrı reddedilir (divergence_required): karar belgesi ayrışmayı gizleyemez. Belge tartışma klasörüne karar.md olarak yazılır. Karar veren: decider han ise Han oturumu ya da kullanıcı, user ise kullanıcı ve tam yetkili cihaz.", en = "The decider writes the decision document in the decision phase: decision, rationale, agreed items, divergent items (item and who said what) and rejected opinions. When objections are recorded and divergent is empty, the call is refused (divergence_required): the decision document cannot hide a disagreement. The document is written to the debate folder as karar.md. Decider: with decider han the Han session or the user, with user the user and a device with full rights." }
+when_to_use = { tr = "Tartışma karar aşamasına geçtiğinde Han ya da kullanıcı 'kararı yaz', 'ortak kararı çıkar' dediğinde.", en = "When the debate reached the decision phase and Han or the user says 'write the decision', 'draw up the shared decision'." }
+keywords = { tr = "karar yaz ortak karar karar belgesi tartışmayı bitir ayrışan maddeler uzlaşılan maddeler sonuç", en = "write decision shared decision decision document end debate divergent items agreed items outcome" }
+returns = { tr = "debate: tartışma nesnesi (phase done); file: karar belgesinin yolu", en = "debate: the debate object (phase done); file: the decision document's path" }
+settings = ["debate.keep_members"]
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["debate_id", "decision", "rationale"]
+[command.params.properties.debate_id]
+type = "string"
+description = { tr = "Tartışmanın kimliği.", en = "The debate's id." }
+[command.params.properties.decision]
+type = "string"
+description = { tr = "Karar.", en = "The decision." }
+[command.params.properties.rationale]
+type = "string"
+description = { tr = "Kararın gerekçesi.", en = "The decision's rationale." }
+[command.params.properties.agreed]
+type = "array"
+items = { type = "string" }
+description = { tr = "Uzlaşılan maddeler.", en = "Agreed items." }
+[command.params.properties.divergent]
+type = "array"
+items = { type = "object", properties = { item = { type = "string", description = { tr = "Ayrışan madde.", en = "The divergent item." } }, positions = { type = "array", items = { type = "object", properties = { member = { type = "string", description = { tr = "Üye adı.", en = "Member name." } }, says = { type = "string", description = { tr = "Üyenin dediği.", en = "What the member says." } } }, required = ["member", "says"] }, description = { tr = "Kim ne dedi.", en = "Who said what." } } }, required = ["item", "positions"] }
+description = { tr = "Ayrışan maddeler: madde ve kim ne dedi. İtiraz kaydı varken boş bırakılamaz.", en = "Divergent items: the item and who said what. It cannot be empty when objections are recorded." }
+[command.params.properties.rejected]
+type = "array"
+items = { type = "object", properties = { member = { type = "string", description = { tr = "Üye adı.", en = "Member name." } }, reason = { type = "string", description = { tr = "Neden benimsenmedi.", en = "Why it was not adopted." } } }, required = ["member", "reason"] }
+description = { tr = "Benimsenmeyen görüşler ve nedeni.", en = "Rejected opinions and why." }
+[[command.examples]]
+params = { debate_id = "d-1a2b3c4d", decision = "SQLite'ta tutulacak", rationale = "Tek dosya ve kilitli yazım", agreed = ["Kayıt tek yerde durur"], divergent = [{ item = "Eski kayıtların taşınması", positions = [{ member = "claude", says = "Taşı" }, { member = "codex", says = "Taşıma" }] }], rejected = [{ member = "codex", reason = "Dosya kilidi riski" }] }
+note = { tr = "Karar belgesini yaz.", en = "Write the decision document." }
+
+[[command]]
+id = "debate.show"
+title = { tr = "Tartışmayı göster", en = "Show a debate" }
+summary = { tr = "Bir tartışmanın aşamasını, üyelerini, görüşlerini, itirazlarını ve kararını verir. Aşama 1'de üye yalnız kendi görüşünü görür; öbür ajanlar hiçbir görüşü görmez. Tartışma klasörünün yolu yalnız kullanıcıya ve tam yetkili cihaza döner.", en = "Returns a debate's phase, members, opinions, rebuttals and decision. In phase 1 a member sees only its own opinion; other agents see no opinion. The debate folder's path is returned only to the user and a device with full rights." }
+when_to_use = { tr = "Üye aşama 2 duyurusunu aldığında öbür görüşleri okumak için; kullanıcı ya da Han 'tartışma ne durumda', 'kim ne dedi' diye sorduğunda; arayüzün tartışma kartı.", en = "When a member got the phase 2 announcement and reads the other opinions; when the user or Han asks 'how is the debate', 'who said what'; the interface's debate card." }
+keywords = { tr = "tartışmayı göster tartışma ne durumda görüşleri oku kim ne dedi itirazlar karar aşama", en = "show debate how is the debate read opinions who said what objections decision phase" }
+returns = { tr = "debate: tartışma nesnesi", en = "debate: the debate object" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+required = ["debate_id"]
+[command.params.properties.debate_id]
+type = "string"
+description = { tr = "Tartışmanın kimliği (debate.list).", en = "The debate's id (debate.list)." }
+[[command.examples]]
+params = { debate_id = "d-1a2b3c4d" }
+note = { tr = "Tartışmayı göster.", en = "Show the debate." }
+
+[[command]]
+id = "debate.list"
+title = { tr = "Tartışmaları listele", en = "List debates" }
+summary = { tr = "Tartışmaları verir. Biten ve durdurulan tartışmalar yalnız istenirse listelenir. Görünürlük debate.show ile aynıdır.", en = "Returns the debates. Finished and stopped debates are listed only on request. Visibility is the same as debate.show." }
+when_to_use = { tr = "Kullanıcı ya da ajan 'hangi tartışmalar var', 'süren tartışmalar', 'biten kararlar' diye sorduğunda.", en = "When the user or an agent asks 'which debates are there', 'running debates', 'finished decisions'." }
+keywords = { tr = "tartışmaları listele süren tartışmalar biten kararlar tartışma listesi", en = "list debates running debates finished decisions debate list" }
+returns = { tr = "debates: tartışma nesneleri", en = "debates: debate objects" }
+settings = []
+permission = "read"
+undo = "none"
+since = "0.6.0"
+transport = "any"
+remote_scope = "gor"
+agent_always_asks = false
+advisor_allowed = true
+[command.params]
+type = "object"
+[command.params.properties.include_done]
+type = "boolean"
+description = { tr = "true ise biten ve durdurulan tartışmalar da listelenir (varsayılan false).", en = "When true, finished and stopped debates are listed too (default false)." }
+[[command.examples]]
+params = {}
+note = { tr = "Süren tartışmaları göster.", en = "Show the running debates." }
+
+[[command]]
+id = "debate.stop"
+title = { tr = "Tartışmayı durdur", en = "Stop a debate" }
+summary = { tr = "Tartışmayı durdurur: aşama stopped olur, üyelerin oturumları kapanır, tartışma odası kapanır. Kullanıcı, tam yetkili cihaz, tartışmayı başlatan oturum ya da Han durdurabilir; üye durduramaz.", en = "Stops a debate: the phase becomes stopped, the members' sessions close, the debate room closes. The user, a device with full rights, the session that started the debate or Han may stop it; a member may not." }
+when_to_use = { tr = "Kullanıcı ya da Han 'tartışmayı durdur', 'tartışmayı iptal et', 'üyeleri kapat' dediğinde.", en = "When the user or Han says 'stop the debate', 'cancel the debate', 'close the members'." }
+keywords = { tr = "tartışmayı durdur iptal et üyeleri kapat tartışmayı bitir vazgeç", en = "stop debate cancel close members end debate abort" }
+returns = { tr = "debate: durdurulan tartışma nesnesi", en = "debate: the stopped debate object" }
+settings = []
+permission = "write"
+undo = "irreversible"
+since = "0.6.0"
+transport = "any"
+remote_scope = "tam"
+agent_always_asks = false
+advisor_allowed = false
+[command.params]
+type = "object"
+required = ["debate_id"]
+[command.params.properties.debate_id]
+type = "string"
+description = { tr = "Tartışmanın kimliği (debate.list).", en = "The debate's id (debate.list)." }
+[[command.examples]]
+params = { debate_id = "d-1a2b3c4d" }
+note = { tr = "Tartışmayı durdur.", en = "Stop the debate." }
